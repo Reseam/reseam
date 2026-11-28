@@ -27,6 +27,7 @@ internal class CodeEmitter(
     internal val method: Method,
     internal val placement: CodePlacement,
     internal val captures: List<Capture>,
+    internal val requireHeld: (Capture) -> Unit,
 ) {
     internal val steps = mutableListOf<CodeStep>()
     private var temporaries = 0u

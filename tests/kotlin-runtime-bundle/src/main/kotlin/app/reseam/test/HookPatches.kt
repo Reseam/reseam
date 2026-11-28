@@ -201,6 +201,16 @@ val capturesBeforeMerges =
             }
     }
 
+val unreadCaptures =
+    fixturePatch(TestStrings.unreadCaptures, TestStrings.unreadCapturesDescription) {
+        writerHost
+            .method("merged")
+            .point { literal(4) }
+            .captureAs("four", Type.Int)
+            .next { invokeStatic { name("take") } }
+            .before { callStatic("com.example.Observer", "take", "(I)V", int(7)) }
+    }
+
 val registerWriters =
     fixturePatch(TestStrings.registerWriters, TestStrings.registerWritersDescription) {
         val single = takeCall("single").writer(0)

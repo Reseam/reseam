@@ -294,6 +294,16 @@ fn code_after_a_point_reads_its_capture_where_a_branch_joins_next() {
 }
 
 #[test]
+fn code_that_reads_no_capture_ignores_overwrites_of_one() {
+    let (_apk_dir, mut apk) = open_dex_apk(&[dex!("register_writers")]);
+    apply_fixture(&mut apk, "unread-captures", "unreadCaptures");
+    // The other branch of merged writes 5 to the register four was captured in.
+    let code = patched_code(&apk, "Lcom/example/WriterHost;", "merged");
+    assert_eq!(hook_calls(&code, &[0]), (vec![vec![7], vec![5]], None));
+    assert_eq!(hook_calls(&code, &[1]), (vec![vec![7], vec![4]], None));
+}
+
+#[test]
 fn point_queries_and_redirects_share_tracked_control_flow() {
     use reseam_dex::Instruction::*;
     const OWNER: &str = "Lcom/example/PointQueryHost;";

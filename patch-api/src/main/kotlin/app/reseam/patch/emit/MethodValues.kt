@@ -47,6 +47,7 @@ internal fun CodeEmitter.capture(name: String): Value {
             ?: error(
                 "No capture named '$name' here; available: ${captures.joinToString { it.name }.ifEmpty { "none" }}"
             )
+    requireHeld(capture)
     return fixed(capture.register, capture.type)
 }
 
