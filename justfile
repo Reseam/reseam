@@ -6,7 +6,7 @@ check: rust browser
 generate:
     cargo xtask regen all
     cargo xtask runtime
-    ./gradlew spotlessCheck :reseam-sdk:compileKotlinJvm :reseam-patch-sdk:checkKotlinAbi :reseam-patch-sdk:test :reseam-gradle-plugin:test
+    ./gradlew spotlessCheck :reseam-sdk:compileKotlinJvm :reseam-patch-sdk:checkKotlinAbi :reseam-patch-sdk:test :reseam-gradle-plugin:test :app-runtime:reseam-app-runtime:test
 
 rust: generate
     cargo fmt --all --check

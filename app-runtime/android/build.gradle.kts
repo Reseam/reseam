@@ -6,7 +6,12 @@ plugins {
     `maven-publish`
 }
 
-dependencies { compileOnly("com.facebook.react:react-android:0.86.0") }
+dependencies {
+    compileOnly("com.facebook.react:react-android:0.86.0")
+    testImplementation(kotlin("test"))
+}
+
+tasks.test { useJUnitPlatform() }
 
 reseamArtifact { kotlinPackage = "app.reseam.runtime.kotlin" }
 
