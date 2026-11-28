@@ -8,7 +8,7 @@ description: The words used across these docs.
 
 **APK**: the file an Android app is installed from. Apps from stores often come as split APKs, or bundled into one **APKM** or **XAPK** file.
 
-**App runtime**: code the engine adds to a patched app the first time a patch uses it. It holds the settings screen, the settings storage, and the branded components extensions build with. Bundles share one copy.
+**App runtime**: code the engine adds to a patched app. It holds the settings screen, the settings storage, and the branded components extensions build with. Bundles share one copy.
 
 **Binding**: a path through obfuscated objects, such as `post.attributes.videos[0].getUrl()`, described by structure so code blocks can read it. See [Reading obfuscated objects](12_bindings.md).
 

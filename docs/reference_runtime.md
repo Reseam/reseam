@@ -5,7 +5,7 @@ description: What your extensions call inside the patched app: settings, strings
 
 # API: App runtime
 
-The app runtime is code the engine adds to the patched app, the first time a patch uses it. Your [extensions](10_extensions.md) compile against it and call it while the app runs. Your bundle never ships it, and any number of bundles share one copy in an app.
+The app runtime is code the engine adds to the patched app. Your [extensions](10_extensions.md) compile against it and call it while the app runs. Your bundle never ships it, and any number of bundles share one copy in an app.
 
 Everything here is in `app.reseam.runtime`, and runs on the phone, unlike the rest of the API, which runs while patching.
 
