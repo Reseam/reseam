@@ -36,6 +36,7 @@ constructor(private val exec: ExecOperations) : DefaultTask() {
             libraries,
             outDir,
             emptyList(),
+            temporaryDir,
             *files.flatMap { listOf("--globals", it.absolutePath) }.toTypedArray(),
         )
     }
