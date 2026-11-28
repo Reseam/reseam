@@ -155,7 +155,7 @@ fun PointTarget.after(block: CodeScope.() -> Unit) {
     require(opcode?.endsFlow != true) {
         "$label: nothing runs after the $opcode at ${point.method.descriptor}[${point.index}]; use before"
     }
-    point.captures.forEach { it.requireHeldAt(point.method, point.anchor.tail, label) }
+    point.captures.forEach { it.requireHeldAfter(point.method, point.anchor.tail - 1, label) }
     point.method.insertCode(
         CodePlacement.Before(minOf(point.anchor.tail, point.method.instructionCount).toUInt()),
         block,

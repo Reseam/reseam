@@ -190,6 +190,17 @@ val hookWrittenCaptures =
             }
     }
 
+val capturesBeforeMerges =
+    fixturePatch(TestStrings.capturesBeforeMerges, TestStrings.capturesBeforeMergesDescription) {
+        writerHost
+            .method("merged")
+            .point { literal(5) }
+            .captureAs("five", Type.Int)
+            .after {
+                callStatic("com.example.Observer", "take", "(I)V", capture("five"))
+            }
+    }
+
 val registerWriters =
     fixturePatch(TestStrings.registerWriters, TestStrings.registerWritersDescription) {
         val single = takeCall("single").writer(0)

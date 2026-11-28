@@ -7,6 +7,7 @@ import app.reseam.patch.dex.Method
 import app.reseam.patch.dex.RegisterWriters
 import app.reseam.patch.dex.descriptor
 import app.reseam.patch.dex.writers
+import app.reseam.patch.dex.writesOnFallThrough
 import app.reseam.patch.points.PointMatchSpec
 import app.reseam.patch.points.findSequence
 import app.reseam.patch.run.InstructionAnchor
@@ -171,10 +172,28 @@ internal constructor(
      * cannot follow passes unchecked.
      */
     internal fun requireHeldAt(method: Method, at: Int, label: String) {
-        val origin = origin ?: return
         if (at >= method.instructionCount) return
+        requireHeld(method, at, label, method.writers(at, register))
+    }
+
+    /**
+     * [requireHeldAt] for code that runs only where instruction [last] falls through, as code added
+     * after a point does: branches into the next instruction skip it.
+     */
+    internal fun requireHeldAfter(method: Method, last: Int, label: String) {
+        val reaching =
+            if (method.writesOnFallThrough(last, register)) {
+                RegisterWriters(listOf(last), fromEntry = false)
+            } else {
+                method.writers(last, register)
+            }
+        requireHeld(method, last + 1, label, reaching)
+    }
+
+    private fun requireHeld(method: Method, at: Int, label: String, reaching: RegisterWriters?) {
+        val origin = origin ?: return
         val captured = origin.writers(method, register) ?: return
-        val reaching = method.writers(at, register) ?: return
+        reaching ?: return
         val added = method.edits?.added(method)?.map { it.toInt() }?.toSet().orEmpty()
         val capturedIndices = captured.indices.toSet()
         require(

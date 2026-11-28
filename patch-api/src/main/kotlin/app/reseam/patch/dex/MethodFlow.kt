@@ -39,3 +39,11 @@ fun Method.jumps(index: Int): Jumps? =
             },
         )
     }
+
+/**
+ * Whether instruction [index] writes [register], so the instruction it falls through to sees it.
+ */
+internal fun Method.writesOnFallThrough(index: Int, register: Int): Boolean {
+    val next = jumps(index)?.fallsThrough ?: return false
+    return writers(next, register)?.indices?.contains(index) == true
+}

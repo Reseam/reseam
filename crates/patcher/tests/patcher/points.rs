@@ -284,6 +284,16 @@ fn a_capture_a_hook_assigned_holds_the_hooks_value_at_a_later_point() {
 }
 
 #[test]
+fn code_after_a_point_reads_its_capture_where_a_branch_joins_next() {
+    let (_apk_dir, mut apk) = open_dex_apk(&[dex!("register_writers")]);
+    apply_fixture(&mut apk, "captures-before-merges", "capturesBeforeMerges");
+    // merged writes 4 or 5 to the same register and both paths join at take.
+    let code = patched_code(&apk, "Lcom/example/WriterHost;", "merged");
+    assert_eq!(hook_calls(&code, &[0]), (vec![vec![5], vec![5]], None));
+    assert_eq!(hook_calls(&code, &[1]), (vec![vec![4]], None));
+}
+
+#[test]
 fn point_queries_and_redirects_share_tracked_control_flow() {
     use reseam_dex::Instruction::*;
     const OWNER: &str = "Lcom/example/PointQueryHost;";
