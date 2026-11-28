@@ -24,7 +24,8 @@ internal fun Method.insertCode(
     emitter.code.block()
     if (placement == CodePlacement.Body) emitter.requireReturn() else emitter.endInsideBlock()
     val held = if (placement == CodePlacement.Body) null else edits?.held(this)
-    val applied = emitCode(handle, placement, emitter.steps, held ?: UShortArray(0))
+    val added = edits?.added(this) ?: UIntArray(0)
+    val applied = emitCode(handle, placement, emitter.steps, held ?: UShortArray(0), added)
     for (edit in applied) {
         when (edit) {
             is CodeEdit.Grow -> edits?.grew(handle, edit.field0)

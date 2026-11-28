@@ -26,12 +26,14 @@ use crate::context::{Moved, method_mut};
 
 /// Places code written over temporaries into method `m` and returns the edits that made, in
 /// order. `protected` names registers the code must leave alone although nothing reads them yet.
+/// `added` lists, sorted, the instructions earlier patches added to the method.
 #[export]
 pub fn emit_code(
     m: u32,
     placement: CodePlacement,
     steps: Vec<CodeStep>,
     protected: Vec<u16>,
+    added: Vec<u32>,
 ) -> Result<Vec<CodeEdit>, String> {
     let templates: Vec<Instruction> = steps
         .iter()
@@ -62,6 +64,7 @@ pub fn emit_code(
             flags,
             incoming: dex.incoming_types(id, flags),
             protected,
+            added: &added,
         };
         let edits = code.apply(&mut body, placement);
         let method = logged("restore method", method_mut(dex, loc))?
@@ -93,6 +96,7 @@ struct Code<'a> {
     flags: AccessFlags,
     incoming: Vec<TypeIdx>,
     protected: Vec<u16>,
+    added: &'a [u32],
 }
 
 /// Where the parameters and the returned value an operand names are for one placement.
@@ -168,8 +172,9 @@ impl Code<'_> {
         }
     }
 
-    /// Code at one instruction reads the live parameter registers, unless the method may have
-    /// reused one by then: the parameters are then read as the method was entered.
+    /// Code at one instruction reads the live parameter registers, unless the method's own code may
+    /// have reused one by then: the parameters are then read as the method was entered. A write by
+    /// code a patch added is a hook's, which code added after it sees.
     fn insert(
         &self,
         body: &mut CodeItem,
@@ -181,7 +186,7 @@ impl Code<'_> {
         let parameters = self.parameters();
         if !parameters
             .iter()
-            .any(|(&offset, &kind)| entry::overwritten(body, at, base + offset, kind))
+            .any(|(&offset, &kind)| entry::overwritten(body, at, base + offset, kind, self.added))
         {
             let block = self.block(&Frame::Incoming { base })?;
             return self.place(body, at, branches, &block, &self.protected);

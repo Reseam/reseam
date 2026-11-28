@@ -102,8 +102,20 @@ impl Code<'_> {
     }
 }
 
-pub(super) fn overwritten(body: &CodeItem, at: usize, register: u16, kind: RegisterKind) -> bool {
+/// Whether the method's own code may have written `register` before `at`; writes by the `added`
+/// instructions do not count.
+pub(super) fn overwritten(
+    body: &CodeItem,
+    at: usize,
+    register: u16,
+    kind: RegisterKind,
+    added: &[u32],
+) -> bool {
     (register..register + kind.words()).any(|word| {
-        dex::reaching_definitions(body, at, word).is_none_or(|(writes, _)| !writes.is_empty())
+        dex::reaching_definitions(body, at, word).is_none_or(|(writes, _)| {
+            writes.iter().any(|&write| {
+                !u32::try_from(write).is_ok_and(|write| added.binary_search(&write).is_ok())
+            })
+        })
     })
 }

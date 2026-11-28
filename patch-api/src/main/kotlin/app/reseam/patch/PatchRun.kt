@@ -4,6 +4,7 @@
 package app.reseam.patch
 
 import app.reseam.patch.native.recordingResolutions
+import app.reseam.patch.run.AddedInstructions
 import app.reseam.patch.run.MethodEntries
 import app.reseam.patch.run.RunCache
 import app.reseam.patch.run.RunJournal
@@ -14,6 +15,7 @@ import java.util.IdentityHashMap
 internal class PatchRun {
     private val journal = RunJournal()
     val entries = MethodEntries(journal)
+    val added = AddedInstructions(journal)
     val cache = RunCache()
     val appModules = AppModules(journal)
     private val settings =

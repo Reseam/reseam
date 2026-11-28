@@ -72,7 +72,7 @@ internal enum class EditKind {
     GROW,
 }
 
-internal class MethodEdits(val entries: MethodEntries) {
+internal class MethodEdits(val entries: MethodEntries, private val added: AddedInstructions) {
     private val tracked = HashMap<UInt, Tracked>()
 
     private class Tracked {
@@ -107,6 +107,9 @@ internal class MethodEdits(val entries: MethodEntries) {
             .map { it.toUShort() }
             .toUShortArray()
 
+    /** The sorted indices of the instructions patches added to [method]. */
+    fun added(method: Method): UIntArray = added.of(method.handle)
+
     fun relocated(
         handle: UInt,
         mapping: MethodEdit,
@@ -114,6 +117,7 @@ internal class MethodEdits(val entries: MethodEntries) {
         removed: IntRange = IntRange.EMPTY,
     ) {
         entries.relocated(handle, mapping)
+        added.relocated(handle, mapping, kind, removed)
         val entry = tracked[handle] ?: return
         entry.anchors.forEach { it.relocate(mapping, kind, removed) }
     }
@@ -130,6 +134,7 @@ internal class MethodEdits(val entries: MethodEntries) {
 
     fun bodyReplaced(handle: UInt) {
         entries.bodyReplaced(handle)
+        added.bodyReplaced(handle)
         val entry = tracked[handle] ?: return
         entry.anchors.forEach { it.lose("the method body was replaced under it") }
         entry.anchors.clear()

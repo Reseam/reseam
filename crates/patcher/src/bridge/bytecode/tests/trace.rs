@@ -142,7 +142,14 @@ fn code_before_returns_and_rewritten_operands_each_log() {
             operands: Vec::new(),
             target: None,
         });
-        code::emit_code(method, CodePlacement::BeforeReturns, vec![nop], Vec::new()).unwrap();
+        code::emit_code(
+            method,
+            CodePlacement::BeforeReturns,
+            vec![nop],
+            Vec::new(),
+            Vec::new(),
+        )
+        .unwrap();
     });
     as_patch(&mut context, directory, "literal", || {
         assert_eq!(replace_operands::replace_literals(method, 1, 2), 1);
@@ -184,7 +191,14 @@ fn code_written_at_the_end_logs_where_it_starts() {
             operands: Vec::new(),
             target: None,
         });
-        code::emit_code(replaced, CodePlacement::Body, vec![ret], Vec::new()).unwrap();
+        code::emit_code(
+            replaced,
+            CodePlacement::Body,
+            vec![ret],
+            Vec::new(),
+            Vec::new(),
+        )
+        .unwrap();
     });
     as_patch(&mut context, directory, "append", || {
         mutation::insert_instructions(appended, 2, vec![RETURN_VOID]).unwrap();

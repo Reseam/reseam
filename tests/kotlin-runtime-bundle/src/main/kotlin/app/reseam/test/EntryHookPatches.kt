@@ -7,6 +7,8 @@ import app.reseam.patch.Type
 import app.reseam.patch.after
 import app.reseam.patch.alwaysReturn
 import app.reseam.patch.before
+import app.reseam.patch.klass
+import app.reseam.patch.method
 import app.reseam.patch.reserveLocal
 
 val entryHookOwner =
@@ -64,5 +66,18 @@ val conditionalHooks =
             anchoredTwice.before { mark(20) }
             anchoredTwice.after { whenTrue(bool(false)) { mark(30) } }
             anchoredTwice.after { mark(40) }
+        }
+    }
+
+val stackedParameterWrites =
+    declaredFixture(TestStrings.stackedParameterWrites, null) {
+        enabledByDefault(false)
+        execute {
+            val target = klass("com.example.HookTarget").method("invokeGrowth")
+            target.before { param(2).assign(int(201)) }
+            target.before {
+                callStatic("com.example.Observer", "mark", "(I)V", param(2))
+                param(2).assign(int(202))
+            }
         }
     }
