@@ -11,8 +11,10 @@ import android.content.Context
 internal data class AnrRead(val reports: List<CrashReport>, val until: Long)
 
 /**
- * The app's processes that ended in an ANR after [since]. Their trace is the system's text dump,
- * whose `Subject:` line names the ANR; a native crash's exit trace is a binary tombstone, so native
+ * The app's processes that ended after [since] having had an ANR. Their trace is the system's text
+ * dump, whose `Subject:` line names the ANR. The system keeps that dump with the exit however the
+ * process then ended, so an ANR the user swiped away or force-stopped ends as REASON_USER_REQUESTED
+ * with it. The only other trace an exit carries is a native crash's binary tombstone, so native
  * crashes come from the crash buffer instead. Process exits are kept from Android 11.
  */
 internal fun readAnrs(context: Context, since: Long): AnrRead {
@@ -21,22 +23,20 @@ internal fun readAnrs(context: Context, since: Long): AnrRead {
             .getSystemService(ActivityManager::class.java)
             .getHistoricalProcessExitReasons(context.packageName, 0, 0)
             .filter { it.timestamp > since }
-    val reports =
-        exits
-            .filter { it.reason == ApplicationExitInfo.REASON_ANR }
-            .map {
-                CrashReport.of(
-                    context,
-                    CrashKind.ANR,
-                    it.timestamp,
-                    it.pid,
-                    it.processName,
-                    it.traceInputStream
-                        ?.bufferedReader()
-                        ?.use { trace -> trace.readText() }
-                        .orEmpty(),
-                    description = it.description,
-                )
-            }
+    val reports = exits.mapNotNull { exit ->
+        val trace =
+            if (exit.reason == ApplicationExitInfo.REASON_CRASH_NATIVE) null
+            else exit.traceInputStream?.bufferedReader()?.use { it.readText() }
+        if (trace == null && exit.reason != ApplicationExitInfo.REASON_ANR) return@mapNotNull null
+        CrashReport.of(
+            context,
+            CrashKind.ANR,
+            exit.timestamp,
+            exit.pid,
+            exit.processName,
+            trace.orEmpty(),
+            description = exit.description,
+        )
+    }
     return AnrRead(reports, exits.maxOfOrNull { it.timestamp } ?: since)
 }
