@@ -11,6 +11,7 @@ import app.reseam.patch.points.PointMatchSpec
 import app.reseam.patch.points.findSequence
 import app.reseam.patch.run.InstructionAnchor
 import app.reseam.patch.run.Resolution
+import app.reseam.patch.run.edits
 import app.reseam.patch.types.Instruction
 
 /** The instruction in the method matching the block; a sequence resolves to its last step. */
@@ -165,17 +166,20 @@ internal constructor(
 
     /**
      * Fails unless the register still holds the captured value at instruction [at], where code
-     * reading the capture runs: the method may have reused it after the capture's point. Control
-     * flow the analysis cannot follow passes unchecked.
+     * reading the capture runs: the method may have reused it after the capture's point. A write by
+     * code a patch added is a hook's value for it, which the reader sees. Control flow the analysis
+     * cannot follow passes unchecked.
      */
     internal fun requireHeldAt(method: Method, at: Int, label: String) {
         val origin = origin ?: return
         if (at >= method.instructionCount) return
         val captured = origin.writers(method, register) ?: return
         val reaching = method.writers(at, register) ?: return
+        val added = method.edits?.added(method)?.map { it.toInt() }?.toSet().orEmpty()
+        val capturedIndices = captured.indices.toSet()
         require(
-            reaching.indices.toSet() == captured.indices.toSet() &&
-                reaching.fromEntry == captured.fromEntry
+            reaching.indices.all { it in capturedIndices || it in added } &&
+                (!reaching.fromEntry || captured.fromEntry)
         ) {
             "$label: capture '$name' in v$register is overwritten between " +
                 "${method.descriptor}[${origin.anchor.instruction}] and [$at]; " +

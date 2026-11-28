@@ -89,6 +89,8 @@
     <string name="captured_arguments_description">captureArgumentAs picks the register an invoke passes: the receiver first, a wide argument once</string>
     <string name="held_captures">held-captures</string>
     <string name="held_captures_description">a capture read at a later point must still hold its value there; a register another path writes fails the patch</string>
+    <string name="hook_written_captures">hook-written-captures</string>
+    <string name="hook_written_captures_description">a capture a hook assigned holds the hook\'s value at a later point</string>
     <string name="register_writers">register-writers</string>
     <string name="register_writers_description">writer(argument) walks back through register moves to the one instruction that wrote an invoke\'s argument, or says why there is none</string>
     <string name="replace_falls_through">replace-falls-through</string>

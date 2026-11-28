@@ -178,6 +178,18 @@ val heldCaptures =
         files.write("assets/held-captures.txt", replaced.isFailure.toString().encodeToByteArray())
     }
 
+val hookWrittenCaptures =
+    fixturePatch(TestStrings.hookWrittenCaptures, TestStrings.hookWrittenCapturesDescription) {
+        val four = writerHost.method("single").point { literal(4) }
+        four.captureAs("four", Type.Int).after { capture("four").assign(int(9)) }
+        four
+            .captureAs("four", Type.Int)
+            .next { invokeStatic { name("take") } }
+            .before {
+                callStatic("com.example.Observer", "take", "(I)V", capture("four"))
+            }
+    }
+
 val registerWriters =
     fixturePatch(TestStrings.registerWriters, TestStrings.registerWritersDescription) {
         val single = takeCall("single").writer(0)

@@ -271,6 +271,19 @@ fn a_capture_read_at_a_later_point_must_still_hold_its_value() {
 }
 
 #[test]
+fn a_capture_a_hook_assigned_holds_the_hooks_value_at_a_later_point() {
+    let (_apk_dir, mut apk) = open_dex_apk(&[dex!("register_writers")]);
+    apply_fixture(&mut apk, "hook-written-captures", "hookWrittenCaptures");
+    assert_eq!(
+        hook_calls(
+            &patched_code(&apk, "Lcom/example/WriterHost;", "single"),
+            &[6]
+        ),
+        (vec![vec![9], vec![9]], None)
+    );
+}
+
+#[test]
 fn point_queries_and_redirects_share_tracked_control_flow() {
     use reseam_dex::Instruction::*;
     const OWNER: &str = "Lcom/example/PointQueryHost;";
