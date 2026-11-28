@@ -5,9 +5,11 @@ use std::borrow::Cow;
 
 use super::AxmlDocument;
 use super::android_attrs::{
-    ATTR_EXTRACT_NATIVE_LIBS, ATTR_MIN_SDK_VERSION, ATTR_MULTI_ARCH, ATTR_NAME, ATTR_SPLIT_NAME,
-    ATTR_SPLIT_TYPES, ATTR_VERSION_CODE, ATTR_VERSION_NAME,
+    ATTR_AUTHORITIES, ATTR_EXPORTED, ATTR_EXTRACT_NATIVE_LIBS, ATTR_INIT_ORDER,
+    ATTR_MIN_SDK_VERSION, ATTR_MULTI_ARCH, ATTR_NAME, ATTR_SPLIT_NAME, ATTR_SPLIT_TYPES,
+    ATTR_VERSION_CODE, ATTR_VERSION_NAME,
 };
+use super::element_end;
 use crate::res_value::ResValue;
 
 impl AxmlDocument {
@@ -115,5 +117,40 @@ impl AxmlDocument {
         };
         let attr = self.make_string_attribute("name", ATTR_NAME, permission);
         self.append_child_element(root, "uses-permission", vec![attr])
+    }
+
+    /// Declares the app-private content provider class `name` at `authority`. Android creates
+    /// providers by descending `init_order` before `Application.onCreate`.
+    pub fn add_provider(&mut self, name: &str, authority: &str, init_order: i32) -> bool {
+        let Some(application) = self.find_element("application") else {
+            return false;
+        };
+        let attrs = vec![
+            self.make_string_attribute("name", ATTR_NAME, name),
+            self.make_string_attribute("authorities", ATTR_AUTHORITIES, authority),
+            self.make_attribute("exported", ATTR_EXPORTED, ResValue::boolean(false)),
+            self.make_attribute("initOrder", ATTR_INIT_ORDER, ResValue::int(init_order)),
+        ];
+        self.append_child_element(application, "provider", attrs)
+    }
+
+    /// Lets the app see the provider at `authority`, which Android 11 hides from it otherwise.
+    pub fn add_provider_query(&mut self, authority: &str) -> bool {
+        let Some(root) = self.root() else {
+            return false;
+        };
+        let queries = if let Some(queries) = self.find_element("queries") {
+            queries
+        } else {
+            let Some(end) = element_end(self.events(), root) else {
+                return false;
+            };
+            if !self.append_child_element(root, "queries", Vec::new()) {
+                return false;
+            }
+            end
+        };
+        let attr = self.make_string_attribute("authorities", ATTR_AUTHORITIES, authority);
+        self.append_child_element(queries, "provider", vec![attr])
     }
 }

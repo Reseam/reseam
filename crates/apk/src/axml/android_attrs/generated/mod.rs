@@ -22,6 +22,9 @@ pub const ATTR_SPLIT_NAME: u32 = 0x0101_0549;
 pub const ATTR_MULTI_ARCH: u32 = 0x0101_048e;
 pub const ATTR_EXTRACT_NATIVE_LIBS: u32 = 0x0101_04ea;
 pub const ATTR_SPLIT_TYPES: u32 = 0x0101_064f;
+pub const ATTR_AUTHORITIES: u32 = 0x0101_0018;
+pub const ATTR_EXPORTED: u32 = 0x0101_0010;
+pub const ATTR_INIT_ORDER: u32 = 0x0101_001a;
 
 #[rustfmt::skip]
 pub(super) static ANDROID_ATTRS: &[(&str, AttributeInfo)] = &[

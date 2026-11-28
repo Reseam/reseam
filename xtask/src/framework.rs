@@ -144,6 +144,9 @@ fn format_catalogue(
         ("MULTI_ARCH", "multiArch"),
         ("EXTRACT_NATIVE_LIBS", "extractNativeLibs"),
         ("SPLIT_TYPES", "splitTypes"),
+        ("AUTHORITIES", "authorities"),
+        ("EXPORTED", "exported"),
+        ("INIT_ORDER", "initOrder"),
     ] {
         let Some(&(id, _)) = attrs.get(name) else {
             bail!("framework attribute {name} is not public");
