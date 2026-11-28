@@ -7,7 +7,7 @@ use super::results::Run;
 use super::savepoints::Savepoints;
 use super::{AppliedRun, Rewrite, guarded};
 use crate::context::PatchContext;
-use crate::engine::delivery::Revisions;
+use crate::engine::delivery::{Delivery, Revisions};
 use crate::engine::{PatchStatus, PlanOptions, ResolvedPlan, RunEvent};
 use crate::error::Result;
 use crate::log::LogEntry;
@@ -61,7 +61,13 @@ impl<'r, 'c, 'p: 'r, O: FnMut(RunEvent)> Runner<'r, 'c, 'p, O> {
         while !(self.execute()? && self.finalize()?) {}
         self.savepoints.release_all(self.ctx)?;
         #[cfg(feature = "bridge")]
-        crate::bridge::trace::insert(self.ctx)?;
+        {
+            crate::bridge::trace::insert(self.ctx)?;
+            match self.plan.delivery() {
+                Delivery::Install => self.ctx.declare_crash_reports()?,
+                Delivery::Mount => self.ctx.start_crash_reports_on_app_entry()?,
+            }
+        }
         self.ctx.bind_app_entry()?;
         self.ctx.finish_hermes()?;
         self.ctx.finish_native()?;

@@ -150,12 +150,22 @@ pub fn apply(
     patches: &[&Patch],
     selection: &PatchSelection,
 ) -> reseam_patcher::error::Result<Vec<engine::PatchResult>> {
+    apply_as(ctx, patches, selection, engine::Delivery::Install)
+}
+
+/// [`apply`] for output that reaches the device as `delivery`.
+pub fn apply_as(
+    ctx: &mut PatchContext<'_>,
+    patches: &[&Patch],
+    selection: &PatchSelection,
+    delivery: engine::Delivery,
+) -> reseam_patcher::error::Result<Vec<engine::PatchResult>> {
     let specs: Vec<_> = patches.iter().map(|patch| patch.spec()).collect();
     let package = ctx.apk().package_name();
     let plan = engine::ResolvedPlan::resolve(
         &specs,
         selection,
-        engine::Delivery::Install,
+        delivery,
         package.as_deref(),
         ApkVersion {
             name: ctx.apk().version_name().as_deref(),

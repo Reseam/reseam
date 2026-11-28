@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 mod app_entry;
+#[cfg(feature = "bridge")]
+mod crash_reports;
 mod dex;
 mod extensions;
 mod files;

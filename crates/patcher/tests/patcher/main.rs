@@ -7,6 +7,7 @@ mod app_entry;
 mod branches;
 mod catalog_text;
 mod common;
+mod crash_reports;
 mod emitted;
 mod entry_hooks;
 mod extension_bodies;

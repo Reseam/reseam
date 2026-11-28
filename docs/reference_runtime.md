@@ -5,7 +5,7 @@ description: What your extensions call inside the patched app: settings, strings
 
 # API: App runtime
 
-The app runtime is code the engine adds to the patched app, the first time a patch uses it. Your [extensions](10_extensions.md) compile against it and call it while the app runs. Your bundle never ships it, and any number of bundles share one copy in an app.
+The app runtime is code the engine adds to every patched app. Your [extensions](10_extensions.md) compile against it and call it while the app runs. Your bundle never ships it, and any number of bundles share one copy in an app.
 
 Everything here is in `app.reseam.runtime`, and runs on the phone, unlike the rest of the API, which runs while patching.
 
@@ -325,6 +325,16 @@ A vector image from your brand or a setting's icon, drawn at any size. Draw one 
 ### `Icons`
 
 Line icons the runtime's own screens use, which your components can use too: `ARROW_LEFT`, `CHEVRON_RIGHT`, `SEARCH`, `CLOSE`, `CHECK`, `RESET`, `SUN`, `MOON`, `UPLOAD`, and `DOWNLOAD`.
+
+## Crash reports
+
+Every patched app hands its crashes to Reseam Manager on the same phone. Extensions don't call anything for it.
+
+- **Java crashes** are caught as they happen, with the crashing process's recent log, before the app's own crash handling ends the process.
+- **Native crashes**, and Java crashes from before the reporter started or from the app's other processes, are read from the system's crash log the next time the app starts.
+- **ANRs** are read from the system's record of how the app's processes ended, on Android 11 and later.
+
+The engine declares the reporter, `CrashReports`, as a content provider, so it starts before the app's `Application.onCreate`, and adds a `<queries>` entry so the app can see Manager. A mounted build keeps the installed app's manifest, so there the reporter starts first in the app's `Application.onCreate`, when the app names an `Application`. Reports that Manager hasn't taken wait in the app's `no_backup` folder, at most 10 of them.
 
 ## Used by the runtime itself
 

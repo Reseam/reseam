@@ -69,6 +69,9 @@ pub enum PatcherError {
     #[error("app entry: {0}")]
     AppEntry(String),
 
+    #[error("the manifest has no <{0}> to declare crash reporting in")]
+    CrashReportsManifest(&'static str),
+
     #[error("patch {patch} failed to rewrite the output: {reason}")]
     RewriteOutput { patch: PatchRef, reason: String },
 
