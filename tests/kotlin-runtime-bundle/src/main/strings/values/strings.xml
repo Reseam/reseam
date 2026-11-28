@@ -95,6 +95,8 @@
     <string name="captures_before_merges_description">code after a point reads its capture on that point\'s path alone, though a branch joins at the next instruction</string>
     <string name="unread_captures">unread-captures</string>
     <string name="unread_captures_description">code at a later point that does not read a capture applies, though the method overwrites that capture\'s register on the way</string>
+    <string name="captures_read_by_blocks">captures-read-by-blocks</string>
+    <string name="captures_read_by_blocks_description">after code and a skipWhen condition fail on a capture they read that the method overwrote, and apply when they read only held captures</string>
     <string name="register_writers">register-writers</string>
     <string name="register_writers_description">writer(argument) walks back through register moves to the one instruction that wrote an invoke\'s argument, or says why there is none</string>
     <string name="replace_falls_through">replace-falls-through</string>

@@ -304,6 +304,32 @@ fn code_that_reads_no_capture_ignores_overwrites_of_one() {
 }
 
 #[test]
+fn every_kind_of_block_checks_the_captures_it_reads() {
+    use reseam_dex::{Instruction::InvokeStatic, RegList};
+    const OWNER: &str = "Lcom/example/WriterHost;";
+
+    let (_apk_dir, mut apk) = open_dex_apk(&[dex!("register_writers")]);
+    apply_fixture(&mut apk, "captures-read-by-blocks", "capturesReadByBlocks");
+    let report = entry(&mut apk, 0, "assets/captures-read-by-blocks.txt").unwrap();
+    assert_eq!(String::from_utf8(report).unwrap(), "true\ntrue");
+    let calls = |method| -> Vec<RegList> {
+        patched_code(&apk, OWNER, method)
+            .instructions()
+            .iter()
+            .filter_map(|insn| match insn {
+                InvokeStatic { args, .. } => Some(args.clone()),
+                _ => None,
+            })
+            .collect()
+    };
+    let reading = |register| RegList::try_from_iter([register]).unwrap();
+    // single: skip(four), then take(four).
+    assert_eq!(calls("single"), [reading(1), reading(1)]);
+    // merged: take(flag) after the 5, skip(flag), then take of the 4 or 5.
+    assert_eq!(calls("merged"), [reading(2), reading(2), reading(1)]);
+}
+
+#[test]
 fn point_queries_and_redirects_share_tracked_control_flow() {
     use reseam_dex::Instruction::*;
     const OWNER: &str = "Lcom/example/PointQueryHost;";
