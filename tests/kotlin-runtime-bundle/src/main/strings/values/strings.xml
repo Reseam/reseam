@@ -55,6 +55,8 @@
     <string name="entry_hook_replacement">entry-hook-replacement</string>
     <string name="conditional_hooks">conditional-hooks</string>
     <string name="stacked_parameter_writes">stacked-parameter-writes</string>
+    <string name="first_string_write">first-string-write</string>
+    <string name="second_string_write">second-string-write</string>
     <string name="unfilled_bodies">unfilled-bodies</string>
     <string name="unfilled_bodies_description">Calls an extension whose external methods no patch implements</string>
     <string name="filled_bodies">filled-bodies</string>

@@ -81,3 +81,29 @@ val stackedParameterWrites =
             }
         }
     }
+
+val firstStringWrite =
+    declaredFixture(TestStrings.firstStringWrite, null) {
+        enabledByDefault(false)
+        execute { passFirstStringThrough("com.example.Ads") }
+    }
+
+val secondStringWrite =
+    declaredFixture(TestStrings.secondStringWrite, null) {
+        enabledByDefault(false)
+        dependsOn(firstStringWrite)
+        execute { passFirstStringThrough("com.example.Vip") }
+    }
+
+private fun passFirstStringThrough(owner: String) =
+    klass("com.example.HookTarget").method("getFeatureSwitchValue").before {
+        param(0)
+            .assign(
+                callStatic(
+                    owner,
+                    "responseBody",
+                    "(Ljava/lang/String;)Ljava/lang/String;",
+                    param(0),
+                )
+            )
+    }
