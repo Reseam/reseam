@@ -63,29 +63,6 @@ impl PatchContext<'_> {
         })
     }
 
-    /// Makes the app-entry hook call static `class.name(Context)` first, before the code patches
-    /// added to it.
-    pub(crate) fn call_first_on_app_entry(&mut self, class: &str, name: &str) -> Result<()> {
-        let hook = self.app_entry_hook()?;
-        let dex = self.class_dex(ClassLocation {
-            dex_idx: hook.dex_idx,
-            class_idx: hook.class_idx,
-        })?;
-        let method = dex.intern_method(class, name, "(Landroid/content/Context;)V")?;
-        let code = super::code_mut(dex, hook)?
-            .ok_or_else(|| app_entry_error(format!("{HOOK_CLASS}.{HOOK_NAME} has no code")))?;
-        code.ensure_outs_size(1);
-        code.insert_instructions(
-            0,
-            &[Instruction::InvokeStaticRange {
-                method,
-                first_reg: code.registers_size() - code.ins_size(),
-                count: 1,
-            }],
-        )?;
-        Ok(())
-    }
-
     pub(crate) fn bind_app_entry(&mut self) -> Result<()> {
         if self.find_class(HOOK_CLASS).is_none() {
             return Ok(());

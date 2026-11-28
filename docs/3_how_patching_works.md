@@ -17,8 +17,7 @@ description: What happens between picking patches and installing the patched app
 3. **Choose patches.** By default, the run starts from the patches made for this app that are on by default. Patches that work on any app are off by default, unless their author says otherwise. Users add or remove patches from there.
 4. **Check options.** The engine checks every option value against its declaration before any patch runs.
 5. **Run the patches.** Patches run in dependency order. Each one finds code in the app and changes it. If a patch fails, the engine undoes what it changed, and skips the patches that depend on it.
-6. **Add crash reporting.** Whatever patches ran, the engine adds the [crash reporter](reference_runtime.md#crash-reports), which hands the app's crashes to Reseam Manager.
-7. **Write and sign.** If no patch failed, the engine writes the patched APK and signs it. If one failed, it writes nothing, unless the user asked for the output without the failed patches.
+6. **Write and sign.** If no patch failed, the engine writes the patched APK and signs it. If one failed, it writes nothing, unless the user asked for the output without the failed patches.
 
 ## When your code runs
 

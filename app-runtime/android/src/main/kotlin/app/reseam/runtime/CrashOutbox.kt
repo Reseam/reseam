@@ -17,10 +17,7 @@ import org.json.JSONObject
 internal class CrashOutbox(private val context: Context) {
     private val dir = File(context.noBackupFilesDir, "reseam-crashes")
 
-    /**
-     * Runs [block] while no other thread or process of the app uses the outbox or its marks: each
-     * process of a mounted build starts its own reporter.
-     */
+    /** Runs [block] while no other thread or process of the app uses the outbox or its marks. */
     fun <T> locked(block: () -> T): T =
         synchronized(LOCK) {
             if (holding) return block()

@@ -14,10 +14,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
 /**
- * Hands the app's crashes to Reseam Manager. The engine starts it in every patched app: through
- * this provider, which Android creates before `Application.onCreate`, or in a mounted build, whose
- * manifest stays the installed app's, first in `Application.onCreate`. Crashes before that, and in
- * processes without it, are read from the system's logs on the next start.
+ * Hands the app's crashes to Reseam Manager. The engine declares it in every installed build, as a
+ * provider Android creates before `Application.onCreate`. Crashes before that, and in the app's
+ * other processes, are read from the system's logs on the next start.
  */
 class CrashReports : ContentProvider() {
     override fun onCreate(): Boolean {

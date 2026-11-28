@@ -5,15 +5,12 @@ use reseam_apk::AxmlDocument;
 use reseam_apk::axml::android_attrs::{
     ATTR_AUTHORITIES, ATTR_EXPORTED, ATTR_INIT_ORDER, ATTR_NAME,
 };
-use reseam_dex::{DexFile, DexHeader, DexVersion};
 use reseam_patcher::context::{ExtensionSet, PatchContext};
 use reseam_patcher::engine::{Delivery, PatchSelection};
 
-use crate::common::apks::{
-    entry, manifest_with_application, open_dex_apk, open_split_test_apk_with,
-};
+use crate::common::apks::{entry, manifest_with_application, open_split_test_apk_with};
 use crate::common::bundles::apply_as;
-use crate::common::code::{dex_bytes, invoked_by, read_method, written_dex};
+use crate::common::code::{read_method, written_dex};
 use crate::common::dex;
 
 const REPORTER: &str = "Lapp/reseam/runtime/CrashReports;";
@@ -71,26 +68,14 @@ fn an_installed_app_declares_the_reporter_and_sees_manager() {
 }
 
 #[test]
-fn a_mount_starts_the_reporter_first_on_app_entry_and_keeps_the_manifest() {
-    for application in [true, false] {
-        let (_apk_dir, mut apk) = if application {
-            open_split_test_apk_with(
-                &manifest_with_application("com.example.App"),
-                &[dex!("entry_app"), dex!("entry_base")],
-            )
-        } else {
-            open_dex_apk(&[&dex_bytes(&DexFile::new(DexHeader::new(DexVersion::V035)))])
-        };
-        let before = entry(&mut apk, 0, "AndroidManifest.xml").unwrap();
-        run(&mut apk, Delivery::Mount);
+fn a_mount_keeps_the_manifest_and_adds_no_reporter() {
+    let (_apk_dir, mut apk) = open_split_test_apk_with(
+        &manifest_with_application("com.example.App"),
+        &[dex!("entry_app"), dex!("entry_base")],
+    );
+    let before = entry(&mut apk, 0, "AndroidManifest.xml").unwrap();
+    run(&mut apk, Delivery::Mount);
 
-        assert_eq!(entry(&mut apk, 0, "AndroidManifest.xml").unwrap(), before);
-        assert_eq!(defines_reporter(&apk), application);
-        if application {
-            assert_eq!(
-                invoked_by(&written_dex(&apk, 0), "Lapp/reseam/AppEntry;", "onCreate"),
-                [format!("{REPORTER}->start")]
-            );
-        }
-    }
+    assert_eq!(entry(&mut apk, 0, "AndroidManifest.xml").unwrap(), before);
+    assert!(!defines_reporter(&apk));
 }

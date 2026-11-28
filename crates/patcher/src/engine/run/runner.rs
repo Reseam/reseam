@@ -63,9 +63,8 @@ impl<'r, 'c, 'p: 'r, O: FnMut(RunEvent)> Runner<'r, 'c, 'p, O> {
         #[cfg(feature = "bridge")]
         {
             crate::bridge::trace::insert(self.ctx)?;
-            match self.plan.delivery() {
-                Delivery::Install => self.ctx.declare_crash_reports()?,
-                Delivery::Mount => self.ctx.start_crash_reports_on_app_entry()?,
+            if self.plan.delivery() == Delivery::Install {
+                self.ctx.declare_crash_reports()?;
             }
         }
         self.ctx.bind_app_entry()?;
