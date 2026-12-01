@@ -94,13 +94,13 @@ internal fun MethodQuerySpec.seedPlan(runtime: PatchRuntime): QueryPlan<Method> 
 private fun MethodQuerySpec.classSeed(index: SearchIndex, owner: String): Seeded {
     val declared = index.methodsInClass(owner, methodName)
     val inherited = index.inheritedMethods(owner, methodName)
+    val scope = methodName?.let { "inClass($owner), name($it)" } ?: "inClass($owner)"
     val label =
         when {
-            methodScope == MethodScope.INHERITED ->
-                "inClass($owner) with ${inherited.size} inherited"
-            inherited.isEmpty() -> "inClass($owner)"
+            methodScope == MethodScope.INHERITED -> "$scope with ${inherited.size} inherited"
+            inherited.isEmpty() -> scope
             else ->
-                "inClass($owner) declaring only; ${inherited.size} inherited method(s) need inClass(target, inherited = true)"
+                "$scope declaring only; ${inherited.size} inherited method(s) need inClass(target, inherited = true)"
         }
     val candidates = if (methodScope == MethodScope.INHERITED) declared + inherited else declared
     return Seeded(label, candidates.map(Method::handle).toSet())

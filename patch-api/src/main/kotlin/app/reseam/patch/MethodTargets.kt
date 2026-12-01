@@ -135,8 +135,9 @@ fun methodTarget(debugName: String, resolve: PatchRuntime.() -> Method): MethodT
     }
 
 /**
- * A method of this class by name, narrowed by the query when overloaded. `inherited` includes
- * methods inherited from app classes.
+ * The method of this class named [name] in the app, narrowed by the query when overloaded. Unlike
+ * the `debugName` of [methods], [name] is matched. `inherited` includes methods inherited from app
+ * classes.
  */
 fun ClassTarget.method(
     name: String,
