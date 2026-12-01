@@ -32,6 +32,8 @@ reseam release manager build/release --tag v1.0.0 --name "Reseam Manager" --auth
 
 Publishes every file in the folder and `manager.json`, the index of Reseam Manager releases. It takes `--name`, `--author`, `--download-url`, and an optional `--summary`. The version is the tag without its `v`.
 
+Another app with an update check releases the same way with its own index, named with `--index`, such as `--index gmscore.json`. The next release of that app reads it back and adds to it.
+
 ## `reseam release files`
 
 ```bash

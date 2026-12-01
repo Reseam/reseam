@@ -268,7 +268,7 @@ pub struct BundleFetchCommand {
 pub enum ReleaseCommands {
     /// A signed bundle, added to the published patches.json.
     Patches(ReleasePatchesCommand),
-    /// The Reseam Manager builds in a folder, added to the published manager.json.
+    /// An app's builds in a folder, such as Reseam Manager's, added to its published index.
     Manager(ReleaseManagerCommand),
     /// The files in a folder.
     Files(ReleaseFilesCommand),
@@ -350,6 +350,9 @@ pub struct ReleaseManagerCommand {
     /// Where users download this release.
     #[arg(long)]
     pub download_url: Url,
+    /// The index's file name, which the next release reads back.
+    #[arg(long, default_value = "manager.json")]
+    pub index: String,
 }
 
 #[derive(Args)]
