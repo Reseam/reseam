@@ -43,7 +43,13 @@ Android apps must install a class loader that can see the SDK and patch classes 
 ReseamAndroidHost.setClassLoader(classLoader)
 ```
 
-Desktop apps need nothing: the engine attaches to the JVM it was loaded into.
+To let patches ask through `PatchRuntime.device` which apps are installed, they also install an implementation of `app.reseam.patch.Device`. Without one, patches see no device:
+
+```kotlin
+ReseamAndroidHost.setDevice(device)
+```
+
+Desktop apps need nothing: the engine attaches to the JVM it was loaded into, and patches see no device.
 
 How the BoltFFI bindings are set up is in [`docs/internals/boltffi.md`](../docs/internals/boltffi.md).
 

@@ -12,7 +12,7 @@ import app.reseam.patch.settings.SettingsContribution
 import app.reseam.patch.settings.SettingsHost
 import java.util.IdentityHashMap
 
-internal class PatchRun {
+internal class PatchRun(val device: Device?) {
     private val journal = RunJournal()
     val entries = MethodEntries(journal)
     val added = AddedInstructions(journal)

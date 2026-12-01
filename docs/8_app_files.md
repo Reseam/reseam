@@ -15,6 +15,7 @@ Besides code, a patch can change everything else in the APK. Inside `execute { }
 | `hermes` | the app's [Hermes JavaScript bundle](14_hermes.md) |
 | `options` | the patch's [options](4_patches.md#options) |
 | `log` | messages in the patch log: `info`, `warn`, `debug` |
+| `device` | the [phone](reference.md#device) the patch runs on, when the engine runs on one, as in Reseam Manager |
 
 ## Manifest
 

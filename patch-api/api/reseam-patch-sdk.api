@@ -163,6 +163,10 @@ public final class app/reseam/patch/CompatiblePackage {
 	public fun toString ()Ljava/lang/String;
 }
 
+public abstract interface class app/reseam/patch/Device {
+	public abstract fun installedPackage (Ljava/lang/String;)Lapp/reseam/patch/InstalledPackage;
+}
+
 public class app/reseam/patch/ExtClass {
 	public fun <init> (Ljava/lang/String;)V
 	public final fun field (Ljava/lang/String;Ljava/lang/String;)Lapp/reseam/patch/MemberDelegate;
@@ -303,6 +307,15 @@ public final class app/reseam/patch/HooksKt {
 	public static final fun replace (Lapp/reseam/patch/MethodTarget;Lkotlin/jvm/functions/Function1;)V
 	public static final fun reserveLocal (Lapp/reseam/patch/MethodTarget;Ljava/lang/String;Ljava/lang/String;)Lapp/reseam/patch/MethodLocal;
 	public static final fun skipWhen (Lapp/reseam/patch/PointTarget;Lkotlin/jvm/functions/Function1;)V
+}
+
+public final class app/reseam/patch/InstalledPackage {
+	public fun <init> (JLjava/lang/String;JJLjava/util/Map;)V
+	public final fun getFirstInstallTime ()J
+	public final fun getLastUpdateTime ()J
+	public final fun getMetaData ()Ljava/util/Map;
+	public final fun getVersionCode ()J
+	public final fun getVersionName ()Ljava/lang/String;
 }
 
 public final class app/reseam/patch/IntOption : app/reseam/patch/Option {
@@ -661,6 +674,7 @@ public final class app/reseam/patch/PatchLogger {
 public final class app/reseam/patch/PatchRuntime {
 	public final fun explain (Lapp/reseam/patch/Target;)Lapp/reseam/patch/MatchReport;
 	public final fun getBytecode ()Lapp/reseam/patch/BytecodeScope;
+	public final fun getDevice ()Lapp/reseam/patch/Device;
 	public final fun getFiles ()Lapp/reseam/patch/FileScope;
 	public final fun getHermes ()Lapp/reseam/patch/HermesScope;
 	public final fun getLog ()Lapp/reseam/patch/PatchLogger;

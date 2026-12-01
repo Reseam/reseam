@@ -31,6 +31,13 @@ class PatchRuntime internal constructor(internal val run: PatchRun) {
     val options: RuntimeOptions = RuntimeOptions()
     val log: PatchLogger = PatchLogger()
 
+    /**
+     * The phone the patch runs on, to ask what is installed there. Null when the engine runs
+     * elsewhere, such as the CLI on a computer or the web patcher.
+     */
+    val device: Device?
+        get() = run.device
+
     /** The bundle whose patch is running. */
     internal val bundle: RunningBundleInfo by lazy { runningBundle() }
 

@@ -67,7 +67,7 @@ public final class BrowserHost {
                 beginInvocation.setAccessible(true);
                 endInvocation.setAccessible(true);
                 Class<?> runClass = loader.loadClass("app.reseam.patch.PatchRun");
-                run = runClass.getConstructor().newInstance();
+                run = runClass.getConstructor(loader.loadClass("app.reseam.patch.Device")).newInstance((Object) null);
                 for (int i = 0; i < classes.length; i++) {
                     Class<?> clazz = loader.loadClass(classes[i]);
                     Object value;

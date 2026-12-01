@@ -192,6 +192,7 @@ The receiver of `execute { }` and `afterDependents { }`.
 | `hermes: HermesScope` | The app's [Hermes bundle](reference_hermes.md#hermesscope). |
 | `options: RuntimeOptions` | This patch's option values. |
 | `log: PatchLogger` | Messages in the patch log. |
+| `device: Device?` | The [phone](#device) the patch runs on, when the engine runs on one, as in Reseam Manager on Android. Null on a computer, such as the CLI, and in the web patcher. |
 | `explain(target: Target<*>): MatchReport` | Why a target resolved the way it did. |
 
 ### `OutputRuntime`
@@ -224,6 +225,35 @@ One written APK, unsigned.
 | `info(message: String)` | A message users see in the patch log. |
 | `warn(message: String)` | A warning in the patch log. |
 | `debug(message: String)` | A message shown only when debug logging is on. |
+
+### `Device`
+
+The phone a patch runs on. The engine knows it only when it runs on that phone, as it does in Reseam Manager, so `device` is null elsewhere: there, nothing can be said about the phone the app will be installed on.
+
+| Member | Description |
+|---|---|
+| `installedPackage(packageName: String): InstalledPackage?` | The installed app with this package name. Null when the phone has none, or none it lets the host see. |
+
+```kotlin
+execute {
+    val installed = device?.installedPackage("app.example.helper")
+    when {
+        device == null -> log.info("Not patching on a phone; using the default helper.")
+        installed == null -> log.info("The helper is not installed.")
+        else -> log.info("Helper ${installed.versionName} is installed.")
+    }
+}
+```
+
+### `InstalledPackage`
+
+An app installed on the [`Device`](#device).
+
+| Member | Description |
+|---|---|
+| `versionCode: Long`, `versionName: String?` | Its version. |
+| `firstInstallTime: Long`, `lastUpdateTime: Long` | When it was first installed, and last installed or updated, in milliseconds since the epoch. |
+| `metaData: Map<String, String>` | The `<meta-data>` of its `<application>` that hold text. Entries with other values are left out. |
 
 ### `RunList`
 

@@ -38,7 +38,7 @@ pub use inspection::{PreparedInspection, inspect};
 pub use install::dex_metadata;
 pub use plan::plan;
 #[cfg(target_os = "android")]
-pub use reseam_patcher::bridge::runtime::android_host::install_class_loader;
+pub use reseam_patcher::bridge::runtime::android_host::{install_class_loader, install_device};
 pub use reseam_patcher::bundle::ENGINE_VERSION;
 pub use reseam_patcher::error::PatcherError;
 #[cfg(all(feature = "kotlin", not(target_os = "android")))]
