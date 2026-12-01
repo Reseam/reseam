@@ -256,6 +256,7 @@ public final class app/reseam/patch/FileScope {
 	public final fun component (Ljava/lang/String;)Lapp/reseam/patch/FileScope;
 	public final fun components ()Ljava/util/List;
 	public final fun copy (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun copyStored (Ljava/lang/String;Ljava/lang/String;)V
 	public final fun delete (Ljava/lang/String;)V
 	public final fun editXml (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
 	public final fun list ()Ljava/util/List;

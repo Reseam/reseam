@@ -116,7 +116,7 @@ files.copy("resources/logo.png", "assets/logo.png")
 files.delete("assets/tracking.json")
 ```
 
-`files.copy` takes a file from your bundle's `resources/` folder, which [Bundle projects](16_bundles.md#layout) describes.
+`files.copy` takes a file from your bundle's `resources/` folder, which [Bundle projects](16_bundles.md#layout) describes. `files.copyStored` copies it uncompressed, for a native library an app maps straight from the APK.
 
 ### Large files
 

@@ -177,6 +177,7 @@ The `files` of a running patch: every file in the APK.
 | `writeStored(path: String, data: InputStream)` | Adds or replaces a file, uncompressed, from a stream, as `write` does. |
 | `delete(path: String)` | Removes a file. |
 | `copy(bundlePath: String, apkPath: String)` | Copies a file from your bundle into the APK, compressed. Files you ship live in the project's `resources/` folder, so `bundlePath` is `resources/…`. A path that leads outside the bundle fails. |
+| `copyStored(bundlePath: String, apkPath: String)` | Copies a file from your bundle into the APK, uncompressed, as `writeStored` stores it. Use it for a native library an app with `extractNativeLibs="false"` loads straight from the APK. |
 | `xml(path: String): XmlDocument` | Opens a compiled XML file. Close it yourself, with `use { }`. |
 | `editXml(path: String, block: XmlDocument.() -> T): T` | Opens the file, runs the block, and closes it. |
 | `xmlFilesWith(vararg attributes: String): List<String>` | The compiled XML files where some element has one of these attributes, named as `XmlElement.get` takes them. It doesn't open every file to find them. |
