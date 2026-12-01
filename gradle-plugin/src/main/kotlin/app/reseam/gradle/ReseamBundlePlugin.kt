@@ -30,7 +30,12 @@ internal class ReseamBundlePlugin : Plugin<Project> {
                 .standardOutput
                 .asText
                 .map { bundleJson.decodeFromString<ManifestInfo>(it).name }
-        project.extensions.create("reseamBundle", ReseamBundleInfo::class.java).name.set(bundleName)
+        project.extensions
+            .create("reseamBundleInfo", ReseamBundleInfo::class.java)
+            .name
+            .set(bundleName)
+        val bundle = project.extensions.create("reseamBundle", ReseamBundleExtension::class.java)
+        bundle.resources.from(project.layout.projectDirectory.dir("resources"))
         val version =
             project.providers
                 .environmentVariable("RESEAM_RELEASE_VERSION")
@@ -45,7 +50,7 @@ internal class ReseamBundlePlugin : Plugin<Project> {
                 description =
                     "Collects the manifest and each module's patch jars, DEX and resources, and lists them by module."
                 this.manifest.set(manifest)
-                modules.set(project.bundleModules(dex))
+                modules.set(project.bundleModules(dex, bundle.resources))
                 output.set(stageDir)
             }
 

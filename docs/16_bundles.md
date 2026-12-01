@@ -29,7 +29,7 @@ The build turns these into the files inside your bundle:
 | `shared/<name>/patch/` | `<name>-patches.jar` |
 | `apps/<app>/extensions/<name>/` | `<app>-<name>.dex` |
 | `apps/<app>/settings/` | `<app>-settings.dex` |
-| `resources/` | `resources/`, as it is |
+| `resources/` | `resources/`, as it is, with the files [`reseamBundle`](reference_gradle.md#reseambundle) adds |
 
 When your extensions use the Kotlin standard library, the bundle also gets `kotlin.dex`, with only the parts they use.
 

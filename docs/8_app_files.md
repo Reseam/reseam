@@ -118,6 +118,8 @@ files.delete("assets/tracking.json")
 
 `files.copy` takes a file from your bundle's `resources/` folder, which [Bundle projects](16_bundles.md#layout) describes. `files.copyStored` copies it uncompressed, for a native library an app maps straight from the APK.
 
+A file your build makes, such as a native library compiled from source, ships with the root project's [`reseamBundle`](reference_gradle.md#reseambundle) instead of being committed to `resources/`.
+
 ### Large files
 
 `files.read` and `files.write` hold the whole file in memory. A large file, such as a native library or a bundled model, may not fit, especially when patching on a phone. Stream it instead:

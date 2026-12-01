@@ -48,6 +48,27 @@ reseam {
 }
 ```
 
+### `reseamBundle`
+
+In the root project's `build.gradle.kts`: what the bundle ships besides its modules.
+
+| Member | Description |
+|---|---|
+| `resources: ConfigurableFileCollection` | The files under `resources/` in the bundle. It holds the project's `resources/` folder; add files, folders or tasks with `from`. A folder, or a task's output folder, ships its contents. |
+
+```kotlin
+val lame by tasks.registering(Exec::class) {
+    outputs.dir(layout.buildDirectory.dir("lame"))
+    commandLine("./build-lame.sh", layout.buildDirectory.dir("lame").get().asFile)
+}
+
+reseamBundle {
+    resources.from(lame)
+}
+```
+
+A file the task writes to `build/lame/lib/arm64-v8a/libmp3lame.so` is `resources/lib/arm64-v8a/libmp3lame.so` in the bundle, and the build runs the task first.
+
 ### `reseamStrings`
 
 In a patch, settings, or extension module with `src/main/strings`: the string table the build generates. A patch module's table holds its patch names, descriptions and option text, which packing copies into the catalog in every language. A settings module's table ships in the app.
