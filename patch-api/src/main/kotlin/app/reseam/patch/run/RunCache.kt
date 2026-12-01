@@ -23,7 +23,8 @@ internal class RunCache {
     private var revision: ULong? = null
     val memos = Memos(::synchronize)
     private val methodInfos = memos.perMethod<MethodInfo>()
-    private val instructions = memos.perMethod<List<Instruction>>()
+    private val instructions =
+        memos.perMethod<List<Instruction>>(INSTRUCTIONS_KEPT, List<Instruction>::size)
     private val classInfos = memos.keptOnEdit<UInt, ClassInfo>()
 
     val index: SearchIndex by lazy { SearchIndex(this) }
@@ -65,3 +66,7 @@ internal class RunCache {
             batch.zip(infos).forEach { (handle, info) -> memo[handle] = info }
         }
 }
+
+// About 10 MB of decoded instructions. Without a bound, a scan over thousands of methods keeps
+// every one for the whole run.
+private const val INSTRUCTIONS_KEPT = 50_000
