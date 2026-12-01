@@ -24,6 +24,9 @@ class ListItem internal constructor(private val ui: Ui, title: CharSequence?) :
     private var trailingView: View? = null
     private val texts = LinearLayout(ui.context).apply { orientation = VERTICAL }
     private val belowViews = mutableListOf<View>()
+    private var shape: Shape? = null
+
+    private data class Shape(val first: Boolean, val last: Boolean)
 
     init {
         orientation = HORIZONTAL
@@ -116,7 +119,23 @@ class ListItem internal constructor(private val ui: Ui, title: CharSequence?) :
         belowViews.forEach { it.setEnabledWithin(enabled) }
     }
 
+    /** Empties the row for another entry, as a recycled row in a [ListScreen]. */
+    internal fun reset() {
+        icon(null)
+        title(null)
+        supporting(null)
+        trailing(null)
+        setOnClickListener(null)
+        isClickable = false
+        isFocusable = false
+        belowViews.forEach(texts::removeView)
+        belowViews.clear()
+        isEnabled = true
+    }
+
     internal fun setShape(first: Boolean, last: Boolean) {
+        if (shape == Shape(first, last)) return
+        shape = Shape(first, last)
         val top = (if (first) Tokens.RADIUS_LG else Tokens.RADIUS_SM).toFloat()
         val bottom = (if (last) Tokens.RADIUS_LG else Tokens.RADIUS_SM).toFloat()
         background =

@@ -211,25 +211,39 @@ They follow Material 3, in the settings screen's current light or dark theme: th
 
 ### `ListScreen`
 
-A full-screen list for your extension's own screens, such as a long list to search through. Its rows are [`ListItem`](#listitem)s, so each can have a supporting line, an icon, a trailing view and a tap action. Its search field keeps the rows whose title or supporting text contains the query, and the groups that still have one.
+A full-screen list for your extension's own screens, such as a long list to search through. Its rows are [`ListItem`](#listitem)s, so each can have a supporting line, an icon, a trailing view and a tap action. Its search field keeps the rows whose text contains the query, and the groups that still have one. Only the rows on screen exist as views, so a group of entries can hold thousands.
 
 | Member | Description |
 |---|---|
-| `group(label: CharSequence?, items: List<ListItem>): ListScreen` | Adds the rows as one group, under `label` when it isn't null. An open screen shows it at once, so rows can arrive after loading. |
+| `group(label: CharSequence?, items: List<ListItem>): ListScreen` | Adds rows you built as one group, under `label` when it isn't null. The search looks in their title and supporting text. An open screen shows it at once, so rows can arrive after loading. |
+| `group(label: CharSequence?, entries: List<T>, rows: ListScreen.Rows<T>): ListScreen` | Adds entries as one group. `rows` fills a row for an entry only while it is on screen, so a long list opens at once. |
+| `refresh(): ListScreen` | Searches the entries again and fills the rows on screen again, after what they show changed. |
 | `clear(): ListScreen` | Removes every group, such as a loading row once the data is in. |
 | `onDismiss(listener: Runnable): ListScreen` | Runs `listener` once the screen closes. |
 | `show()` | Opens the screen with an empty search. Back closes it. |
 
+`ListScreen.Rows<T>` turns entries into rows:
+
+| Member | Description |
+|---|---|
+| `text(entry: T): CharSequence` | The text the search looks in, such as the entry's title and supporting text. |
+| `bind(entry: T, row: ListItem)` | Fills `row` for `entry`. The row arrives empty, and may have shown another entry before. |
+
 ```kotlin
 val ui = Reseam.bundle("my-patches").ui(activity)
-ui.listScreen(ExampleStrings.flags, ExampleStrings.searchFlags)
-    .group(ExampleStrings.overridden, overridden.map { flag ->
-        ui.listItem(flag.name).supporting(flag.value).onClick { editFlag(ui, flag) }
-    })
-    .group(ExampleStrings.allFlags, flags.map { flag ->
-        ui.listItem(flag.name).trailing(ui.switchView().apply { isChecked = flag.on })
-    })
-    .show()
+val screen = ui.listScreen(ExampleStrings.flags, ExampleStrings.searchFlags)
+screen.group(ExampleStrings.allFlags, flags, object : ListScreen.Rows<Flag> {
+    override fun text(entry: Flag) = entry.name
+
+    override fun bind(entry: Flag, row: ListItem) {
+        val toggle = ui.switchView().apply { isChecked = entry.on }
+        toggle.setOnCheckedChangeListener { _, checked ->
+            entry.on = checked
+            screen.refresh()
+        }
+        row.title(entry.name).trailing(toggle)
+    }
+}).show()
 ```
 
 ### `ListItem`
