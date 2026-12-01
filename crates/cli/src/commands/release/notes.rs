@@ -5,13 +5,25 @@ use std::process::Command;
 
 use anyhow::{Context, Result, ensure};
 
+use super::is_prerelease;
+
 pub(super) fn commit_subjects(tag: &str) -> Result<String> {
-    let previous = git(&["describe", "--tags", "--abbrev=0", &format!("{tag}^")]).ok();
-    let range = previous.map_or_else(
-        || tag.to_owned(),
-        |previous| format!("{}..{tag}", previous.trim()),
-    );
+    let range =
+        previous_tag(tag).map_or_else(|| tag.to_owned(), |previous| format!("{previous}..{tag}"));
     git(&["log", "--no-merges", "--format=- %s", &range])
+}
+
+/// The tag before `tag`. A stable release passes over pre-releases, so its notes cover everything
+/// since the last stable release.
+fn previous_tag(tag: &str) -> Option<String> {
+    std::iter::successors(tag_before(tag), |previous| tag_before(previous))
+        .find(|previous| is_prerelease(tag) || !is_prerelease(previous))
+}
+
+fn tag_before(tag: &str) -> Option<String> {
+    git(&["describe", "--tags", "--abbrev=0", &format!("{tag}^")])
+        .ok()
+        .map(|previous| previous.trim().to_owned())
 }
 
 /// The non-empty `parts` as Markdown paragraphs.

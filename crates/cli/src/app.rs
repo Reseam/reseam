@@ -289,7 +289,8 @@ pub struct ReleaseArgs {
     /// Also publish a GitHub or Forgejo release with the notes, for s3 and folder targets.
     #[arg(long)]
     pub forge_release: bool,
-    /// The release notes; the subjects of the commits since the previous tag by default.
+    /// The release notes; by default the subjects of the commits since the previous tag, or since
+    /// the previous stable release for a stable one.
     #[arg(long)]
     pub notes: Option<PathBuf>,
     /// Keep only the newest releases in an s3 or folder target.

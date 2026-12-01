@@ -58,7 +58,7 @@ Every `reseam release` command takes these.
 | `--to <target>` | `forge`, `s3://<bucket>/<prefix>`, or a folder (default `forge`) |
 | `--public-url <url>` | where an S3 or folder target is served from; required for `patches`, whose index links the bundle |
 | `--forge-release` | for S3 and folder targets, also publish a GitHub or Forgejo release with the notes |
-| `--notes <path>` | release notes (default: the subjects of the commits since the previous tag) |
+| `--notes <path>` | release notes (default: the subjects of the commits since the previous tag, or since the previous stable release for a stable one) |
 | `--keep <n>` | for S3 and folder targets, keep only the newest `n` releases; folders that aren't version tags stay |
 
 A release whose version has a prerelease part, such as `1.2.0-beta.1`, is marked a prerelease in `patches.json`, and clients pick their channel from that. On a forge target, the forge release itself isn't flagged as a prerelease when it carries an index, so the forge's latest release always holds the newest index. A `release files` release has no index and keeps the flag. The default notes come from `git`, so run it in a checkout that has your tags.

@@ -30,7 +30,7 @@ The template's `.github/workflows/release.yml` publishes a release whenever you 
    git push origin v0.1.0
    ```
 
-The workflow builds and signs the bundle with the CLI that matches your plugin version, then runs [`reseam release patches`](/docs/cli/release/). That adds the release to the `patches.json` of your latest release, with the subjects of the commits since the previous tag as its notes. It publishes both files on a release whose notes start with your share link.
+The workflow builds and signs the bundle with the CLI that matches your plugin version, then runs [`reseam release patches`](/docs/cli/release/). That adds the release to the `patches.json` of your latest release, with the subjects of the commits since the previous tag as its notes. A stable release lists everything since the previous stable release, skipping pre-releases. It publishes both files on a release whose notes start with your share link.
 
 ## Release by hand
 
