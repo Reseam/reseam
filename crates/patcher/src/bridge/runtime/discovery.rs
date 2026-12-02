@@ -4,9 +4,7 @@
 //! Finds a bundle's patches by reflection over the members its declaration
 //! index names.
 
-use std::collections::HashSet;
-
-use jni::objects::{JClass, JObject, JObjectArray, JValue, JValueOwned};
+use jni::objects::{JClass, JObject, JValue, JValueOwned};
 use jni::{Env, jni_sig, jni_str};
 
 use super::jni_values::{object, string};
@@ -21,9 +19,9 @@ pub(in crate::bridge) struct Found {
     pub(in crate::bridge) declaration: String,
 }
 
-/// The patches `declarations` names in `class`, appended to `found`. Reflection
-/// order sets the input order of independent patches. Only indexed members run;
-/// reflection also checks their accessibility and arguments.
+/// The patches `declarations` names in `class`, appended to `found` in index
+/// order, which sets the input order of independent patches. Reflection
+/// resolves each member as public, and a method as taking no arguments.
 pub(in crate::bridge) fn read_declarations(
     env: &mut Env<'_>,
     class: &JClass<'_>,
@@ -32,84 +30,59 @@ pub(in crate::bridge) fn read_declarations(
     external_class: &JClass<'_>,
     found: &mut Vec<Found>,
 ) -> Result<()> {
-    let mut seen = HashSet::new();
-    for kind in [MemberKind::Field, MemberKind::Method] {
-        let members = members(env, class, kind)?;
-        for index in 0..members.len(env)? {
-            jvm::with_frame(env, |env| {
-                let member = members.get_element(env, index)?;
-                let Some(declaration) = indexed(env, &member, kind, declarations, &mut seen)?
-                else {
-                    return Ok(());
-                };
-                let value = member_value(env, &member, kind).map_err(|error| {
-                    jvm_err(format!(
-                        "patch declaration {} ({}.{}): {error}",
-                        declaration.id, declaration.class_name, declaration.member
-                    ))
-                })?;
-                if value.is_null() || !env.is_instance_of(&value, patch_class)? {
-                    return Err(jvm_err(format!(
-                        "patch declaration {} did not return a ReseamPatch",
-                        declaration.id
-                    )));
-                }
-                if !env.is_instance_of(&value, external_class)? {
-                    retain(env, found, &value, &declaration.id)?;
-                }
-                Ok(())
-            })?;
-        }
-    }
-    if seen.len() != declarations.len() {
-        return Err(jvm_err(
-            "indexed patch member is absent from its declaration class",
-        ));
+    for declaration in declarations {
+        jvm::with_frame(env, |env| {
+            let failed = |error: &dyn std::fmt::Display| {
+                jvm_err(format!(
+                    "patch declaration {} ({}.{}): {error}",
+                    declaration.id, declaration.class_name, declaration.member
+                ))
+            };
+            let member = member(env, class, declaration).map_err(|error| failed(&error))?;
+            let owner = object(env, &member, "getDeclaringClass", "()Ljava/lang/Class;")?;
+            if string(env, &owner, "getName")? != declaration.owner {
+                return Err(failed(&format!("declared in {}", declaration.owner)));
+            }
+            let value =
+                member_value(env, &member, declaration.kind).map_err(|error| failed(&error))?;
+            if value.is_null() || !env.is_instance_of(&value, patch_class)? {
+                return Err(jvm_err(format!(
+                    "patch declaration {} did not return a ReseamPatch",
+                    declaration.id
+                )));
+            }
+            if !env.is_instance_of(&value, external_class)? {
+                retain(env, found, &value, &declaration.id)?;
+            }
+            Ok(())
+        })?;
     }
     Ok(())
 }
 
-fn members<'a>(
+/// The public field, or public method without parameters, `declaration` names.
+fn member<'a>(
     env: &mut Env<'a>,
     class: &JClass<'_>,
-    kind: MemberKind,
-) -> Result<JObjectArray<'a, JObject<'a>>> {
-    let (getter, signature) = match kind {
-        MemberKind::Field => ("getFields", "()[Ljava/lang/reflect/Field;"),
-        MemberKind::Method => ("getMethods", "()[Ljava/lang/reflect/Method;"),
-    };
-    let members = object(env, class, getter, signature)?;
-    Ok(JObjectArray::<JObject<'_>>::cast_local(env, members)?)
-}
-
-/// The declaration `member` is, the first time it is met. Methods with
-/// parameters are never declarations.
-fn indexed<'d>(
-    env: &mut Env<'_>,
-    member: &JObject<'_>,
-    kind: MemberKind,
-    declarations: &'d [Declaration],
-    seen: &mut HashSet<usize>,
-) -> Result<Option<&'d Declaration>> {
-    if kind == MemberKind::Method
-        && env
-            .call_method(member, jni_str!("getParameterCount"), jni_sig!("()I"), &[])
-            .and_then(JValueOwned::i)?
-            != 0
-    {
-        return Ok(None);
+    declaration: &Declaration,
+) -> jni::errors::Result<JObject<'a>> {
+    let name = env.new_string(&declaration.member)?;
+    let null = JObject::null();
+    match declaration.kind {
+        MemberKind::Field => env.call_method(
+            class,
+            jni_str!("getField"),
+            jni_sig!("(Ljava/lang/String;)Ljava/lang/reflect/Field;"),
+            &[JValue::Object(&name)],
+        ),
+        MemberKind::Method => env.call_method(
+            class,
+            jni_str!("getMethod"),
+            jni_sig!("(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;"),
+            &[JValue::Object(&name), JValue::Object(&null)],
+        ),
     }
-    let owner = object(env, member, "getDeclaringClass", "()Ljava/lang/Class;")?;
-    let name = string(env, member, "getName")?;
-    let owner = string(env, &owner, "getName")?;
-    Ok(declarations
-        .iter()
-        .enumerate()
-        .find(|(_, declaration)| {
-            declaration.kind == kind && declaration.member == name && declaration.owner == owner
-        })
-        .filter(|&(index, _)| seen.insert(index))
-        .map(|(_, declaration)| declaration))
+    .and_then(JValueOwned::l)
 }
 
 /// The value of a static field, or of a static method called without arguments.
