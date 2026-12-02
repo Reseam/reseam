@@ -7,10 +7,13 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Build
 import android.view.Gravity
 import android.view.View
+import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -90,11 +93,10 @@ class Ui(@JvmField val context: Context, @JvmField val theme: Theme) {
         text(label, type.labelLarge, colors.primary).apply {
             gravity = Gravity.CENTER
             minHeight = px(Tokens.BUTTON)
-            minimumHeight = px(Tokens.BUTTON)
+            minimumHeight = px(Tokens.TOUCH_TARGET)
             val horizontal = px(Tokens.SPACE_MD)
             setPadding(horizontal, 0, horizontal, 0)
-            val radius = Tokens.BUTTON / 2f
-            background = ripple(null, radius, radius, colors.primary)
+            background = pillBackground(null, colors.primary)
             setOnClickListener(onClick)
             isFocusable = true
         }
@@ -108,15 +110,12 @@ class Ui(@JvmField val context: Context, @JvmField val theme: Theme) {
         LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            minimumHeight = px(Tokens.BUTTON)
-            val horizontal = px(Tokens.SPACE_MD)
-            setPadding(horizontal, 0, horizontal, 0)
+            minimumHeight = px(Tokens.TOUCH_TARGET)
+            setPaddingRelative(px(Tokens.SPACE_LG), 0, px(Tokens.SPACE_XXL), 0)
             val radius = Tokens.BUTTON / 2f
             background =
-                ripple(
+                pillBackground(
                     shape(colors.secondaryContainer, radius),
-                    radius,
-                    radius,
                     colors.onSecondaryContainer,
                 )
             addView(
@@ -128,7 +127,23 @@ class Ui(@JvmField val context: Context, @JvmField val theme: Theme) {
             addView(text(label, type.labelLarge, colors.onSecondaryContainer))
             setOnClickListener(onClick)
             isFocusable = true
+            accessibilityDelegate =
+                object : View.AccessibilityDelegate() {
+                    override fun onInitializeAccessibilityNodeInfo(
+                        host: View,
+                        info: AccessibilityNodeInfo,
+                    ) {
+                        super.onInitializeAccessibilityNodeInfo(host, info)
+                        info.className = Button::class.java.name
+                    }
+                }
         }
+
+    private fun pillBackground(content: Drawable?, stateColor: Int): Drawable {
+        val radius = Tokens.BUTTON / 2f
+        val inset = px(Tokens.BUTTON_INSET)
+        return InsetDrawable(ripple(content, radius, radius, stateColor), 0, inset, 0, inset)
+    }
 
     fun listItem(title: CharSequence?): ListItem = ListItem(this, title)
 
