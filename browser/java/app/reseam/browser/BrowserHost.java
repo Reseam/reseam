@@ -146,7 +146,7 @@ public final class BrowserHost {
                 }
             }
             List<Object> compatibility = new ArrayList<>();
-            for (Object pkg : list(get(patch, "getCompatibleWith"))) compatibility.add(map("package", get(pkg, "getName"), "versions", get(pkg, "getVersions")));
+            for (Object pkg : list(get(patch, "getCompatibleWith"))) compatibility.add(map("package", get(pkg, "getName"), "versions", get(pkg, "getVersions"), "version_codes", get(pkg, "getVersionCodes")));
             List<Object> options = new ArrayList<>();
             for (Object option : list(get(patch, "getOptions"))) {
                 String kind = get(option, "getKind").toString().toLowerCase(java.util.Locale.ROOT);
@@ -157,9 +157,17 @@ public final class BrowserHost {
                 Text optionDescription = tables.text(get(option, "getDescription"));
                 title.translations().forEach((locale, text) -> optionTranslation(translation(translations, locale), key).put("title", text));
                 if (optionDescription != null) optionDescription.translations().forEach((locale, text) -> optionTranslation(translation(translations, locale), key).put("description", text));
+                List<Object> presets = new ArrayList<>();
+                for (Object preset : list(get(option, "getPresets"))) {
+                    Text label = tables.text(get(preset, "getLabel"));
+                    Object presetValue = map("type", kind, "value", get(preset, "getValue"));
+                    label.translations().forEach((locale, text) -> optionPresets(optionTranslation(translation(translations, locale), key)).add(map("label", text, "value", presetValue)));
+                    presets.add(map("label", label.source(), "value", presetValue));
+                }
                 options.add(map("key", key, "title", title.source(),
                     "description", optionDescription == null ? "" : optionDescription.source(), "option_type", kind,
-                    "default_value", value, "valid_values", get(option, "getValidValues"), "required", get(option, "getRequired")));
+                    "default_value", value, "valid_values", get(option, "getValidValues"), "required", get(option, "getRequired"),
+                    "presets", presets, "allows_custom", get(option, "getAllowsCustom")));
             }
             return map("bundle", bundle, "id", id, "name", name == null ? id : name.source(), "hidden", hidden,
                 "description", patchDescription == null ? "" : patchDescription.source(), "enabled_by_default", !hidden && (Boolean)get(patch, "getEnabled"),
@@ -178,6 +186,11 @@ public final class BrowserHost {
             Map<String, Object> option = map("key", key);
             options.add(option);
             return option;
+        }
+
+        @SuppressWarnings("unchecked")
+        private static List<Object> optionPresets(Map<String, Object> optionTranslation) {
+            return (List<Object>)optionTranslation.computeIfAbsent("presets", presets -> new ArrayList<>());
         }
     }
 
