@@ -3,12 +3,14 @@
 
 use reseam_dex::{CodeItem, IncomingBranches};
 
-use super::{Code, Frame};
+use super::{Code, Frame, TryCoverage};
 use crate::bridge::dex::types::CodeEdit;
 
 impl Code<'_> {
     /// The code before each return, reading parameters as the method was entered: copied at
-    /// entry into locals added for them, which the copies keep live until the returns.
+    /// entry into locals added for them, which the copies keep live until the returns. The code
+    /// stays out of the try ranges around a return, whose handlers expect the body to have
+    /// finished, such as a synchronized block's handler that releases its lock again.
     pub(super) fn before_returns(&self, body: &mut CodeItem) -> Result<Vec<CodeEdit>, String> {
         let returns = body
             .instructions()
@@ -37,6 +39,7 @@ impl Code<'_> {
                     body,
                     index,
                     IncomingBranches::Enter,
+                    TryCoverage::Exclude,
                     &block,
                     protected,
                 )?);

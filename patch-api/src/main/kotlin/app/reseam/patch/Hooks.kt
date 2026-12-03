@@ -33,7 +33,8 @@ private fun Method.insertEntryCode(block: CodeScope.() -> Unit) {
 
 /**
  * Runs `block` before every return; [CodeScope.result] is the value being returned. Referenced
- * parameters and `thisObject` are saved at entry, before the body can reuse their registers.
+ * parameters and `thisObject` are saved at entry, before the body can reuse their registers. The
+ * method's own exception handlers do not catch what `block` throws.
  */
 fun MethodTarget.after(block: CodeScope.() -> Unit) {
     method.insertCode(CodePlacement.BeforeReturns, block)

@@ -65,6 +65,8 @@ pub struct BlockInsertion {
     pub insertion: InstructionMap,
     /// Where the block's first instruction is.
     pub start: usize,
+    /// Where the instruction after the block is.
+    pub end: usize,
 }
 
 /// Inserts `steps` before instruction `at`. Temporaries take registers no value live at `at`
@@ -128,6 +130,7 @@ pub fn insert_block(
         growth,
         insertion,
         start,
+        end: start + emitted.instructions.len(),
     })
 }
 

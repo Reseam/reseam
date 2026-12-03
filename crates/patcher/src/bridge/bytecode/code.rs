@@ -189,14 +189,28 @@ impl Code<'_> {
             .any(|(&offset, &kind)| entry::overwritten(body, at, base + offset, kind, self.added))
         {
             let block = self.block(&Frame::Incoming { base })?;
-            return self.place(body, at, branches, &block, &self.protected);
+            return self.place(
+                body,
+                at,
+                branches,
+                TryCoverage::Keep,
+                &block,
+                &self.protected,
+            );
         }
         self.with_entry_copies(body, &parameters, |body, copies, protected, moved| {
             let block = self.block(&Frame::Copies {
                 copies,
                 returned: None,
             })?;
-            self.place(body, moved.starts()[at], branches, &block, protected)
+            self.place(
+                body,
+                moved.starts()[at],
+                branches,
+                TryCoverage::Keep,
+                &block,
+                protected,
+            )
         })
     }
 
@@ -206,11 +220,15 @@ impl Code<'_> {
         body: &mut CodeItem,
         at: usize,
         branches: IncomingBranches,
+        tries: TryCoverage,
         block: &[BlockStep],
         protected: &[u16],
     ) -> Result<Vec<CodeEdit>, String> {
         let base = body.registers_size() - body.ins_size();
         let inserted = self.insert_block(body, at, branches, block, protected)?;
+        if let TryCoverage::Exclude = tries {
+            body.exclude_from_tries(inserted.start..inserted.end);
+        }
         let mut edits = Vec::new();
         if let Some(growth) = inserted.growth {
             trace::moved(self.handle, &growth.map, Moved::Rewrite);
@@ -291,6 +309,15 @@ impl Code<'_> {
             })
             .flatten()
     }
+}
+
+/// Whether inserted code joins the try ranges around the instruction it goes before.
+#[derive(Clone, Copy)]
+enum TryCoverage {
+    /// The handlers of the instruction it goes before catch what it throws.
+    Keep,
+    /// What it throws leaves the method, as code after the method's own would.
+    Exclude,
 }
 
 fn kind(operand: &CodeOperand) -> RegisterKind {

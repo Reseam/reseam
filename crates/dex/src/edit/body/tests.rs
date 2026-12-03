@@ -144,3 +144,38 @@ fn branch_edits_keep_targets_on_surviving_instructions() {
     code.remove_instructions(2, 1).expect("remove target");
     assert_eq!(code.instructions(), [Goto { offset: 2 }, Nop, ReturnVoid]);
 }
+
+#[test]
+fn excluding_instructions_splits_the_try_ranges_around_them() {
+    use Instruction::{Nop, ReturnVoid};
+    let mut code = code_item(vec![Nop, Nop, Nop, Nop, ReturnVoid]);
+    code.tries = vec![
+        TryItem {
+            start_addr: 0,
+            insn_count: 5,
+            handler_idx: 0,
+        },
+        TryItem {
+            start_addr: 2,
+            insn_count: 1,
+            handler_idx: 1,
+        },
+    ];
+    let mut expected = vec![
+        TryItem {
+            start_addr: 0,
+            insn_count: 2,
+            handler_idx: 0,
+        },
+        TryItem {
+            start_addr: 4,
+            insn_count: 1,
+            handler_idx: 0,
+        },
+    ];
+    code.exclude_from_tries(2..4);
+    assert_eq!(code.tries, expected);
+    code.exclude_from_tries(0..2);
+    expected.remove(0);
+    assert_eq!(code.tries, expected);
+}
