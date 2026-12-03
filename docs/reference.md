@@ -164,7 +164,7 @@ The folder a user picked for a `PathOption`.
 |---|---|
 | `path: String` | The folder's path on the device or computer doing the patching. |
 | `listContents(): List<String>` | The names of the files in the folder, sorted. |
-| `readFile(relativePath: String): ByteArray?` | A file inside the folder. A path that leads outside the folder fails. |
+| `readFile(relativePath: String): ByteArray?` | A file inside the folder, or null when it isn't there. A path that leads outside the folder fails. |
 
 ### `RuntimeOptions`
 

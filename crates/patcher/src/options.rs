@@ -119,16 +119,18 @@ impl PatchOptions {
         Ok(Some(entries))
     }
 
-    /// A file under a `Path` option's directory; paths escaping it are refused.
+    /// A file under a `Path` option's directory, if it is there; paths escaping it are refused.
     pub fn read_path_file(&self, key: &str, relative: &str) -> Result<Option<Vec<u8>>> {
         let Some(base) = self.get(key).and_then(OptionValue::as_path) else {
             return Ok(None);
         };
         let base = reseam_storage::canonicalize(base)?;
         let full = base.join(relative);
-        let full = reseam_storage::canonicalize(&full).map_err(|e| {
-            PatcherError::NotFound(format!("file not found: {} ({e})", full.display()))
-        })?;
+        let full = match reseam_storage::canonicalize(&full) {
+            Ok(full) => full,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(error) => return Err(error.into()),
+        };
         if !full.starts_with(&base) {
             return Err(PatcherError::NotFound(format!(
                 "option '{key}': {} is outside {}",
