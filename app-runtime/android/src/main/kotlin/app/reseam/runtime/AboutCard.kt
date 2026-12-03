@@ -13,6 +13,7 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import app.reseam.runtime.ui.Tokens
 import app.reseam.runtime.ui.Ui
 
@@ -102,5 +103,7 @@ private fun spaced(ui: Ui) =
 private fun open(view: View, url: String) {
     try {
         view.context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-    } catch (_: ActivityNotFoundException) {}
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(view.context, RuntimeStrings.noAppForLink, Toast.LENGTH_SHORT).show()
+    }
 }

@@ -37,6 +37,7 @@
     <string name="import_unreadable">This file is not a settings export.</string>
     <string name="import_nothing_applies">None of the settings in this file belong to this app.</string>
     <string name="ok">OK</string>
+    <string name="no_app_for_link">No app can open this link</string>
     <string name="color_hue">Hue</string>
     <string name="color_saturation">Saturation</string>
     <string name="color_brightness">Brightness</string>
