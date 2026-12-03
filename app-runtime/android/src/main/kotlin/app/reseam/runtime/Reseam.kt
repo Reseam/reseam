@@ -38,6 +38,7 @@ object Reseam {
         val application = context.applicationContext ?: context
         app = application
         if (application is Application) trackSettings(application)
+        reportSettings(application)
     }
 
     /** Until initialization, settings reads return their defaults. */

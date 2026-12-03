@@ -139,6 +139,34 @@ internal constructor(app: Context, bundle: String, internal val schema: Settings
             is SchemaSetting.Note -> ""
         }
 
+    /**
+     * What the user set to other than the default, as text. What they typed or picked stays out,
+     * since a debug report is shared.
+     */
+    internal fun changed(): Map<String, String> =
+        schema.settings
+            .filter { prefs.contains(it.key) }
+            .mapNotNull { setting ->
+                when (setting) {
+                    is SchemaSetting.Toggle ->
+                        ownBoolean(setting).takeIf { it != setting.defaultValue }?.toString()
+                    is SchemaSetting.Choice -> text(setting).takeIf { it != setting.defaultValue }
+                    is SchemaSetting.Number ->
+                        text(setting).takeIf { it != NumberText.format(setting.defaultValue) }
+                    is SchemaSetting.Range ->
+                        text(setting).takeIf { it != NumberText.format(setting.defaultValue) }
+                    is SchemaSetting.Color ->
+                        text(setting).takeIf {
+                            it != ColorCode.format(setting.defaultValue, setting.opacity)
+                        }
+                    is SchemaSetting.Textual ->
+                        "(hidden)".takeIf { text(setting) != setting.defaultValue }
+                    is SchemaSetting.Action,
+                    is SchemaSetting.Note -> null
+                }?.let { setting.key to it }
+            }
+            .toMap()
+
     /** The stored values of the settings that take effect when the app restarts. */
     internal fun restartValues(): Map<String, *> {
         val stored = prefs.all

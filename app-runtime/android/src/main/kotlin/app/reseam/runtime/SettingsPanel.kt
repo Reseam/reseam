@@ -76,6 +76,7 @@ internal class SettingsPanel : Application.ActivityLifecycleCallbacks, Component
         val current = visible
         current.session.release()
         state = PanelState.Hidden(current.restore?.copy(opened = null))
+        reportSettings(current.session.host.applicationContext)
         offerRestart(current.session.host, current.session.bundle, current.opened)
     }
 

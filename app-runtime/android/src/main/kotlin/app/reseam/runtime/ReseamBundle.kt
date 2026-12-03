@@ -57,7 +57,7 @@ class ReseamBundle internal constructor(app: Context, @JvmField val name: String
  * assets; there the Reseam Gradle plugin puts the schema of the bundle's settings on the test
  * classpath instead.
  */
-private fun readSchema(app: Context, path: String): String =
+internal fun readSchema(app: Context, path: String): String =
     (app.assets?.open(path)
             ?: ReseamBundle::class.java.classLoader?.getResourceAsStream(path)
             ?: throw IOException("No $path"))

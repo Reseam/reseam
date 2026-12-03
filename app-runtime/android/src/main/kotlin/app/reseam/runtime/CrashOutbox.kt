@@ -9,6 +9,9 @@ import java.io.File
 import java.io.RandomAccessFile
 import org.json.JSONObject
 
+internal const val MANAGER_AUTHORITY = "app.reseam.manager.crashes"
+internal val MANAGER: Uri = Uri.parse("content://$MANAGER_AUTHORITY")
+
 /**
  * Reports not yet handed to Reseam Manager, one single-line JSON file each under
  * `no_backup/reseam-crashes`. A file appears under its final name only once complete, so a process
@@ -66,6 +69,5 @@ internal class CrashOutbox(private val context: Context) {
         var holding = false
         const val SUFFIX = ".json"
         const val KEPT = 10
-        val MANAGER: Uri = Uri.parse("content://app.reseam.manager.crashes")
     }
 }
