@@ -12,11 +12,14 @@ use crate::model::code::CodeItem;
 /// `goto` in what compilers emit, with room to spare.
 const HANDLER_PREFIX: usize = 4;
 
+/// Where counting stops for a method that takes a lock in a loop without releasing it.
+const MOST_LOCKS: u32 = 16;
+
 impl CodeItem {
-    /// Takes the instructions in `range` out of the try ranges whose handler releases a lock the
-    /// method no longer holds when it reaches them. Compilers end a `synchronized` block's
-    /// catch-all range after its `monitor-exit` and the return or jump that follows, so code
-    /// placed there would release the lock a second time when it throws.
+    /// Takes the instructions in `range` out of the try ranges whose handler releases a lock, when
+    /// the method can hold none there. Compilers end a `synchronized` block's catch-all range after
+    /// its `monitor-exit` and the return or jump that follows, so code placed there would release
+    /// the lock a second time when it throws, which fails verification.
     pub fn exclude_from_released_locks(&mut self, range: Range<usize>) {
         if range.is_empty() || self.tries.is_empty() {
             return;
@@ -24,21 +27,50 @@ impl CodeItem {
         let Some(flow) = ControlFlow::new(self) else {
             return;
         };
+        if self.held_locks(&flow)[range.start] != Some(0) {
+            return;
+        }
         let addresses = Addresses::of(&self.instructions);
         let released: Vec<usize> = self
             .catch_handlers
             .iter()
             .enumerate()
-            .filter_map(|(index, handler)| {
-                let handler = addresses.index_of(handler.catch_all_addr?)?;
-                let lock = self.lock_released_by(&flow, handler)?;
-                (!self.may_hold(&flow, range.start, lock)).then_some(index)
+            .filter(|(_, handler)| {
+                handler
+                    .catch_all_addr
+                    .and_then(|addr| addresses.index_of(addr))
+                    .is_some_and(|handler| self.lock_released_by(&flow, handler).is_some())
             })
+            .map(|(index, _)| index)
             .collect();
-        if released.is_empty() {
-            return;
-        }
         self.exclude_from_tries_where(range, |item| released.contains(&item.handler_idx));
+    }
+
+    /// The most locks any path may hold before each instruction; `None` for one nothing reaches.
+    fn held_locks(&self, flow: &ControlFlow) -> Vec<Option<u32>> {
+        let mut held = vec![None; self.instructions.len()];
+        held[0] = Some(0);
+        let mut pending = vec![0];
+        while let Some(index) = pending.pop() {
+            let before: u32 = held[index].expect("a pending instruction was reached");
+            let (after, thrown) = match &self.instructions[index] {
+                Instruction::MonitorEnter { .. } => ((before + 1).min(MOST_LOCKS), before),
+                Instruction::MonitorExit { .. } => {
+                    (before.saturating_sub(1), before.saturating_sub(1))
+                }
+                _ => (before, before),
+            };
+            let normal = flow.successors(index).iter().map(|&next| (next, after));
+            let handlers = flow.handlers(index).iter().map(|&next| (next, thrown));
+            for (next, locks) in normal.chain(handlers) {
+                let next = next as usize;
+                if held[next].is_none_or(|known| known < locks) {
+                    held[next] = Some(locks);
+                    pending.push(next);
+                }
+            }
+        }
+        held
     }
 
     /// The register a handler starting at instruction `handler` releases its lock from before
@@ -60,31 +92,6 @@ impl CodeItem {
             }
         }
         None
-    }
-
-    /// Whether a path into instruction `index` may still hold the lock in register `lock`:
-    /// walking back, it meets that register's `monitor-enter` before its `monitor-exit`. A path
-    /// that meets neither never took the lock.
-    fn may_hold(&self, flow: &ControlFlow, index: usize, lock: u8) -> bool {
-        let mut visited = vec![false; self.instructions.len()];
-        let mut pending = vec![index];
-        while let Some(current) = pending.pop() {
-            for &previous in flow.predecessors(current) {
-                let previous = previous as usize;
-                // A throwing instruction hands its handler the locks it held before it ran.
-                if flow.successors(previous).contains(&(current as u32)) {
-                    match &self.instructions[previous] {
-                        Instruction::MonitorExit { ref_ } if *ref_ == lock => continue,
-                        Instruction::MonitorEnter { ref_ } if *ref_ == lock => return true,
-                        _ => {}
-                    }
-                }
-                if !std::mem::replace(&mut visited[previous], true) {
-                    pending.push(previous);
-                }
-            }
-        }
-        false
     }
 }
 

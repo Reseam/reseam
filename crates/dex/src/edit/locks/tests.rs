@@ -96,3 +96,64 @@ fn a_branch_that_skips_the_lock_does_not_hold_it() {
         }]
     );
 }
+
+#[test]
+fn a_lock_taken_twice_is_held_until_its_last_release() {
+    use Instruction::{MonitorEnter, MonitorExit, MoveException, Nop, ReturnVoid, Throw};
+    // `synchronized (v3) { synchronized (v3) { nop } nop }`
+    let mut code = code_item(vec![
+        MonitorEnter { ref_: 3 },
+        MonitorEnter { ref_: 3 },
+        Nop,
+        MonitorExit { ref_: 3 },
+        Nop,
+        MonitorExit { ref_: 3 },
+        ReturnVoid,
+        MoveException { dest: 1 },
+        MonitorExit { ref_: 3 },
+        Throw { exception: 1 },
+    ]);
+    code.tries = vec![TryItem {
+        start_addr: 1,
+        insn_count: 6,
+        handler_idx: 0,
+    }];
+    code.catch_handlers = vec![CatchHandler {
+        typed_catches: Vec::new(),
+        catch_all_addr: Some(7),
+    }];
+    let tries = code.tries.clone();
+    code.exclude_from_released_locks(4..5);
+    assert_eq!(code.tries, tries);
+    code.exclude_from_released_locks(6..7);
+    assert_eq!(code.tries[0].insn_count, 5);
+}
+
+#[test]
+fn a_lock_released_through_another_register_is_held() {
+    use Instruction::{
+        MonitorEnter, MonitorExit, MoveException, MoveObject, Nop, ReturnVoid, Throw,
+    };
+    let mut code = code_item(vec![
+        MoveObject { dest: 2, src: 3 },
+        MonitorEnter { ref_: 3 },
+        Nop,
+        MonitorExit { ref_: 2 },
+        ReturnVoid,
+        MoveException { dest: 1 },
+        MonitorExit { ref_: 2 },
+        Throw { exception: 1 },
+    ]);
+    code.tries = vec![TryItem {
+        start_addr: 2,
+        insn_count: 3,
+        handler_idx: 0,
+    }];
+    code.catch_handlers = vec![CatchHandler {
+        typed_catches: Vec::new(),
+        catch_all_addr: Some(5),
+    }];
+    let tries = code.tries.clone();
+    code.exclude_from_released_locks(2..3);
+    assert_eq!(code.tries, tries);
+}
