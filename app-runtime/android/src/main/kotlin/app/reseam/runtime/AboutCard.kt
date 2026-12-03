@@ -6,7 +6,6 @@ package app.reseam.runtime
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
-import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -22,20 +21,11 @@ internal fun aboutCard(ui: Ui, bundle: ReseamBundle): View =
         orientation = LinearLayout.VERTICAL
         background = ui.shape(ui.colors.surfaceContainer, Tokens.RADIUS_XL)
         val padding = ui.px(Tokens.SPACE_LG)
-        val about = bundle.schema.about
-        val bottomPadding =
-            if (about != null && about.actions.isNotEmpty()) {
-                padding - ui.px(Tokens.BUTTON_INSET)
-            } else {
-                padding
-            }
-        setPadding(padding, padding, padding, bottomPadding)
+        setPadding(padding, padding, padding, padding)
         addView(identity(ui, bundle.schema))
-        if (about == null) return@apply
+        val about = bundle.schema.about ?: return@apply
         if (about.links.isNotEmpty()) addView(links(ui, bundle.name, about.links), spaced(ui))
-        if (about.actions.isNotEmpty()) {
-            addView(actions(ui, bundle.name, about.actions), spaced(ui, Tokens.BUTTON_INSET))
-        }
+        if (about.actions.isNotEmpty()) addView(actions(ui, bundle.name, about.actions), spaced(ui))
     }
 
 private fun identity(ui: Ui, schema: SettingsSchema): View =
@@ -46,7 +36,6 @@ private fun identity(ui: Ui, schema: SettingsSchema): View =
         val engine =
             schema.license?.let { RuntimeStrings.engineLicense(schema.engine, it) }
                 ?: RuntimeStrings.engine(schema.engine)
-        // Version, engine and license share one line.
         val info = listOfNotNull(schema.version?.let(RuntimeStrings::version), engine)
         addView(
             centered(
@@ -58,7 +47,6 @@ private fun identity(ui: Ui, schema: SettingsSchema): View =
         )
     }
 
-// Logo on the left, name on the right, the pair centered in the card.
 private fun brandRow(ui: Ui): View =
     LinearLayout(ui.context).apply {
         orientation = LinearLayout.HORIZONTAL
@@ -74,9 +62,8 @@ private fun brandRow(ui: Ui): View =
         addView(
             ui.text(ui.theme.brand.name, ui.type.titleLarge, ui.colors.onSurface).apply {
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, Tokens.BRAND_NAME_SP)
-                includeFontPadding = false
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
+                // The type style's line height is for its own, smaller text.
+                setLineSpacing(0f, 1f)
             }
         )
     }
@@ -105,15 +92,14 @@ private fun actions(ui: Ui, bundle: String, actions: List<SettingsSchema.Link>):
         }
     )
 
-private fun spaced(ui: Ui, trim: Int = 0) =
+private fun spaced(ui: Ui) =
     LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT,
         )
-        .apply { topMargin = ui.px(Tokens.SPACE_SM - trim) }
+        .apply { topMargin = ui.px(Tokens.SPACE_SM) }
 
 private fun open(view: View, url: String) {
-    if (url.isBlank()) return
     try {
         view.context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
     } catch (_: ActivityNotFoundException) {}

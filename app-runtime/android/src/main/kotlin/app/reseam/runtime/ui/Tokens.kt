@@ -20,7 +20,6 @@ object Tokens {
     const val ICON_SM = 18
     const val ICON_MD = 24
     const val BUTTON = 40
-    const val BUTTON_INSET = (TOUCH_TARGET - BUTTON) / 2
     const val TOP_BAR = 64
     const val SEARCH_BAR = 56
     const val LIST_ITEM = 64
