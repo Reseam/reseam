@@ -37,6 +37,7 @@
     <string name="import_unreadable">Bu dosya bir ayar dışa aktarımı değil.</string>
     <string name="import_nothing_applies">Bu dosyadaki ayarların hiçbiri bu uygulamaya ait değil.</string>
     <string name="ok">Tamam</string>
+    <string name="no_app_for_link">Bu bağlantıyı açabilecek bir uygulama yok</string>
     <string name="color_hue">Ton</string>
     <string name="color_saturation">Doygunluk</string>
     <string name="color_brightness">Parlaklık</string>

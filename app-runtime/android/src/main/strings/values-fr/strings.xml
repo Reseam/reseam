@@ -37,6 +37,7 @@
     <string name="import_unreadable">Ce fichier n’est pas un export de paramètres.</string>
     <string name="import_nothing_applies">Aucun des paramètres de ce fichier n’appartient à cette application.</string>
     <string name="ok">OK</string>
+    <string name="no_app_for_link">Aucune application ne peut ouvrir ce lien</string>
     <string name="color_hue">Teinte</string>
     <string name="color_saturation">Saturation</string>
     <string name="color_brightness">Luminosité</string>

@@ -36,6 +36,7 @@
     <string name="import_unreadable">이 파일은 설정 내보내기 파일이 아닙니다.</string>
     <string name="import_nothing_applies">이 파일의 설정 중 이 앱에 해당하는 것이 없습니다.</string>
     <string name="ok">확인</string>
+    <string name="no_app_for_link">이 링크를 열 수 있는 앱이 없습니다</string>
     <string name="color_hue">색조</string>
     <string name="color_saturation">채도</string>
     <string name="color_brightness">밝기</string>

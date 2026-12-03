@@ -39,6 +39,7 @@
     <string name="import_unreadable">Этот файл не является экспортом настроек.</string>
     <string name="import_nothing_applies">Ни одна настройка в этом файле не относится к этому приложению.</string>
     <string name="ok">ОК</string>
+    <string name="no_app_for_link">Нет приложения, которое может открыть эту ссылку</string>
     <string name="color_hue">Оттенок</string>
     <string name="color_saturation">Насыщенность</string>
     <string name="color_brightness">Яркость</string>

@@ -37,6 +37,7 @@
     <string name="import_unreadable">यह फ़ाइल सेटिंग का एक्सपोर्ट नहीं है।</string>
     <string name="import_nothing_applies">इस फ़ाइल की कोई भी सेटिंग इस ऐप की नहीं है।</string>
     <string name="ok">ठीक है</string>
+    <string name="no_app_for_link">कोई भी ऐप यह लिंक नहीं खोल सकता</string>
     <string name="color_hue">ह्यू</string>
     <string name="color_saturation">संतृप्ति</string>
     <string name="color_brightness">चमक</string>

@@ -36,6 +36,7 @@
     <string name="import_unreadable">此文件不是导出的设置。</string>
     <string name="import_nothing_applies">此文件中的设置都不属于此应用。</string>
     <string name="ok">确定</string>
+    <string name="no_app_for_link">没有应用可以打开此链接</string>
     <string name="color_hue">色相</string>
     <string name="color_saturation">饱和度</string>
     <string name="color_brightness">亮度</string>

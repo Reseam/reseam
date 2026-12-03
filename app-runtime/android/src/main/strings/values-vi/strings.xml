@@ -36,6 +36,7 @@
     <string name="import_unreadable">Tệp này không phải là tệp xuất cài đặt.</string>
     <string name="import_nothing_applies">Không có cài đặt nào trong tệp này thuộc về ứng dụng này.</string>
     <string name="ok">OK</string>
+    <string name="no_app_for_link">Không có ứng dụng nào mở được liên kết này</string>
     <string name="color_hue">Sắc độ</string>
     <string name="color_saturation">Độ bão hòa</string>
     <string name="color_brightness">Độ sáng</string>

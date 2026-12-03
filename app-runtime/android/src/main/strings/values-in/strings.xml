@@ -36,6 +36,7 @@
     <string name="import_unreadable">File ini bukan ekspor setelan.</string>
     <string name="import_nothing_applies">Tidak ada setelan di file ini yang milik aplikasi ini.</string>
     <string name="ok">OK</string>
+    <string name="no_app_for_link">Tidak ada aplikasi yang dapat membuka tautan ini</string>
     <string name="color_hue">Rona</string>
     <string name="color_saturation">Saturasi</string>
     <string name="color_brightness">Kecerahan</string>

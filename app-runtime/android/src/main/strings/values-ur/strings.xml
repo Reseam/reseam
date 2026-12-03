@@ -37,6 +37,7 @@
     <string name="import_unreadable">یہ ترتیبات کی ایکسپورٹ فائل نہیں ہے۔</string>
     <string name="import_nothing_applies">اس فائل کی کوئی بھی ترتیب اس ایپ سے متعلق نہیں ہے۔</string>
     <string name="ok">ٹھیک ہے</string>
+    <string name="no_app_for_link">کوئی ایپ یہ لنک نہیں کھول سکتی</string>
     <string name="color_hue">رنگت</string>
     <string name="color_saturation">سیرابی</string>
     <string name="color_brightness">چمک</string>

@@ -37,6 +37,7 @@
     <string name="import_unreadable">Este archivo no es una exportación de ajustes.</string>
     <string name="import_nothing_applies">Ninguno de los ajustes de este archivo pertenece a esta app.</string>
     <string name="ok">Aceptar</string>
+    <string name="no_app_for_link">Ninguna aplicación puede abrir este enlace</string>
     <string name="color_hue">Tono</string>
     <string name="color_saturation">Saturación</string>
     <string name="color_brightness">Brillo</string>

@@ -36,6 +36,7 @@
     <string name="import_unreadable">ไฟล์นี้ไม่ใช่ไฟล์ส่งออกการตั้งค่า</string>
     <string name="import_nothing_applies">ไม่มีการตั้งค่าใดในไฟล์นี้ที่เป็นของแอปนี้</string>
     <string name="ok">ตกลง</string>
+    <string name="no_app_for_link">ไม่มีแอปที่เปิดลิงก์นี้ได้</string>
     <string name="color_hue">สีสัน</string>
     <string name="color_saturation">ความอิ่มตัว</string>
     <string name="color_brightness">ความสว่าง</string>

@@ -38,6 +38,7 @@
     <string name="import_unreadable">هذا الملف ليس ملف إعدادات مُصدَّرًا.</string>
     <string name="import_nothing_applies">لا ينتمي أي من الإعدادات في هذا الملف إلى هذا التطبيق.</string>
     <string name="ok">حسنًا</string>
+    <string name="no_app_for_link">لا يوجد تطبيق يمكنه فتح هذا الرابط</string>
     <string name="color_hue">درجة اللون</string>
     <string name="color_saturation">التشبع</string>
     <string name="color_brightness">السطوع</string>
