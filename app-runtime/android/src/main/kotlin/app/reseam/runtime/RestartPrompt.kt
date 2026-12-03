@@ -36,6 +36,7 @@ internal fun restart(context: Context) {
             "The app has no launcher activity to restart into"
         }
     context.startActivity(Intent.makeRestartActivityTask(launch.component))
-    // Native crash reporters hook exit() and can block in it.
-    Process.killProcess(Process.myPid())
+    // Native crash reporters hook exit() and kill() in the app's process and can block in them.
+    // Waiting keeps the launch from starting in this process.
+    ProcessBuilder("/system/bin/sh", "-c", "kill -9 ${Process.myPid()}").start().waitFor()
 }
