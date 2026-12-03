@@ -21,13 +21,16 @@ import app.reseam.patch.run.ActiveRuntime
 import app.reseam.patch.run.edits
 import app.reseam.patch.types.CodePlacement
 
-/** Runs `block` when the method is entered. */
+/**
+ * Runs `block` when the method is entered. The method's own exception handlers do not catch what
+ * `block` throws.
+ */
 fun MethodTarget.before(block: CodeScope.() -> Unit) = method.insertEntryCode(block)
 
 private fun Method.insertEntryCode(block: CodeScope.() -> Unit) {
     val entries = edits?.entries
     val start = entries?.entry(this) ?: 0
-    val applied = insertCode(CodePlacement.Before(start.toUInt()), block)
+    val applied = insertCode(CodePlacement.AtEntry(start.toUInt()), block)
     entries?.hooked(this, start, applied)
 }
 

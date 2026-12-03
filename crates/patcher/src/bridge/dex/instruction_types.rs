@@ -333,6 +333,9 @@ pub enum CodePlacement {
     BeforeReturns,
     /// As the whole body.
     Body,
+    /// Before the instruction at this index, among the code that runs when the method is entered;
+    /// branches to it skip the code, and the method's exception handlers do not cover it.
+    AtEntry(u32),
 }
 
 #[data]

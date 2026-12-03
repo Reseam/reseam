@@ -146,12 +146,24 @@ impl Code<'_> {
             return Err("a jump to an instruction needs code placed before one instruction".into());
         }
         match placement {
-            CodePlacement::Before(index) => {
-                self.insert(existing(body)?, index, IncomingBranches::Skip)
-            }
-            CodePlacement::OnEveryPath(index) => {
-                self.insert(existing(body)?, index, IncomingBranches::Enter)
-            }
+            CodePlacement::AtEntry(index) => self.insert(
+                existing(body)?,
+                index,
+                IncomingBranches::Skip,
+                TryCoverage::Exclude,
+            ),
+            CodePlacement::Before(index) => self.insert(
+                existing(body)?,
+                index,
+                IncomingBranches::Skip,
+                TryCoverage::Keep,
+            ),
+            CodePlacement::OnEveryPath(index) => self.insert(
+                existing(body)?,
+                index,
+                IncomingBranches::Enter,
+                TryCoverage::Keep,
+            ),
             CodePlacement::BeforeReturns => self.before_returns(existing(body)?),
             CodePlacement::Body => {
                 let dex = self.dex;
@@ -180,6 +192,7 @@ impl Code<'_> {
         body: &mut CodeItem,
         index: u32,
         branches: IncomingBranches,
+        tries: TryCoverage,
     ) -> Result<Vec<CodeEdit>, String> {
         let at = index as usize;
         let base = body.registers_size() - body.ins_size();
@@ -189,28 +202,14 @@ impl Code<'_> {
             .any(|(&offset, &kind)| entry::overwritten(body, at, base + offset, kind, self.added))
         {
             let block = self.block(&Frame::Incoming { base })?;
-            return self.place(
-                body,
-                at,
-                branches,
-                TryCoverage::Keep,
-                &block,
-                &self.protected,
-            );
+            return self.place(body, at, branches, tries, &block, &self.protected);
         }
         self.with_entry_copies(body, &parameters, |body, copies, protected, moved| {
             let block = self.block(&Frame::Copies {
                 copies,
                 returned: None,
             })?;
-            self.place(
-                body,
-                moved.starts()[at],
-                branches,
-                TryCoverage::Keep,
-                &block,
-                protected,
-            )
+            self.place(body, moved.starts()[at], branches, tries, &block, protected)
         })
     }
 
@@ -316,7 +315,7 @@ impl Code<'_> {
 enum TryCoverage {
     /// The handlers of the instruction it goes before catch what it throws.
     Keep,
-    /// What it throws leaves the method, as code after the method's own would.
+    /// What it throws leaves the method, as it would from code outside the method's.
     Exclude,
 }
 
