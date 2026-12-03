@@ -8,7 +8,7 @@ import java.util.Properties
 import org.gradle.api.GradleException
 import org.gradle.api.Project
 
-internal const val MIN_API = 26
+internal const val MIN_API = 24
 
 internal val reseamVersion: String by lazy {
     val properties = Properties()

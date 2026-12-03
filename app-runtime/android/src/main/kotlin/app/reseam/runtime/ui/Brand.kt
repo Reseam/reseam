@@ -24,11 +24,13 @@ class Brand(json: JSONObject, private val app: Context, directory: String) {
     @Synchronized
     internal fun typeface(weight: Int): Typeface =
         typefaces[weight]
-            ?: (font?.let {
-                    Typeface.Builder(app.assets, it)
-                        .setFontVariationSettings("'wght' $weight")
-                        .build()
-                } ?: systemTypeface(weight))
+            ?: (font
+                    ?.takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.O }
+                    ?.let {
+                        Typeface.Builder(app.assets, it)
+                            .setFontVariationSettings("'wght' $weight")
+                            .build()
+                    } ?: systemTypeface(weight))
                 .also { typefaces.put(weight, it) }
 }
 

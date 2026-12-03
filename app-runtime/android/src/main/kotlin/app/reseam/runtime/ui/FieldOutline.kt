@@ -8,7 +8,9 @@ import android.graphics.ColorFilter
 import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.RectF
+import android.graphics.Region
 import android.graphics.drawable.Drawable
+import android.os.Build
 
 internal class FieldOutline(
     private val colors: Colors,
@@ -40,7 +42,7 @@ internal class FieldOutline(
         outlineBounds.set(bounds)
         outlineBounds.inset(width / 2, width / 2)
         canvas.save()
-        canvas.clipOutRect(gapStart, outlineBounds.top - width, gapEnd, outlineBounds.top + width)
+        canvas.clipOut(gapStart, outlineBounds.top - width, gapEnd, outlineBounds.top + width)
         canvas.drawRoundRect(outlineBounds, radius, radius, paint)
         canvas.restore()
     }
@@ -54,4 +56,9 @@ internal class FieldOutline(
     }
 
     @Suppress("DEPRECATION") override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+}
+
+private fun Canvas.clipOut(left: Float, top: Float, right: Float, bottom: Float) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) clipOutRect(left, top, right, bottom)
+    else @Suppress("DEPRECATION") clipRect(left, top, right, bottom, Region.Op.DIFFERENCE)
 }
