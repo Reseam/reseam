@@ -89,11 +89,13 @@ pub fn run_release_patches(command: &ReleasePatchesCommand) -> Result<()> {
     };
     let staged = Staged::index(PATCHES_INDEX, &add(previous, publisher, entry)?)?;
     let body = match &release.store {
-        Store::Forge(forge) => format!(
-            "[Add to Reseam Manager](https://reseam.app/add/?url={})\n\n{}",
-            url::form_urlencoded::byte_serialize(forge.page().as_str().as_bytes())
-                .collect::<String>(),
-            release.notes
+        Store::Forge(forge) => notes::below_title(
+            &format!(
+                "[Add to Reseam Manager](https://reseam.app/add/?url={})",
+                url::form_urlencoded::byte_serialize(forge.page().as_str().as_bytes())
+                    .collect::<String>()
+            ),
+            &release.notes,
         ),
         Store::Files(_) => release.notes.clone(),
     };
