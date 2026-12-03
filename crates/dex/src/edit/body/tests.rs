@@ -173,9 +173,9 @@ fn excluding_instructions_splits_the_try_ranges_around_them() {
             handler_idx: 0,
         },
     ];
-    code.exclude_from_tries(2..4);
+    code.exclude_from_tries_where(2..4, |_| true);
     assert_eq!(code.tries, expected);
-    code.exclude_from_tries(0..2);
+    code.exclude_from_tries_where(0..2, |_| true);
     expected.remove(0);
     assert_eq!(code.tries, expected);
 }

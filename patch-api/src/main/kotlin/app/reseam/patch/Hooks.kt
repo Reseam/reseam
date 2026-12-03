@@ -21,23 +21,19 @@ import app.reseam.patch.run.ActiveRuntime
 import app.reseam.patch.run.edits
 import app.reseam.patch.types.CodePlacement
 
-/**
- * Runs `block` when the method is entered. The method's own exception handlers do not catch what
- * `block` throws.
- */
+/** Runs `block` when the method is entered. */
 fun MethodTarget.before(block: CodeScope.() -> Unit) = method.insertEntryCode(block)
 
 private fun Method.insertEntryCode(block: CodeScope.() -> Unit) {
     val entries = edits?.entries
     val start = entries?.entry(this) ?: 0
-    val applied = insertCode(CodePlacement.AtEntry(start.toUInt()), block)
+    val applied = insertCode(CodePlacement.Before(start.toUInt()), block)
     entries?.hooked(this, start, applied)
 }
 
 /**
  * Runs `block` before every return; [CodeScope.result] is the value being returned. Referenced
- * parameters and `thisObject` are saved at entry, before the body can reuse their registers. The
- * method's own exception handlers do not catch what `block` throws.
+ * parameters and `thisObject` are saved at entry, before the body can reuse their registers.
  */
 fun MethodTarget.after(block: CodeScope.() -> Unit) {
     method.insertCode(CodePlacement.BeforeReturns, block)

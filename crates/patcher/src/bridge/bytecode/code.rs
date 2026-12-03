@@ -146,24 +146,12 @@ impl Code<'_> {
             return Err("a jump to an instruction needs code placed before one instruction".into());
         }
         match placement {
-            CodePlacement::AtEntry(index) => self.insert(
-                existing(body)?,
-                index,
-                IncomingBranches::Skip,
-                TryCoverage::Exclude,
-            ),
-            CodePlacement::Before(index) => self.insert(
-                existing(body)?,
-                index,
-                IncomingBranches::Skip,
-                TryCoverage::ExcludeReleasedLocks,
-            ),
-            CodePlacement::OnEveryPath(index) => self.insert(
-                existing(body)?,
-                index,
-                IncomingBranches::Enter,
-                TryCoverage::ExcludeReleasedLocks,
-            ),
+            CodePlacement::Before(index) => {
+                self.insert(existing(body)?, index, IncomingBranches::Skip)
+            }
+            CodePlacement::OnEveryPath(index) => {
+                self.insert(existing(body)?, index, IncomingBranches::Enter)
+            }
             CodePlacement::BeforeReturns => self.before_returns(existing(body)?),
             CodePlacement::Body => {
                 let dex = self.dex;
@@ -192,7 +180,6 @@ impl Code<'_> {
         body: &mut CodeItem,
         index: u32,
         branches: IncomingBranches,
-        tries: TryCoverage,
     ) -> Result<Vec<CodeEdit>, String> {
         let at = index as usize;
         let base = body.registers_size() - body.ins_size();
@@ -202,14 +189,14 @@ impl Code<'_> {
             .any(|(&offset, &kind)| entry::overwritten(body, at, base + offset, kind, self.added))
         {
             let block = self.block(&Frame::Incoming { base })?;
-            return self.place(body, at, branches, tries, &block, &self.protected);
+            return self.place(body, at, branches, &block, &self.protected);
         }
         self.with_entry_copies(body, &parameters, |body, copies, protected, moved| {
             let block = self.block(&Frame::Copies {
                 copies,
                 returned: None,
             })?;
-            self.place(body, moved.starts()[at], branches, tries, &block, protected)
+            self.place(body, moved.starts()[at], branches, &block, protected)
         })
     }
 
@@ -219,17 +206,12 @@ impl Code<'_> {
         body: &mut CodeItem,
         at: usize,
         branches: IncomingBranches,
-        tries: TryCoverage,
         block: &[BlockStep],
         protected: &[u16],
     ) -> Result<Vec<CodeEdit>, String> {
         let base = body.registers_size() - body.ins_size();
         let inserted = self.insert_block(body, at, branches, block, protected)?;
-        let range = inserted.start..inserted.end;
-        match tries {
-            TryCoverage::Exclude => body.exclude_from_tries(range),
-            TryCoverage::ExcludeReleasedLocks => body.exclude_from_released_locks(range),
-        }
+        body.exclude_from_released_locks(inserted.start..inserted.end);
         let mut edits = Vec::new();
         if let Some(growth) = inserted.growth {
             trace::moved(self.handle, &growth.map, Moved::Rewrite);
@@ -310,16 +292,6 @@ impl Code<'_> {
             })
             .flatten()
     }
-}
-
-/// Which try ranges around the instruction inserted code goes before also cover the code.
-#[derive(Clone, Copy)]
-enum TryCoverage {
-    /// None: what the code throws leaves the method, as it would from code outside the method's.
-    Exclude,
-    /// All but those whose handler releases a lock the method has released by then: rethrowing
-    /// through that handler would release the lock twice, which fails verification.
-    ExcludeReleasedLocks,
 }
 
 fn kind(operand: &CodeOperand) -> RegisterKind {

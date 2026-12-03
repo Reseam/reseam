@@ -140,13 +140,8 @@ impl CodeItem {
         self.relocate_entries(entries, Vec::new(), &BTreeMap::new())
     }
 
-    /// Takes the instructions in `range` out of every try range, splitting a try range that
-    /// spans them, so what they throw leaves the method instead of reaching its handlers.
-    pub fn exclude_from_tries(&mut self, range: Range<usize>) {
-        self.exclude_from_tries_where(range, |_| true);
-    }
-
-    /// Takes the instructions in `range` out of the try ranges `exclude` picks.
+    /// Takes the instructions in `range` out of the try ranges `exclude` picks, splitting those
+    /// that span them.
     pub(super) fn exclude_from_tries_where(
         &mut self,
         range: Range<usize>,
