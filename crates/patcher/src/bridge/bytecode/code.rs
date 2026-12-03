@@ -156,13 +156,13 @@ impl Code<'_> {
                 existing(body)?,
                 index,
                 IncomingBranches::Skip,
-                TryCoverage::Keep,
+                TryCoverage::ExcludeReleasedLocks,
             ),
             CodePlacement::OnEveryPath(index) => self.insert(
                 existing(body)?,
                 index,
                 IncomingBranches::Enter,
-                TryCoverage::Keep,
+                TryCoverage::ExcludeReleasedLocks,
             ),
             CodePlacement::BeforeReturns => self.before_returns(existing(body)?),
             CodePlacement::Body => {
@@ -225,8 +225,10 @@ impl Code<'_> {
     ) -> Result<Vec<CodeEdit>, String> {
         let base = body.registers_size() - body.ins_size();
         let inserted = self.insert_block(body, at, branches, block, protected)?;
-        if let TryCoverage::Exclude = tries {
-            body.exclude_from_tries(inserted.start..inserted.end);
+        let range = inserted.start..inserted.end;
+        match tries {
+            TryCoverage::Exclude => body.exclude_from_tries(range),
+            TryCoverage::ExcludeReleasedLocks => body.exclude_from_released_locks(range),
         }
         let mut edits = Vec::new();
         if let Some(growth) = inserted.growth {
@@ -310,13 +312,14 @@ impl Code<'_> {
     }
 }
 
-/// Whether inserted code joins the try ranges around the instruction it goes before.
+/// Which try ranges around the instruction inserted code goes before also cover the code.
 #[derive(Clone, Copy)]
 enum TryCoverage {
-    /// The handlers of the instruction it goes before catch what it throws.
-    Keep,
-    /// What it throws leaves the method, as it would from code outside the method's.
+    /// None: what the code throws leaves the method, as it would from code outside the method's.
     Exclude,
+    /// All but those whose handler releases a lock the method has released by then: rethrowing
+    /// through that handler would release the lock twice, which fails verification.
+    ExcludeReleasedLocks,
 }
 
 fn kind(operand: &CodeOperand) -> RegisterKind {

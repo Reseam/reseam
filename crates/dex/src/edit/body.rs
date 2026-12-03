@@ -143,6 +143,15 @@ impl CodeItem {
     /// Takes the instructions in `range` out of every try range, splitting a try range that
     /// spans them, so what they throw leaves the method instead of reaching its handlers.
     pub fn exclude_from_tries(&mut self, range: Range<usize>) {
+        self.exclude_from_tries_where(range, |_| true);
+    }
+
+    /// Takes the instructions in `range` out of the try ranges `exclude` picks.
+    pub(super) fn exclude_from_tries_where(
+        &mut self,
+        range: Range<usize>,
+        exclude: impl Fn(&TryItem) -> bool,
+    ) {
         if range.is_empty() || self.tries.is_empty() {
             return;
         }
@@ -151,7 +160,7 @@ impl CodeItem {
         let mut tries = Vec::with_capacity(self.tries.len() + 1);
         for item in &self.tries {
             let item_end = item.start_addr + u32::from(item.insn_count);
-            if item_end <= start || item.start_addr >= end {
+            if item_end <= start || item.start_addr >= end || !exclude(item) {
                 tries.push(item.clone());
                 continue;
             }
