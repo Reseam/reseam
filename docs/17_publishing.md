@@ -42,7 +42,7 @@ reseam release patches build/reseam/my-patches.reseam --tag v0.1.0 \
   --to ./site --public-url https://example.com/bundles
 ```
 
-It reads the `patches.json` already in the target, adds the release, and writes the bundle to `<target>/v0.1.0/` and the index to `<target>/patches.json`. Upload the folder as it is: each release keeps its own folder and URL. `--keep 3` keeps only the three newest releases. See [`reseam release`](/docs/cli/release/) for S3 and every flag.
+It reads the `patches.json` already in the target, adds the release, and writes the bundle to `<target>/v0.1.0/` and the index to `<target>/patches.json`. Upload the folder as it is: each release keeps its own folder and URL. `--keep 3` keeps only the three newest stable releases and the three newest prereleases. See [`reseam release`](/docs/cli/release/) for S3 and every flag.
 
 ## Sign apart from the build
 

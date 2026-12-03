@@ -126,7 +126,7 @@ impl Files {
         Ok(())
     }
 
-    /// Deletes all but the newest `keep` releases.
+    /// Deletes all but the newest `keep` stable releases and the newest `keep` prereleases.
     pub fn prune(&self, keep: NonZeroUsize) -> Result<()> {
         let mut releases: Vec<_> = self
             .storage
@@ -135,10 +135,62 @@ impl Files {
             .filter_map(|tag| Some((Version::parse(tag.trim_start_matches('v')).ok()?, tag)))
             .collect();
         releases.sort_by(|a, b| b.0.cmp(&a.0));
-        for (_, tag) in releases.into_iter().skip(keep.get()) {
+        let (stable, prereleases): (Vec<_>, Vec<_>) = releases
+            .into_iter()
+            .partition(|(version, _)| version.pre.is_empty());
+        for (_, tag) in [stable, prereleases]
+            .into_iter()
+            .flat_map(|channel| channel.into_iter().skip(keep.get()))
+        {
             self.storage.delete_folder(&tag)?;
             info!(tag, "pruned an old release");
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn kept(tags: &[&str], keep: usize) -> Vec<String> {
+        let root = tempfile::tempdir().unwrap();
+        for tag in tags {
+            std::fs::create_dir(root.path().join(tag)).unwrap();
+        }
+        let files = Files {
+            storage: Box::new(Directory::new(root.path().to_owned())),
+            public_url: None,
+        };
+        files.prune(NonZeroUsize::new(keep).unwrap()).unwrap();
+        let mut folders = files.storage.folders().unwrap();
+        folders.sort();
+        folders
+    }
+
+    #[test]
+    fn prereleases_do_not_push_out_stable_releases() {
+        assert_eq!(
+            kept(
+                &[
+                    "v1.7.1",
+                    "v1.7.2",
+                    "v1.8.0",
+                    "v1.9.0-dev.1",
+                    "v1.9.0-dev.2",
+                    "v1.9.0-dev.3",
+                ],
+                2,
+            ),
+            ["v1.7.2", "v1.8.0", "v1.9.0-dev.2", "v1.9.0-dev.3"]
+        );
+    }
+
+    #[test]
+    fn stable_releases_do_not_push_out_prereleases() {
+        assert_eq!(
+            kept(&["v1.0.0-dev.1", "v1.0.0", "v1.1.0", "media"], 1),
+            ["media", "v1.0.0-dev.1", "v1.1.0"]
+        );
     }
 }

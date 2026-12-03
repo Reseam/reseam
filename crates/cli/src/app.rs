@@ -293,7 +293,8 @@ pub struct ReleaseArgs {
     /// the previous stable release for a stable one.
     #[arg(long)]
     pub notes: Option<PathBuf>,
-    /// Keep only the newest releases in an s3 or folder target.
+    /// Keep only this many of the newest stable releases, and as many prereleases, in an s3 or
+    /// folder target.
     #[arg(long)]
     pub keep: Option<NonZeroUsize>,
 }
