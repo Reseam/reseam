@@ -82,10 +82,25 @@ impl ResolvedPlan {
             }
             disabled[idx] = true;
         }
+        let incompatible: Vec<Option<String>> = specs
+            .iter()
+            .map(|spec| {
+                if selection.ignore_versions {
+                    spec.compatibility.package_incompatibility(package)
+                } else {
+                    spec.compatibility.incompatibility(package, version)
+                }
+                .map(|reason| reason.to_string())
+            })
+            .collect();
+        // A preset stands for the patches made for this app version; a patch the
+        // selection names stays selected so the run reports why it cannot apply.
         let roots: Vec<usize> = (0..specs.len())
             .filter(|&i| {
                 !disabled[i]
-                    && (enabled.contains(&i) || specs[i].in_preset(selection.preset, package))
+                    && (enabled.contains(&i)
+                        || specs[i].in_preset(selection.preset, package)
+                            && incompatible[i].is_none())
             })
             .collect();
         let mut selected = vec![false; specs.len()];
@@ -99,16 +114,10 @@ impl ResolvedPlan {
             .map(|(idx, spec)| {
                 let reason = if disabled[idx] {
                     Some("disabled explicitly".to_owned())
-                } else if let Some(reason) = &unavailable[idx] {
-                    Some(reason.clone())
-                } else if selection.ignore_versions {
-                    spec.compatibility
-                        .package_incompatibility(package)
-                        .map(|reason| reason.to_string())
                 } else {
-                    spec.compatibility
-                        .incompatibility(package, version)
-                        .map(|reason| reason.to_string())
+                    unavailable[idx]
+                        .clone()
+                        .or_else(|| incompatible[idx].clone())
                 };
                 match reason {
                     Some(reason) => Some(PatchStatus::Skipped { reason }),

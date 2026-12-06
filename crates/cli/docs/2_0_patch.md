@@ -26,7 +26,7 @@ The run starts from the patches made for this app that are on by default. Change
 
 Name a patch by its display name, its ID, or its full reference `<bundle>/<id>`; `reseam bundle list` shows all three. If a name matches several patches, the error lists their references so you can pick one.
 
-Patches that work on any app start switched off, unless their author enabled them by default. Add them with `--enable`. A patch made for other versions of the app is skipped, and `--ignore-versions` runs it anyway.
+Patches that work on any app start switched off, unless their author enabled them by default. Add them with `--enable`. Presets leave out patches made for other versions of the app. One you add with `--enable` is skipped. `--ignore-versions` runs these patches anyway, and the presets include them.
 
 ```bash
 reseam patch app.apk --bundle patches.reseam --trust <key> \

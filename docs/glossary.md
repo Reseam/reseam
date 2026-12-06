@@ -44,7 +44,7 @@ description: The words used across these docs.
 
 **Point**: one instruction inside a method, found by matching.
 
-**Preset**: the starting selection of patches. `recommended` is the patches for the app that are on by default.
+**Preset**: the starting selection of patches. `recommended` is the patches for this version of the app that are on by default.
 
 **Reference**: a patch's full identifier, `<bundle>/<id>`.
 
