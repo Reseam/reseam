@@ -50,12 +50,13 @@ internal class Access(private val from: String) {
         require(!AccessFlags.PRIVATE.isSet(flags)) {
             "$name is private to ${className(declaringClass)}, so ${className(from)} cannot reach it"
         }
+        val protected = AccessFlags.PROTECTED.isSet(flags)
         require(
             samePackage(declaringClass) ||
                 AccessFlags.PUBLIC.isSet(flags) ||
-                (AccessFlags.PROTECTED.isSet(flags) && isSubclass(from, declaringClass))
+                (protected && isSubclass(from, declaringClass))
         ) {
-            if (AccessFlags.PROTECTED.isSet(flags)) {
+            if (protected) {
                 "$name is protected, so ${className(from)}, which is not in its package or a subclass of " +
                     "${className(declaringClass)}, cannot reach it"
             } else {
