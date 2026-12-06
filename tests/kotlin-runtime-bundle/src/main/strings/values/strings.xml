@@ -111,6 +111,10 @@
     <string name="after_return_description">Hooks the code after a return, which never runs</string>
     <string name="private_field_access">private-field-access</string>
     <string name="private_field_access_description">Writes another class\'s private field, which the runtime refuses</string>
+    <string name="protected_field_read">protected-field-read</string>
+    <string name="protected_field_read_description">Reads an app class\'s protected field from an extension</string>
+    <string name="protected_method_call">protected-method-call</string>
+    <string name="protected_method_call_description">Calls an app class\'s protected method from an extension</string>
     <string name="call_arity">call-arity</string>
     <string name="call_arity_description">Passes the wrong number of arguments to a call</string>
     <string name="wide_condition">wide-condition</string>

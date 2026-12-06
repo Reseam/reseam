@@ -3,6 +3,7 @@
 
 #![expect(clippy::unwrap_used, reason = "fixture operations must succeed")]
 
+mod access;
 mod app_entry;
 mod branches;
 mod catalog_text;

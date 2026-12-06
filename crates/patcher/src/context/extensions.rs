@@ -194,7 +194,8 @@ fn class_of(descriptor: &str) -> Option<&str> {
     element.starts_with('L').then_some(element)
 }
 
-fn is_platform(descriptor: &str) -> bool {
+/// Whether the device provides the class, so no app or extension class is among its ancestors.
+pub(super) fn is_platform(descriptor: &str) -> bool {
     const PLATFORM: [&str; 10] = [
         "Ljava/",
         "Ljavax/",

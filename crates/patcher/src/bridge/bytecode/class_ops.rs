@@ -86,3 +86,8 @@ pub fn superclass_chain(c: u32) -> Vec<u32> {
 pub fn is_assignable(actual: String, expected: String) -> bool {
     with_ctx(|ctx| ctx.is_assignable(&actual, &expected))
 }
+
+#[export]
+pub fn is_subclass(class: String, ancestor: String) -> bool {
+    with_ctx(|ctx| ctx.is_subclass(&class, &ancestor))
+}
