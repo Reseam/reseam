@@ -18,15 +18,21 @@ fn is_reference(descriptor: &str) -> bool {
     descriptor.starts_with(['L', '['])
 }
 
+/// The classes a walk up an ancestry reached but could not read, ordered by what they leave open.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Unread {
+    Nothing,
+    /// Only classes the device provides, which never extend app or extension classes.
+    Platform,
+    /// A class neither the device nor the app and its extensions provide, which could extend anything.
+    Unknown,
+}
+
 /// What a walk up a class's ancestry found.
 struct Ancestry {
     /// The classes and interfaces reached, including ones the walk could not read further.
     known: HashSet<String>,
-    /// Whether the walk read every class it reached, so `known` is the whole ancestry.
-    complete: bool,
-    /// Whether the walk reached a class it could not read that the platform doesn't provide, which
-    /// could extend anything.
-    unresolved: bool,
+    unread: Unread,
 }
 
 impl PatchContext<'_> {
@@ -55,7 +61,9 @@ impl PatchContext<'_> {
             return false;
         }
         let ancestry = self.ancestry(actual);
-        !ancestry.complete || ancestry.known.contains(expected) || !self.ancestry(expected).complete
+        ancestry.unread != Unread::Nothing
+            || ancestry.known.contains(expected)
+            || self.ancestry(expected).unread != Unread::Nothing
     }
 
     /// Whether `class` is `ancestor` or extends or implements it, as the runtime decides who may
@@ -65,7 +73,7 @@ impl PatchContext<'_> {
     pub fn is_subclass(&self, class: &str, ancestor: &str) -> bool {
         let ancestry = self.ancestry(class);
         ancestry.known.contains(ancestor)
-            || ancestry.unresolved
+            || ancestry.unread == Unread::Unknown
             || self.class_definition(ancestor).is_none()
     }
 
@@ -74,8 +82,7 @@ impl PatchContext<'_> {
     fn ancestry(&self, class: &str) -> Ancestry {
         let mut ancestry = Ancestry {
             known: HashSet::new(),
-            complete: true,
-            unresolved: false,
+            unread: Unread::Nothing,
         };
         let mut pending = vec![class.to_owned()];
         while let Some(class) = pending.pop() {
@@ -83,8 +90,12 @@ impl PatchContext<'_> {
                 continue;
             }
             let Some((dex, index)) = self.class_definition(&class) else {
-                ancestry.complete = false;
-                ancestry.unresolved |= !is_platform(&class);
+                let unread = if is_platform(&class) {
+                    Unread::Platform
+                } else {
+                    Unread::Unknown
+                };
+                ancestry.unread = ancestry.unread.max(unread);
                 continue;
             };
             let descriptor = |ty| dex.type_descriptor(ty).into_owned();
