@@ -53,6 +53,7 @@ ReseamAndroidHost.setDevice(device)
 
 Desktop apps need nothing: the engine attaches to the JVM it was loaded into, and patches see no device.
 
+A patched app opens none of its web links on Android 12 and later until the user approves them, since it isn't verified for them. `context.appLinks(packageName)` says which domains it declares, which open in it and which it is verified for (null before Android 12), and `AppLinks.settings` is the page where the user picks them. With root, `appLinksScript(packageName, replacing)` turns them all on, first turning off the links of `replacing`, an installed original whose verified links would keep them.
 
 How the BoltFFI bindings are set up is in [`docs/internals/boltffi.md`](../docs/internals/boltffi.md).
 
