@@ -47,6 +47,8 @@ class TextField internal constructor(private val ui: Ui, labelText: CharSequence
             gravity = Gravity.CENTER_VERTICAL or Gravity.START
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             setSingleLine(true)
+            // Android cuts single-line text at 5000 characters.
+            filters = emptyArray()
             val padding = ui.px(Tokens.SPACE_LG)
             setPadding(padding, padding, padding, padding)
             background = outline
