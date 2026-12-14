@@ -23,11 +23,13 @@ import app.reseam.patch.settings.number
 import app.reseam.patch.settings.onAction
 import app.reseam.patch.settings.onChange
 import app.reseam.patch.settings.onEnabled
+import app.reseam.patch.settings.onShown
 import app.reseam.patch.settings.onSummary
 import app.reseam.patch.settings.onValidate
 import app.reseam.patch.settings.range
 import app.reseam.patch.settings.section
 import app.reseam.patch.settings.settingsHost
+import app.reseam.patch.settings.shownWhile
 import app.reseam.patch.settings.stored
 import app.reseam.patch.settings.text
 import app.reseam.patch.settings.toggle
@@ -145,8 +147,10 @@ val settingsRowBehaviour =
         )
         execute {
             enabledWhile(NavigationSettings.rootLines, NavigationSettings.rootEnabled)
+            shownWhile(NavigationSettings.rootLines, NavigationSettings.rootEnabled)
             onSummary(NavigationSettings.rootLines) { returnValue(value) }
             onValidate(NavigationSettings.rootLines) { returnNull() }
+            onShown(NavigationSettings.rootLines) { returnTrue() }
             onChange(NavigationSettings.rootEnabled) {}
             onEnabled(NavigationSettings.rootEnabled) { returnTrue() }
         }

@@ -133,6 +133,11 @@ object Reseam {
     @Suppress("UNUSED_PARAMETER", "FunctionOnlyReturningConstant")
     fun settingEnabled(bundle: String, key: String, context: Context): Boolean = true
 
+    @Export
+    @JvmStatic
+    @Suppress("UNUSED_PARAMETER", "FunctionOnlyReturningConstant")
+    fun settingShown(bundle: String, key: String, context: Context): Boolean = true
+
     /**
      * Opens bundle settings for the SDK's settings intent, otherwise starts the intent unchanged.
      */

@@ -1763,9 +1763,11 @@ public final class app/reseam/patch/settings/SettingCodeKt {
 	public static final fun enabledWhile (Lapp/reseam/patch/settings/Setting;Lapp/reseam/patch/settings/ToggleSetting;)V
 	public static final fun onChange (Lapp/reseam/patch/settings/Setting;Lkotlin/jvm/functions/Function1;)V
 	public static final fun onEnabled (Lapp/reseam/patch/settings/Setting;Lkotlin/jvm/functions/Function1;)V
+	public static final fun onShown (Lapp/reseam/patch/settings/Setting;Lkotlin/jvm/functions/Function1;)V
 	public static final fun onSummary (Lapp/reseam/patch/settings/Setting;Lkotlin/jvm/functions/Function1;)V
 	public static final fun onValidate (Lapp/reseam/patch/settings/TextSetting;Lkotlin/jvm/functions/Function1;)V
 	public static final fun onView (Lapp/reseam/patch/settings/Setting;Lkotlin/jvm/functions/Function1;)V
+	public static final fun shownWhile (Lapp/reseam/patch/settings/Setting;Lapp/reseam/patch/settings/ToggleSetting;)V
 }
 
 public final class app/reseam/patch/settings/SettingDelegate : kotlin/properties/PropertyDelegateProvider {
@@ -1889,6 +1891,14 @@ public final class app/reseam/patch/settings/SettingsSection : app/reseam/patch/
 	public final fun getTitle ()Lapp/reseam/patch/settings/StringRef;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class app/reseam/patch/settings/ShownScope : app/reseam/patch/CodeScope {
+	public abstract fun getContext ()Lapp/reseam/patch/ValueRef;
+}
+
+public final class app/reseam/patch/settings/ShownScope$DefaultImpls {
+	public static fun invoke (Lapp/reseam/patch/settings/ShownScope;Lapp/reseam/patch/ExtMethod;[Lapp/reseam/patch/ValueRef;)Lapp/reseam/patch/ValueRef;
 }
 
 public final class app/reseam/patch/settings/Slider {

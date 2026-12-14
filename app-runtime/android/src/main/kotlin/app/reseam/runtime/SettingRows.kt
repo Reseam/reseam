@@ -7,6 +7,7 @@ import android.view.View
 import app.reseam.runtime.ui.ListItem
 import app.reseam.runtime.ui.Ui
 import app.reseam.runtime.ui.activity
+import app.reseam.runtime.ui.show
 
 /** Keeps rows on pages and in search synchronized with values changed in either place. */
 internal class SettingRows(val bundle: ReseamBundle, val ui: Ui) : Settings.OnChangeListener {
@@ -64,11 +65,14 @@ internal class SettingRows(val bundle: ReseamBundle, val ui: Ui) : Settings.OnCh
                     ?.let(item::supporting)
             }
         }
-        val refresh = { item.isEnabled = editable(setting) }
         val coverers =
             if (setting is SchemaSetting.Toggle) settings.coverers(setting.key) else emptyList()
-        (listOfNotNull(setting.enabledBy) + coverers).forEach { onChange(it, refresh) }
-        if (RowCode.ENABLED in setting.code) onAnyChange(refresh) else refresh()
+        setting.follow(listOfNotNull(setting.enabledBy) + coverers, RowCode.ENABLED) {
+            item.isEnabled = editable(setting)
+        }
+        setting.follow(listOfNotNull(setting.shownBy), RowCode.SHOWN) {
+            item.show(shown(setting))
+        }
         return item
     }
 
@@ -82,11 +86,31 @@ internal class SettingRows(val bundle: ReseamBundle, val ui: Ui) : Settings.OnCh
         everyChange.add(refresh)
     }
 
+    /**
+     * Runs [refresh] now, after [toggles] change, and after every change when the patch gives
+     * [code].
+     */
+    private fun SchemaSetting.follow(toggles: List<String>, code: RowCode, refresh: () -> Unit) {
+        toggles.forEach { onChange(it, refresh) }
+        if (code in this.code) onAnyChange(refresh) else refresh()
+    }
+
+    /**
+     * Whether [toggle] is on, when there is one, and the patch's [code] agrees, when it has any.
+     */
+    private fun SchemaSetting.allows(toggle: String?, code: RowCode, decide: () -> Boolean) =
+        toggle?.let { settings.getBoolean(it, false) } != false && (code !in this.code || decide())
+
     private fun editable(setting: SchemaSetting): Boolean =
         !(setting is SchemaSetting.Toggle && settings.isCovered(setting.key)) &&
-            setting.enabledBy?.let { settings.getBoolean(it, false) } != false &&
-            (RowCode.ENABLED !in setting.code ||
-                Reseam.settingEnabled(bundle.name, setting.key, ui.context))
+            setting.allows(setting.enabledBy, RowCode.ENABLED) {
+                Reseam.settingEnabled(bundle.name, setting.key, ui.context)
+            }
+
+    private fun shown(setting: SchemaSetting): Boolean =
+        setting.allows(setting.shownBy, RowCode.SHOWN) {
+            Reseam.settingShown(bundle.name, setting.key, ui.context)
+        }
 
     fun store(setting: SchemaSetting, store: () -> Unit) {
         val previous = settings.text(setting)

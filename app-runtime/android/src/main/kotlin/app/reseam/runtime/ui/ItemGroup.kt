@@ -3,6 +3,7 @@
 
 package app.reseam.runtime.ui
 
+import android.view.View
 import android.widget.LinearLayout
 
 class ItemGroup internal constructor(private val ui: Ui) : LinearLayout(ui.context) {
@@ -10,15 +11,32 @@ class ItemGroup internal constructor(private val ui: Ui) : LinearLayout(ui.conte
         orientation = VERTICAL
     }
 
+    /** Puts a section label above the rows, which hides with them. */
+    internal fun label(text: CharSequence): ItemGroup = apply { addView(ui.sectionLabel(text), 0) }
+
     fun add(item: ListItem): ItemGroup = apply {
-        val previous = getChildAt(childCount - 1) as ListItem?
-        addView(
-            item,
-            LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
-                if (previous != null) topMargin = ui.px(Tokens.SPACE_XS)
-            },
-        )
-        previous?.setShape(first = childCount == 2, last = false)
-        item.setShape(first = previous == null, last = true)
+        addView(item, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        arrange()
     }
+
+    /** Joins the rows shown into one rounded block, and hides the group while none shows. */
+    internal fun arrange() {
+        val shown =
+            (0 until childCount).map(::getChildAt).filterIsInstance<ListItem>().filter {
+                it.visibility != GONE
+            }
+        shown.forEachIndexed { index, item ->
+            item.layoutParams =
+                (item.layoutParams as LayoutParams).apply {
+                    topMargin = if (index == 0) 0 else ui.px(Tokens.SPACE_XS)
+                }
+            item.setShape(first = index == 0, last = index == shown.lastIndex)
+        }
+        visibility = if (shown.isEmpty()) GONE else VISIBLE
+    }
+}
+
+internal fun ListItem.show(shown: Boolean) {
+    visibility = if (shown) View.VISIBLE else View.GONE
+    (parent as? ItemGroup)?.arrange()
 }

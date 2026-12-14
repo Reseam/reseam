@@ -77,6 +77,7 @@ internal fun settingsPage(
     for (group in groups) {
         val title = group.title
         val items = ui.itemGroup()
+        title?.let { items.label(it.resolve(bundle.name)) }
         group.rows.forEach { row ->
             items.add(
                 when (row) {
@@ -90,16 +91,16 @@ internal fun settingsPage(
                 }
             )
         }
-        if (title != null) {
-            content.addView(ui.sectionLabel(title.resolve(bundle.name)))
-            content.addView(items, matchWidth())
-        } else content.addView(items, matchWidth().apply { topMargin = ui.px(Tokens.SPACE_LG) })
+        content.addView(
+            items,
+            matchWidth().apply { if (title == null) topMargin = ui.px(Tokens.SPACE_LG) },
+        )
     }
     if (groups.isEmpty()) content.addView(settingsMessage(ui, RuntimeStrings.noSettings))
     if (root && schema.storesValues) {
-        content.addView(ui.sectionLabel(RuntimeStrings.backup))
         content.addView(
             ui.itemGroup()
+                .label(RuntimeStrings.backup)
                 .add(
                     ui.listItem(RuntimeStrings.exportSettings)
                         .icon(Icons.UPLOAD)

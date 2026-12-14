@@ -18,6 +18,8 @@ internal sealed class SchemaSetting(json: JSONObject) {
 
     val enabledBy: String? = json.optionalString("enabledBy")
 
+    val shownBy: String? = json.optionalString("shownBy")
+
     val code: Set<RowCode> = json.getJSONArray("code").strings().mapTo(mutableSetOf(), RowCode::of)
 
     class Toggle(json: JSONObject) : SchemaSetting(json) {
@@ -91,7 +93,8 @@ internal enum class RowCode(val tag: String) {
     ENABLED("enabled"),
     VALIDATE("validate"),
     CHANGE("change"),
-    VIEW("view");
+    VIEW("view"),
+    SHOWN("shown");
 
     companion object {
         fun of(tag: String): RowCode =

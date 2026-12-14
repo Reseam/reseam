@@ -28,6 +28,11 @@ interface EnabledScope : CodeScope {
     val context: ValueRef
 }
 
+/** Code [onShown] adds, with the settings screen as [context]. */
+interface ShownScope : CodeScope {
+    val context: ValueRef
+}
+
 /** Code [onChange] adds: [previous] is the setting's value before the change, as text. */
 interface ChangeScope : ActionScope {
     val previous: ValueRef
@@ -78,6 +83,21 @@ fun onEnabled(setting: Setting<*>, block: EnabledScope.() -> Unit) =
     }
 
 /**
+ * Decides in the app whether [setting]'s row shows, for conditions [shownWhile] cannot express,
+ * such as a choice's value or several toggles. `block` returns a boolean with `returnValue`,
+ * `returnTrue` or `returnFalse`. Not returning shows the row. The app asks again after any setting
+ * changes. With [shownWhile] too, the row needs both.
+ *
+ * ```kotlin
+ * onShown(AppSettings.batteryLevel) { returnValue(Battery.usesFixedLevel(context)) }
+ * ```
+ */
+fun onShown(setting: Setting<*>, block: ShownScope.() -> Unit) =
+    rowCode(RowCode.SHOWN, Reseam.settingShown, setting, { returnTrue() }) {
+        ShownCode(this, context = param(2)).block()
+    }
+
+/**
  * Checks the text the user entered for [setting] before it is stored. `block` returns an error
  * message with `returnValue`, a `CharSequence`, to keep the old value and show the message.
  * Returning null, or not returning, stores the text.
@@ -104,15 +124,27 @@ fun onChange(setting: Setting<*>, block: ChangeScope.() -> Unit) =
 fun enabledWhile(setting: Setting<*>, toggle: ToggleSetting) =
     enablers.add(setting.key to toggle.key)
 
-internal class RowWiring(val enabler: (String) -> String?, val codes: (String) -> List<RowCode>) {
+/**
+ * Shows [setting]'s row only while [toggle] is on, as a sub-setting of it. The setting keeps its
+ * value while hidden.
+ */
+fun shownWhile(setting: Setting<*>, toggle: ToggleSetting) =
+    revealers.add(setting.key to toggle.key)
+
+internal class RowWiring(
+    val enabledBy: (String) -> String?,
+    val shownBy: (String) -> String?,
+    val codes: (String) -> List<RowCode>,
+) {
     companion object {
         val OF_RUN =
             RowWiring(
-                { key -> enablers.values.lastOrNull { it.first == key }?.second },
+                enablers::toggleOf,
+                revealers::toggleOf,
                 { key -> rowCodes.values.filter { it.second == key }.map { it.first }.distinct() },
             )
 
-        val NONE = RowWiring({ null }, { emptyList() })
+        val NONE = RowWiring({ null }, { null }, { emptyList() })
     }
 }
 
@@ -122,10 +154,15 @@ internal enum class RowCode(val tag: String) {
     VALIDATE("validate"),
     CHANGE("change"),
     VIEW("view"),
+    SHOWN("shown"),
 }
 
 private val enablers = RunList<Pair<String, String>>()
+private val revealers = RunList<Pair<String, String>>()
 private val rowCodes = RunList<Pair<RowCode, String>>()
+
+private fun RunList<Pair<String, String>>.toggleOf(key: String) =
+    values.lastOrNull { it.first == key }?.second
 
 private fun rowCode(
     kind: RowCode,
@@ -168,6 +205,9 @@ private class SummaryCode(
 
 private class EnabledCode(code: CodeScope, override val context: ValueRef) :
     StaticHookCode(code, "onEnabled code runs in a static hook; use context"), EnabledScope
+
+private class ShownCode(code: CodeScope, override val context: ValueRef) :
+    StaticHookCode(code, "onShown code runs in a static hook; use context"), ShownScope
 
 private class ViewCode(code: CodeScope, override val context: ValueRef) :
     StaticHookCode(code, "onView code runs in a static hook; use context"), ViewScope

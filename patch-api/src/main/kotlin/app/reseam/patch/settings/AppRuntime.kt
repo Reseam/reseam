@@ -44,6 +44,8 @@ object Reseam : ExtClass("app.reseam.runtime.Reseam") {
     internal val settingChanged by static(Type.String, Type.String, Type.String, Type.Activity)
     internal val settingEnabled by
         static(Type.String, Type.String, Type.Context, returns = Type.Boolean)
+    internal val settingShown by
+        static(Type.String, Type.String, Type.Context, returns = Type.Boolean)
     internal val settingView by static(Type.String, Type.String, Type.Context, returns = Type.View)
 }
 

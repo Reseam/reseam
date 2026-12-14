@@ -22,7 +22,6 @@ internal class SearchResults(
             visibility = View.GONE
         }
     private val empty = settingsMessage(ui, RuntimeStrings.noSearchResults)
-    private val labels = mutableMapOf<SettingsSchema.Section, View>()
     private val items = mutableMapOf<String, ListItem>()
 
     fun show(query: String) {
@@ -36,8 +35,7 @@ internal class SearchResults(
         for (section in bundle.schema.sections) {
             val matches = section.settings.filter { matches(it, words) }
             if (matches.isEmpty()) continue
-            val group = ui.itemGroup()
-            view.addView(labels.getOrPut(section) { label(section) })
+            val group = ui.itemGroup().label(label(section))
             view.addView(group)
             matches.forEach { setting ->
                 val item = items.getOrPut(setting.key) { rows.create(setting) }
@@ -46,13 +44,15 @@ internal class SearchResults(
                 group.add(item)
             }
         }
-        if (view.childCount == 0) view.addView(empty)
+        if ((0 until view.childCount).none { view.getChildAt(it).visibility == View.VISIBLE }) {
+            view.addView(empty)
+        }
     }
 
-    private fun label(section: SettingsSchema.Section): View {
+    private fun label(section: SettingsSchema.Section): String {
         val path = bundle.schema.path(section.page, bundle.name).ifEmpty { null }
         val title = section.title?.resolve(bundle.name)
-        return ui.sectionLabel(listOfNotNull(path, title).joinToString(" › "))
+        return listOfNotNull(path, title).joinToString(" › ")
     }
 
     private fun matches(setting: SchemaSetting, words: List<String>): Boolean {

@@ -373,28 +373,32 @@ Things to know:
 
 ## Rows that react
 
-A row can follow other settings or the app's state. It can grey out while a toggle is off, show a summary your code computes, check text before it is stored, or run code after a change. Call these in `execute`, or in the `settings` block, of a patch that shows the setting:
+A row can follow other settings or the app's state. It can grey out or hide while a toggle is off, show a summary your code computes, check text before it is stored, or run code after a change. Call these in `execute`, or in the `settings` block, of a patch that shows the setting:
 
 ```kotlin
 execute {
     enabledWhile(AppSettings.adDelay, AppSettings.hideAds)
+    shownWhile(AppSettings.skipDelay, AppSettings.autoSkip)
     onSummary(AppSettings.cacheSize) { returnValue(Cache.describe(context, value)) }
     onValidate(AppSettings.serverUrl) { returnValue(Server.problemWith(value)) }
     onEnabled(AppSettings.quality) { returnValue(Device.supportsHdr(context)) }
+    onShown(AppSettings.batteryLevel) { returnValue(Battery.usesFixedLevel(context)) }
     onChange(AppSettings.uploadSegments) { Guidelines.show(activity, previous) }
 }
 ```
 
 - `enabledWhile(setting, toggle)` greys out the row and stops it taking changes while `toggle` is off.
+- `shownWhile(setting, toggle)` hides the row while `toggle` is off. The setting keeps its value, and search leaves it out while it's hidden.
 - `onSummary` computes the line under the title. `value` is the setting's value as text, and `context` the screen. Returning null shows the declared summary.
 - `onValidate` checks text the user entered before it is stored. Returning a message keeps the old value, shows the message, and opens the editor again with the text.
 - `onEnabled` decides in the app whether the row takes changes, for conditions `enabledWhile` can't express, such as several toggles or the Android version.
+- `onShown` decides in the app whether the row shows, for conditions `shownWhile` can't express, such as a choice's value or several toggles.
 - `onChange` runs after the user changes the setting on the screen, with `previous`, the value before the change, as text.
 
 Things to know:
 
-- `onSummary` and `onEnabled` run when the row shows and again after any setting changes, because what they read may depend on other settings. Keep their code fast, and move slow work into an extension that remembers its result.
-- With both `enabledWhile` and `onEnabled`, the row takes changes only when both allow it.
+- `onSummary`, `onEnabled` and `onShown` run when the row is built and again after any setting changes, because what they read may depend on other settings. Keep their code fast, and move slow work into an extension that remembers its result.
+- With both `enabledWhile` and `onEnabled`, the row takes changes only when both allow it. With both `shownWhile` and `onShown`, it shows only when both allow it.
 - Changes made by code, or by importing settings, don't run `onChange`.
 - `onValidate` takes a text setting. The other kinds can't hold invalid input.
 

@@ -168,9 +168,14 @@ fn settings_rows_carry_their_dependency_and_the_code_patches_give_them() {
         .unwrap();
     let text = settings.iter().find(|s| s["key"] == "root.lines").unwrap();
     assert!(toggle["enabledBy"].is_null());
-    assert_eq!(toggle["code"], serde_json::json!(["change", "enabled"]));
     assert_eq!(text["enabledBy"], "root.enabled");
-    assert_eq!(text["code"], serde_json::json!(["summary", "validate"]));
+    assert!(toggle["shownBy"].is_null());
+    assert_eq!(text["shownBy"], "root.enabled");
+    assert_eq!(toggle["code"], serde_json::json!(["change", "enabled"]));
+    assert_eq!(
+        text["code"],
+        serde_json::json!(["summary", "validate", "shown"])
+    );
 }
 
 #[test]

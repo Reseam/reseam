@@ -10,7 +10,8 @@ internal fun Json.setting(setting: Setting<*>, icon: Vector?, rows: RowWiring): 
     field("summary") { text(setting.summary) }
     field("icon") { vector(icon) }
     field("restart", setting.takesEffect == TakesEffect.ON_RESTART)
-    field("enabledBy", rows.enabler(setting.key))
+    field("enabledBy", rows.enabledBy(setting.key))
+    field("shownBy", rows.shownBy(setting.key))
     field("code") { array(rows.codes(setting.key)) { value(it.tag) } }
     when (setting) {
         is ToggleSetting -> {
