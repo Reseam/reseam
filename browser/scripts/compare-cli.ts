@@ -50,7 +50,7 @@ try {
     const request = {
       apk_path: resolve(app.apk), split_paths: (app.splits ?? []).map(path => resolve(path)),
       bundle_paths: [resolve(matrix.bundle)], trust: { keys: [matrix.trust] }, selection,
-      output: { kind: 'split_dir', path: nativeOutput }, signing: { key: resolve(matrix.key), cert: resolve(matrix.cert) },
+      output: { kind: 'split_dir', path: nativeOutput }, signing: { kind: 'files', key: resolve(matrix.key), cert: resolve(matrix.cert) },
       ...app.request,
     };
     console.log(`${app.id}: patching with CLI`);
@@ -93,7 +93,7 @@ try {
           const patchStarted = performance.now();
           const outcome = await session.patch({ apk_path: apkPath, split_paths: splitPaths, bundle_paths: bundlePaths,
             trust: { keys: [trust] }, selection, output: { kind: 'split_dir', path: '/output/patched' },
-            signing: { key: '/identity/reseam.pk8', cert: '/identity/reseam.der' }, ...extra });
+            signing: { kind: 'files', key: '/identity/reseam.pk8', cert: '/identity/reseam.der' }, ...extra });
           const patchWallMs = Math.round(performance.now() - patchStarted);
           const artifacts = await session.artifacts();
           for (const artifact of artifacts) {
