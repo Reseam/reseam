@@ -93,6 +93,11 @@ internal class SettingsPanel : Application.ActivityLifecycleCallbacks, Component
 
     override fun onActivityResumed(activity: Activity) {
         resumed = WeakReference(activity)
+        val showing = state as? PanelState.Visible
+        // Some apps handle a configuration change by finishing the host and starting it again.
+        if (showing != null && showing.session.host.replacedBy(activity)) {
+            setAside(showing, showing.reopening())
+        }
         val restore = state.restore ?: return
         if (activity.javaClass != restore.host) return
         state = (state as? PanelState.Visible)?.copy(restore = null) ?: PanelState.Hidden()
@@ -101,23 +106,27 @@ internal class SettingsPanel : Application.ActivityLifecycleCallbacks, Component
 
     override fun onActivityDestroyed(activity: Activity) {
         val showing = state as? PanelState.Visible ?: return
+        if (activity !== showing.session.host) return
+        setAside(
+            showing,
+            if (activity.isChangingConfigurations) showing.reopening()
+            else showing.restore?.copy(opened = null),
+        )
+    }
+
+    private fun setAside(showing: PanelState.Visible, restore: PanelRestore?) {
         val current = showing.session
-        if (activity !== current.host) return
         // Dismiss listeners run later, after a recreated host has already resumed.
         current.dialog.setOnDismissListener(null)
         current.dialog.dismiss()
-        val restore =
-            if (activity.isChangingConfigurations)
-                PanelRestore(
-                    current.bundle,
-                    showing.opened,
-                    current.openPages(),
-                    activity.javaClass,
-                )
-            else showing.restore?.copy(opened = null)
         current.release()
         state = PanelState.Hidden(restore)
     }
+
+    private fun PanelState.Visible.reopening() =
+        PanelRestore(session.bundle, opened, session.openPages(), session.host.javaClass)
+
+    private fun Activity.replacedBy(next: Activity) = isFinishing && next.javaClass == javaClass
 
     override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
 
