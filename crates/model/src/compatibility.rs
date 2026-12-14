@@ -4,6 +4,8 @@
 use serde::{Deserialize, Serialize};
 use std::fmt;
 
+use crate::AppVersion;
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
 #[boltffi::data]
@@ -18,8 +20,27 @@ pub struct CompatiblePackage {
 }
 
 impl CompatiblePackage {
-    fn every_version(&self) -> bool {
+    pub fn every_version(&self) -> bool {
         self.versions.is_empty() && self.version_codes.is_empty()
+    }
+
+    /// A lone name and code are one version, declared by both.
+    pub fn app_versions(&self) -> Vec<AppVersion> {
+        if let ([name], [code]) = (self.versions.as_slice(), self.version_codes.as_slice()) {
+            return vec![AppVersion {
+                name: Some(name.clone()),
+                code: Some(*code),
+            }];
+        }
+        let names = self.versions.iter().map(|name| AppVersion {
+            name: Some(name.clone()),
+            code: None,
+        });
+        let codes = self.version_codes.iter().map(|&code| AppVersion {
+            name: None,
+            code: Some(code),
+        });
+        names.chain(codes).collect()
     }
 }
 

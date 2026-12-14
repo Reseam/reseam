@@ -19,6 +19,8 @@ The types come from [`crates/model`](../crates/model/). Bundle authoring (the si
 | `patch(PatchRequest, onEvent)` | Runs the patches and writes the signed output. Progress arrives as `RunEvent`s, including `PhaseStarted` as each phase begins. The outcome's `record` says what the build was made from. |
 | `plan(PlanRequest)` | What a selection would run for an app, from patch metadata alone: each patch's compatibility, presets, whether it runs and why not, what requires it, and its option problems. Selection entries that name no patch are listed in `unknown` instead of failing, and options set on patches the plan does not run are ignored. |
 | `changes(ChangesRequest)` | Compares a build's `record` with the patches available now: patches that changed, were added, or would be dropped. Empty when patching again would make the same build. |
+| `versions(VersionsRequest)` | The versions of an app its patches are for, with how many patches take each and from which bundles. The first is the one to recommend: the version most patches of `preferredBundles` (the bundles the app is patched with) take, then the one most patches take, then the newest. Any version comes last. |
+| `compareAppVersions(a, b)` | Positive when `a` came out after `b`, negative when before, zero when they are the same or nothing tells. Compares version codes when both are known, since names need not grow with releases, otherwise the numbers a name starts with, so `357.17 - Stable` reads as 357.17. |
 | `parseOption(option, text)`, `optionText(value)` | Read option text as users type it (one list item per line) and print a value back the same way. Problems are typed `OptionProblem`s. |
 | `ApkInspection(apkPath, splitPaths)` | Opens an APK, APKM, XAPK, or APKS and exposes its metadata, component files, and icon. |
 | `abiNamed(name)`, `abiName(abi)` | Read and write the ABI names Android uses, such as the entries of a device's `Build.SUPPORTED_ABIS`, for `PatchRequest.deviceAbis`. |
@@ -50,6 +52,7 @@ ReseamAndroidHost.setDevice(device)
 ```
 
 Desktop apps need nothing: the engine attaches to the JVM it was loaded into, and patches see no device.
+
 
 How the BoltFFI bindings are set up is in [`docs/internals/boltffi.md`](../docs/internals/boltffi.md).
 

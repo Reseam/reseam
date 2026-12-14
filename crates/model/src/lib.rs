@@ -23,6 +23,7 @@ mod release;
 mod request;
 mod signing;
 mod translation;
+mod versions;
 
 pub use abi::Abi;
 pub use compatibility::{ApkVersion, Compatibility, CompatiblePackage, Incompatibility};
@@ -53,3 +54,4 @@ pub use request::{
 };
 pub use signing::SigningKeyMaterial;
 pub use translation::{OptionText, OptionTranslation, PatchText, PatchTranslation};
+pub use versions::{AppVersion, VersionChoice, VersionsRequest};

@@ -10,6 +10,7 @@ mod output;
 mod plan;
 mod signing;
 mod template;
+mod versions;
 
 use std::fmt::Write;
 use std::path::{Path, PathBuf};

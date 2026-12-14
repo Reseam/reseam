@@ -29,6 +29,7 @@ mod resolve;
 mod run;
 mod signing;
 mod trust;
+mod versions;
 
 pub use apk::ApkInspection;
 pub use archive::write_split_archive;
@@ -45,6 +46,7 @@ pub use reseam_patcher::error::PatcherError;
 pub use resolve::resolve;
 pub use run::patch;
 pub use signing::{certificate_fingerprint, export_pkcs12, import_pkcs12};
+pub use versions::versions;
 
 #[cfg(test)]
 mod tests;
