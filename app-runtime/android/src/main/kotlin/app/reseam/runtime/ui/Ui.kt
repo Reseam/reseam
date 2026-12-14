@@ -49,21 +49,29 @@ class Ui(@JvmField val context: Context, @JvmField val theme: Theme) {
         description: CharSequence?,
         onClick: View.OnClickListener?,
     ): ImageView =
-        icon(image, Tokens.ICON_MD, tint).apply {
-            scaleType = ImageView.ScaleType.CENTER
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-            contentDescription = description
-            background =
-                ripple(
-                    null,
-                    Tokens.TOUCH_TARGET / 2f,
-                    Tokens.TOUCH_TARGET / 2f,
-                    colors.onSurfaceVariant,
-                )
+        ImageView(context).apply {
+            buttonLook(image, tint, description)
             setOnClickListener(onClick)
-            minimumWidth = px(Tokens.TOUCH_TARGET)
-            minimumHeight = px(Tokens.TOUCH_TARGET)
         }
+
+    internal fun stepButton(image: VectorImage, description: CharSequence, step: () -> Unit) =
+        StepButton(context, step).apply { buttonLook(image, colors.primary, description) }
+
+    private fun ImageView.buttonLook(image: VectorImage, tint: Int, description: CharSequence?) {
+        setImageDrawable(VectorIcon(image, px(Tokens.ICON_MD), tint))
+        scaleType = ImageView.ScaleType.CENTER
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        contentDescription = description
+        background =
+            ripple(
+                null,
+                Tokens.TOUCH_TARGET / 2f,
+                Tokens.TOUCH_TARGET / 2f,
+                colors.onSurfaceVariant,
+            )
+        minimumWidth = px(Tokens.TOUCH_TARGET)
+        minimumHeight = px(Tokens.TOUCH_TARGET)
+    }
 
     fun shape(color: Int, radiusDp: Float): GradientDrawable = shape(color, radiusDp, radiusDp)
 

@@ -18,6 +18,8 @@ object Icons {
         )
     @JvmField val CLOSE = VectorImage.stroked("M 18 6 L 6 18", "M 6 6 L 18 18")
     @JvmField val CHECK = VectorImage.stroked("M 20 6 L 9 17 L 4 12")
+    @JvmField val MINUS = VectorImage.stroked("M 5 12 L 19 12")
+    @JvmField val PLUS = VectorImage.stroked("M 5 12 L 19 12", "M 12 5 L 12 19")
     @JvmField
     val RESET =
         VectorImage.stroked(

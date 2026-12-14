@@ -20,7 +20,8 @@ import kotlin.math.roundToInt
  * A slider over the whole positions `0..steps`, with one thumb or, for a range, two that cannot
  * pass each other. Dragging reports each position a thumb passes; lifting it, or a key or
  * accessibility step, reports the settled position. Keys and accessibility steps move the thumb
- * touched last.
+ * touched last. Each position gets a dot on the track while the steps are wide enough to tell
+ * apart.
  */
 class SliderView internal constructor(ui: Ui, private val steps: Int, thumbs: Int) :
     View(ui.context) {
@@ -150,10 +151,23 @@ class SliderView internal constructor(ui: Ui, private val steps: Int, thumbs: In
         paint.strokeWidth = TRACK * density
         paint.color = colors.surfaceContainerHighest
         canvas.drawLine(trackStart, center, trackEnd, center, paint)
-        paint.color = colors.primary
         val activeStart = if (thumbs.size == 2) thumbs[0] else 0
+        paint.color = colors.primary
         canvas.drawLine(xOf(activeStart), center, xOf(thumbs.last()), center, paint)
+        if ((trackEnd - trackStart) / steps >= MIN_STOP_SPACING * density) {
+            drawStops(canvas, center, activeStart)
+        }
+        paint.color = colors.primary
         thumbs.forEach { canvas.drawCircle(xOf(it), center, THUMB * density / 2, paint) }
+    }
+
+    private fun drawStops(canvas: Canvas, center: Float, activeStart: Int) {
+        for (position in 0..steps) {
+            if (position in thumbs) continue
+            paint.color =
+                if (position in activeStart..thumbs.last()) colors.onPrimary else colors.primary
+            canvas.drawCircle(xOf(position), center, TRACK * density / 2, paint)
+        }
     }
 
     override fun getAccessibilityClassName(): CharSequence = android.widget.SeekBar::class.java.name
@@ -183,3 +197,4 @@ class SliderView internal constructor(ui: Ui, private val steps: Int, thumbs: In
 
 private const val TRACK = 4
 private const val THUMB = 20
+private const val MIN_STOP_SPACING = 12

@@ -122,6 +122,8 @@ A `logarithmic` slider spreads its positions over orders of magnitude, for range
 
 A tap on a row with the slider in it opens the value as text, so the user can type an exact one. An entry off the slider is refused.
 
+A number's slider, in the row or in a dialog, has − and + buttons beside its value. Each tap moves to the next value, and holding one keeps moving. A logarithmic slider moves to the next value that differs once rounded to `step`. A range keeps only its two thumbs. When each step is at least 12 dp wide, the track shows a dot for every value.
+
 ### `ColorSetting`
 
 A color setting. Its row shows the summary beside a swatch of the color, and a tap opens a picker with hue, saturation and brightness sliders and the color code. Extensions read it as a [`ColorValue`](reference_runtime.md#colorvalue).

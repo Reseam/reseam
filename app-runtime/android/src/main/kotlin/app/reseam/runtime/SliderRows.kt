@@ -3,13 +3,7 @@
 
 package app.reseam.runtime
 
-import android.os.Build
-import android.view.Gravity
-import android.view.View
-import android.widget.LinearLayout
 import app.reseam.runtime.ui.ListItem
-import app.reseam.runtime.ui.Tokens
-import app.reseam.runtime.ui.Ui
 
 internal fun SettingRows.number(item: ListItem, number: SchemaSetting.Number) =
     sliderRow(
@@ -96,54 +90,5 @@ private fun SettingRows.sliderRow(
         ) { entered ->
             store(setting) { values.write(checkNotNull(values.parse(entered))) }
         }
-    }
-}
-
-private class SliderPicker(
-    ui: Ui,
-    private val bundle: String,
-    private val scale: SliderScale,
-    thumbs: Int,
-    onChange: (values: List<Double>, settled: Boolean) -> Unit,
-) {
-    private val slider = ui.slider(scale.steps, thumbs)
-    private val shown =
-        ui.text("", ui.type.labelLarge, ui.colors.onSurface).apply {
-            gravity = Gravity.CENTER_HORIZONTAL
-        }
-    val view =
-        LinearLayout(ui.context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, ui.px(Tokens.SPACE_SM), 0, 0)
-            addView(
-                LinearLayout(ui.context).apply {
-                    addView(end(ui, scale.valueAt(0)))
-                    addView(View(ui.context), LinearLayout.LayoutParams(0, 0, 1f))
-                    addView(end(ui, scale.valueAt(scale.steps)))
-                }
-            )
-            addView(slider)
-            addView(shown)
-        }
-
-    init {
-        slider.setOnChangeListener { view, _, settled ->
-            val values = view.positions.map(scale::valueAt)
-            show(values)
-            onChange(values, settled)
-        }
-    }
-
-    fun set(values: List<Double>) {
-        slider.setPosition(*values.map(scale::positionOf).toIntArray())
-        show(values)
-    }
-
-    private fun end(ui: Ui, value: Double) =
-        ui.text(scale.label(value, bundle), ui.type.labelMedium, ui.colors.onSurfaceVariant)
-
-    private fun show(values: List<Double>) {
-        shown.text = values.joinToString(" – ") { scale.label(it, bundle) }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) slider.stateDescription = shown.text
     }
 }

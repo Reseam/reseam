@@ -18,6 +18,8 @@
     <string name="clear_search">Clear search</string>
     <string name="open">Open</string>
     <string name="open_section">Open <xliff:g id="section">%1$s</xliff:g></string>
+    <string name="decrease">Decrease</string>
+    <string name="increase">Increase</string>
     <string name="back">Back</string>
     <string name="language">Language</string>
     <string name="language_same_as_app">Same as the app</string>

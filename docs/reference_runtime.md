@@ -341,7 +341,7 @@ A vector image from your brand or a setting's icon, drawn at any size. Draw one 
 
 ### `Icons`
 
-Line icons the runtime's own screens use, which your components can use too: `ARROW_LEFT`, `CHEVRON_RIGHT`, `SEARCH`, `CLOSE`, `CHECK`, `RESET`, `SUN`, `MOON`, `UPLOAD`, and `DOWNLOAD`.
+Line icons the runtime's own screens use, which your components can use too: `ARROW_LEFT`, `CHEVRON_RIGHT`, `SEARCH`, `CLOSE`, `CHECK`, `MINUS`, `PLUS`, `RESET`, `SUN`, `MOON`, `UPLOAD`, and `DOWNLOAD`.
 
 ## Used by the runtime itself
 
