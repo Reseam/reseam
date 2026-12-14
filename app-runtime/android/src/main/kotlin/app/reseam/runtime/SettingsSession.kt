@@ -8,9 +8,7 @@ import android.animation.AnimatorListenerAdapter
 import android.app.Activity
 import android.app.Dialog
 import android.os.LocaleList
-import android.view.View
 import android.widget.FrameLayout
-import android.widget.ScrollView
 import app.reseam.runtime.ui.Motion
 import app.reseam.runtime.ui.Ui
 import app.reseam.runtime.ui.paintSurface
@@ -21,7 +19,7 @@ internal class SettingsSession(
     val dialog: Dialog,
     private val frame: FrameLayout,
     private val back: () -> Unit,
-    private val open: (String) -> Unit,
+    private val open: (OpenPage) -> Unit,
 ) {
     lateinit var ui: Ui
         private set
@@ -52,10 +50,11 @@ internal class SettingsSession(
         shown?.keepScroll()
         val entry = pages.last()
         val next =
-            settingsPage(bundle, ui, entry.id, back, open, ::toggleTheme, ::setLanguage) {
+            settingsPage(bundle, ui, entry, back, open, ::toggleTheme, ::setLanguage) {
                 restart(host)
             }
-        next.scroll.scrollOnceLaidOut(entry.scrollY)
+        if (entry.scrollY != 0) next.scroll.onceLaidOut { scrollTo(0, entry.scrollY) }
+        entry.takeReveal()?.let(next::reveal)
         shown = Shown(entry, next)
         frame.addView(next.view)
         // Insets reach only views attached when the window first lays out.
@@ -100,7 +99,7 @@ internal class SettingsSession(
     /** The open pages, with the one on screen scrolled where it is now. */
     fun openPages(): List<OpenPage> {
         shown?.keepScroll()
-        return pages.map { OpenPage(it.id, it.scrollY) }
+        return pages.map { OpenPage(it.id, it.scrollY, it.query) }
     }
 
     fun release() {
@@ -110,28 +109,15 @@ internal class SettingsSession(
     }
 }
 
-/** A page on the settings stack, and how far it was scrolled when it was last on screen. */
-internal class OpenPage(val id: String, var scrollY: Int = 0)
-
-/** A scroll view can only move once it has laid out the content it scrolls. */
-private fun ScrollView.scrollOnceLaidOut(y: Int) {
-    if (y == 0) return
-    addOnLayoutChangeListener(
-        object : View.OnLayoutChangeListener {
-            override fun onLayoutChange(
-                view: View,
-                left: Int,
-                top: Int,
-                right: Int,
-                bottom: Int,
-                oldLeft: Int,
-                oldTop: Int,
-                oldRight: Int,
-                oldBottom: Int,
-            ) {
-                view.removeOnLayoutChangeListener(this)
-                view.scrollTo(0, y)
-            }
-        }
-    )
+/**
+ * A page on the settings stack: how far it was scrolled and what was searched on it when it was
+ * last on screen, and the setting whose row to reveal the first time it shows.
+ */
+internal class OpenPage(
+    val id: String,
+    var scrollY: Int = 0,
+    var query: String = "",
+    private var reveal: String? = null,
+) {
+    fun takeReveal(): String? = reveal.also { reveal = null }
 }

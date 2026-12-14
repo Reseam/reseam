@@ -6,8 +6,12 @@ package app.reseam.runtime
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import android.widget.TextView
+import app.reseam.runtime.ui.Icons
 import app.reseam.runtime.ui.ListItem
+import app.reseam.runtime.ui.Tokens
 import app.reseam.runtime.ui.Ui
+import app.reseam.runtime.ui.VectorIcon
 import java.util.Locale
 
 internal class SearchResults(
@@ -15,6 +19,7 @@ internal class SearchResults(
     private val bundle: ReseamBundle,
     private val rows: SettingRows,
     private val page: View,
+    private val open: (section: SettingsSchema.Section, key: String) -> Unit,
 ) {
     val view: LinearLayout =
         LinearLayout(ui.context).apply {
@@ -35,7 +40,10 @@ internal class SearchResults(
         for (section in bundle.schema.sections) {
             val matches = section.settings.filter { matches(it, words) }
             if (matches.isEmpty()) continue
-            val group = ui.itemGroup().label(label(section))
+            val label = label(section)
+            val group =
+                ui.itemGroup()
+                    .label(label, openButton(label) { open(section, matches.first().key) })
             view.addView(group)
             matches.forEach { setting ->
                 val item = items.getOrPut(setting.key) { rows.create(setting) }
@@ -48,6 +56,19 @@ internal class SearchResults(
             view.addView(empty)
         }
     }
+
+    private fun openButton(label: String, onClick: View.OnClickListener): TextView =
+        ui.button(RuntimeStrings.open, onClick).apply {
+            contentDescription = RuntimeStrings.openSection(label)
+            setCompoundDrawablesRelativeWithIntrinsicBounds(
+                null,
+                null,
+                VectorIcon(Icons.CHEVRON_RIGHT, ui.px(Tokens.ICON_SM), ui.colors.primary),
+                null,
+            )
+            compoundDrawablePadding = ui.px(Tokens.SPACE_XS)
+            setPaddingRelative(ui.px(Tokens.SPACE_MD), 0, ui.px(Tokens.SPACE_SM), 0)
+        }
 
     private fun label(section: SettingsSchema.Section): String {
         val path = bundle.schema.path(section.page, bundle.name).ifEmpty { null }

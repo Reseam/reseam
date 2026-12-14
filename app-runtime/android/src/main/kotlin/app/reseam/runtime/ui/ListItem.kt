@@ -3,6 +3,9 @@
 
 package app.reseam.runtime.ui
 
+import android.animation.ArgbEvaluator
+import android.animation.ValueAnimator
+import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -25,6 +28,7 @@ class ListItem internal constructor(private val ui: Ui, title: CharSequence?) :
     private val texts = LinearLayout(ui.context).apply { orientation = VERTICAL }
     private val belowViews = mutableListOf<View>()
     private var shape: Shape? = null
+    private var fill: GradientDrawable? = null
 
     private data class Shape(val first: Boolean, val last: Boolean)
 
@@ -138,13 +142,23 @@ class ListItem internal constructor(private val ui: Ui, title: CharSequence?) :
         shape = Shape(first, last)
         val top = (if (first) Tokens.RADIUS_LG else Tokens.RADIUS_SM).toFloat()
         val bottom = (if (last) Tokens.RADIUS_LG else Tokens.RADIUS_SM).toFloat()
-        background =
-            ui.ripple(
-                ui.shape(ui.colors.surfaceContainer, top, bottom),
-                top,
-                bottom,
-                ui.colors.onSurface,
-            )
+        fill =
+            ui.shape(ui.colors.surfaceContainer, top, bottom).also {
+                background = ui.ripple(it, top, bottom, ui.colors.onSurface)
+            }
+    }
+
+    internal fun highlight() {
+        val fill = checkNotNull(fill) { "A row has its shape once it is in a group" }
+        val rest = ui.colors.surfaceContainer
+        val tinted = ArgbEvaluator().evaluate(HIGHLIGHT_TINT, rest, ui.colors.primary) as Int
+        ValueAnimator.ofArgb(tinted, rest).apply {
+            startDelay = HIGHLIGHT_HOLD_MS
+            duration = HIGHLIGHT_FADE_MS
+            addUpdateListener { fill.setColor(it.animatedValue as Int) }
+            fill.setColor(tinted)
+            start()
+        }
     }
 }
 
@@ -153,3 +167,7 @@ private fun View.setEnabledWithin(enabled: Boolean) {
     if (this is ViewGroup)
         for (index in 0 until childCount) getChildAt(index).setEnabledWithin(enabled)
 }
+
+private const val HIGHLIGHT_TINT = 0.24f
+private const val HIGHLIGHT_HOLD_MS = 600L
+private const val HIGHLIGHT_FADE_MS = 900L

@@ -24,9 +24,9 @@ internal class SettingsPanel : Application.ActivityLifecycleCallbacks, Component
     private val visible: PanelState.Visible
         get() = checkNotNull(state as? PanelState.Visible) { "Settings are not open" }
 
-    private fun push(pageId: String) {
+    private fun push(page: OpenPage) {
         val current = visible.session
-        current.pages.add(OpenPage(pageId))
+        current.pages.add(page)
         current.display(SettingsSession.Direction.FORWARD)
     }
 

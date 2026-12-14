@@ -3,12 +3,12 @@
 
 package app.reseam.runtime
 
-import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import app.reseam.runtime.ui.Icons
+import app.reseam.runtime.ui.ListItem
 import app.reseam.runtime.ui.PageLayout
 import app.reseam.runtime.ui.Tokens
 import app.reseam.runtime.ui.Ui
@@ -16,20 +16,18 @@ import app.reseam.runtime.ui.activity
 import app.reseam.runtime.ui.alignToScreen
 import java.text.Collator
 
-/** A built settings page: the view to show, and the part of it that scrolls. */
-internal class BuiltPage(val view: View, val scroll: ScrollView)
-
 internal fun settingsPage(
     bundle: ReseamBundle,
     ui: Ui,
-    pageId: String,
+    page: OpenPage,
     back: () -> Unit,
-    open: (String) -> Unit,
+    open: (OpenPage) -> Unit,
     toggleTheme: () -> Unit,
     setLanguage: (String?) -> Unit,
     restartApp: () -> Unit,
 ): BuiltPage {
     val schema = bundle.schema
+    val pageId = page.id
     val root = pageId.isEmpty()
     val container =
         PageLayout(ui).apply {
@@ -69,6 +67,7 @@ internal fun settingsPage(
         scroll,
         LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f),
     )
+    val settingRows = mutableMapOf<String, ListItem>()
     val rows = SettingRows(bundle, ui)
     rows.follow(container)
     val content = vertical(ui)
@@ -81,13 +80,14 @@ internal fun settingsPage(
         group.rows.forEach { row ->
             items.add(
                 when (row) {
-                    is PageRow.Setting -> rows.create(row.setting)
+                    is PageRow.Setting ->
+                        rows.create(row.setting).also { settingRows[row.setting.key] = it }
                     is PageRow.Link ->
                         ui.listItem(row.page.title.resolve(bundle.name))
                             .icon(row.page.icon)
                             .supporting(row.page.summary?.resolve(bundle.name))
                             .chevron()
-                            .onClick { open(row.page.id) }
+                            .onClick { open(OpenPage(row.page.id)) }
                 }
             )
         }
@@ -122,13 +122,25 @@ internal fun settingsPage(
             matchWidth(),
         )
     }
+    val built = BuiltPage(container, scroll, settingRows)
     if (root) {
-        val results = SearchResults(ui, bundle, rows, content)
         val search = ui.searchBar(RuntimeStrings.searchSettings)
+        val results =
+            SearchResults(ui, bundle, rows, content) { section, key ->
+                search.dismiss()
+                if (section.page == pageId) {
+                    search.setQuery("")
+                    built.reveal(key)
+                } else {
+                    open(OpenPage(section.page, reveal = key))
+                }
+            }
         search.onQueryChange {
+            page.query = it
             results.show(it)
             scroll.scrollTo(0, 0)
         }
+        search.setQuery(page.query)
         body.addView(
             search,
             matchWidth().apply {
@@ -139,7 +151,7 @@ internal fun settingsPage(
         body.addView(results.view, matchWidth())
     }
     body.addView(content, matchWidth())
-    return BuiltPage(container, scroll)
+    return built
 }
 
 /** Lists each language by its own name, after the choice to follow the app's language. */

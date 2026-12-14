@@ -14,6 +14,16 @@ class ItemGroup internal constructor(private val ui: Ui) : LinearLayout(ui.conte
     /** Puts a section label above the rows, which hides with them. */
     internal fun label(text: CharSequence): ItemGroup = apply { addView(ui.sectionLabel(text), 0) }
 
+    /** Puts a section label above the rows with [action] at its end, on the label's baseline. */
+    internal fun label(text: CharSequence, action: View): ItemGroup = apply {
+        val row =
+            LinearLayout(ui.context).apply {
+                addView(ui.sectionLabel(text), LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+                addView(action)
+            }
+        addView(row, 0)
+    }
+
     fun add(item: ListItem): ItemGroup = apply {
         addView(item, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         arrange()
