@@ -16,6 +16,10 @@
     <string name="engine">เอนจิน <xliff:g id="engine">%1$s</xliff:g></string>
     <string name="engine_license">เอนจิน <xliff:g id="engine">%1$s</xliff:g> · <xliff:g id="license">%2$s</xliff:g></string>
     <string name="clear_search">ล้างการค้นหา</string>
+    <string name="open">เปิด</string>
+    <string name="open_section">เปิด <xliff:g id="section">%1$s</xliff:g></string>
+    <string name="decrease">ลด</string>
+    <string name="increase">เพิ่ม</string>
     <string name="back">กลับ</string>
     <string name="language">ภาษา</string>
     <string name="language_same_as_app">เหมือนกับแอป</string>

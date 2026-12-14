@@ -16,6 +16,10 @@
     <string name="engine">انجن <xliff:g id="engine">%1$s</xliff:g></string>
     <string name="engine_license">انجن <xliff:g id="engine">%1$s</xliff:g> · <xliff:g id="license">%2$s</xliff:g></string>
     <string name="clear_search">تلاش صاف کریں</string>
+    <string name="open">کھولیں</string>
+    <string name="open_section"><xliff:g id="section">%1$s</xliff:g> کھولیں</string>
+    <string name="decrease">کم کریں</string>
+    <string name="increase">بڑھائیں</string>
     <string name="back">واپس</string>
     <string name="language">زبان</string>
     <string name="language_same_as_app">ایپ کے مطابق</string>

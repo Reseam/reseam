@@ -16,6 +16,10 @@
     <string name="engine">Движок <xliff:g id="engine">%1$s</xliff:g></string>
     <string name="engine_license">Движок <xliff:g id="engine">%1$s</xliff:g> · <xliff:g id="license">%2$s</xliff:g></string>
     <string name="clear_search">Очистить поиск</string>
+    <string name="open">Открыть</string>
+    <string name="open_section">Открыть <xliff:g id="section">%1$s</xliff:g></string>
+    <string name="decrease">Уменьшить</string>
+    <string name="increase">Увеличить</string>
     <string name="back">Назад</string>
     <string name="language">Язык</string>
     <string name="language_same_as_app">Как в приложении</string>

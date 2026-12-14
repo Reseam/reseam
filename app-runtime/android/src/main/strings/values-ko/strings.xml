@@ -16,6 +16,10 @@
     <string name="engine">엔진 <xliff:g id="engine">%1$s</xliff:g></string>
     <string name="engine_license">엔진 <xliff:g id="engine">%1$s</xliff:g> · <xliff:g id="license">%2$s</xliff:g></string>
     <string name="clear_search">검색어 지우기</string>
+    <string name="open">열기</string>
+    <string name="open_section"><xliff:g id="section">%1$s</xliff:g> 열기</string>
+    <string name="decrease">줄이기</string>
+    <string name="increase">늘리기</string>
     <string name="back">뒤로</string>
     <string name="language">언어</string>
     <string name="language_same_as_app">앱과 동일</string>

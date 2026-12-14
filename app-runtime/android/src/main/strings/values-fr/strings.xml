@@ -16,6 +16,10 @@
     <string name="engine">Moteur <xliff:g id="engine">%1$s</xliff:g></string>
     <string name="engine_license">Moteur <xliff:g id="engine">%1$s</xliff:g> · <xliff:g id="license">%2$s</xliff:g></string>
     <string name="clear_search">Effacer la recherche</string>
+    <string name="open">Ouvrir</string>
+    <string name="open_section">Ouvrir <xliff:g id="section">%1$s</xliff:g></string>
+    <string name="decrease">Diminuer</string>
+    <string name="increase">Augmenter</string>
     <string name="back">Retour</string>
     <string name="language">Langue</string>
     <string name="language_same_as_app">Celle de l’application</string>

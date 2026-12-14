@@ -16,6 +16,10 @@
     <string name="engine">المحرك <xliff:g id="engine">%1$s</xliff:g></string>
     <string name="engine_license">المحرك <xliff:g id="engine">%1$s</xliff:g> · <xliff:g id="license">%2$s</xliff:g></string>
     <string name="clear_search">مسح البحث</string>
+    <string name="open">فتح</string>
+    <string name="open_section">فتح <xliff:g id="section">%1$s</xliff:g></string>
+    <string name="decrease">تقليل</string>
+    <string name="increase">زيادة</string>
     <string name="back">رجوع</string>
     <string name="language">اللغة</string>
     <string name="language_same_as_app">حسب لغة التطبيق</string>

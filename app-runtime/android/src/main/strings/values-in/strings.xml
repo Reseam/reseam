@@ -16,6 +16,10 @@
     <string name="engine">Engine <xliff:g id="engine">%1$s</xliff:g></string>
     <string name="engine_license">Engine <xliff:g id="engine">%1$s</xliff:g> · <xliff:g id="license">%2$s</xliff:g></string>
     <string name="clear_search">Hapus pencarian</string>
+    <string name="open">Buka</string>
+    <string name="open_section">Buka <xliff:g id="section">%1$s</xliff:g></string>
+    <string name="decrease">Kurangi</string>
+    <string name="increase">Tambah</string>
     <string name="back">Kembali</string>
     <string name="language">Bahasa</string>
     <string name="language_same_as_app">Sama seperti aplikasi</string>

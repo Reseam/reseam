@@ -16,6 +16,10 @@
     <string name="engine">引擎 <xliff:g id="engine">%1$s</xliff:g></string>
     <string name="engine_license">引擎 <xliff:g id="engine">%1$s</xliff:g> · <xliff:g id="license">%2$s</xliff:g></string>
     <string name="clear_search">清除搜索内容</string>
+    <string name="open">打开</string>
+    <string name="open_section">打开 <xliff:g id="section">%1$s</xliff:g></string>
+    <string name="decrease">调低</string>
+    <string name="increase">调高</string>
     <string name="back">返回</string>
     <string name="language">语言</string>
     <string name="language_same_as_app">与应用相同</string>

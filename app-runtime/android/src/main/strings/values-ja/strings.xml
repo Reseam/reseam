@@ -16,6 +16,10 @@
     <string name="engine">エンジン <xliff:g id="engine">%1$s</xliff:g></string>
     <string name="engine_license">エンジン <xliff:g id="engine">%1$s</xliff:g> · <xliff:g id="license">%2$s</xliff:g></string>
     <string name="clear_search">検索をクリア</string>
+    <string name="open">開く</string>
+    <string name="open_section"><xliff:g id="section">%1$s</xliff:g> を開く</string>
+    <string name="decrease">減らす</string>
+    <string name="increase">増やす</string>
     <string name="back">戻る</string>
     <string name="language">言語</string>
     <string name="language_same_as_app">アプリと同じ</string>

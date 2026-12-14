@@ -16,6 +16,10 @@
     <string name="engine">इंजन <xliff:g id="engine">%1$s</xliff:g></string>
     <string name="engine_license">इंजन <xliff:g id="engine">%1$s</xliff:g> · <xliff:g id="license">%2$s</xliff:g></string>
     <string name="clear_search">खोज साफ़ करें</string>
+    <string name="open">खोलें</string>
+    <string name="open_section"><xliff:g id="section">%1$s</xliff:g> खोलें</string>
+    <string name="decrease">घटाएं</string>
+    <string name="increase">बढ़ाएं</string>
     <string name="back">वापस</string>
     <string name="language">भाषा</string>
     <string name="language_same_as_app">ऐप जैसी</string>
