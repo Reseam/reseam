@@ -65,7 +65,8 @@ pub fn is_mounted(output: String) -> bool {
     reseam_sdk::mount::is_mounted(&output)
 }
 
-/// A root script that takes a mounted build off the installed app.
+/// A root script that removes the patched build from the device, taking it
+/// off the installed app when it is mounted.
 #[export]
 pub fn unmount_script(package_name: String) -> Result<RootScript, SdkError> {
     reseam_sdk::mount::unmount_script(&package_name).map_err(SdkError::from)

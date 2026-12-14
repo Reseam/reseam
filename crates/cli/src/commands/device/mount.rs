@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Reseam contributors <https://reseam.app>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, ensure};
 use reseam_model::{MountRequest, PatchedSplit, Problem};
 use reseam_sdk::mount::{
-    installed_app, is_mounted, mount_script, query_script, status_script, unmount_script,
+    installed_app, is_mounted, mount_script, query_script, removed_build, status_script,
+    unmount_script,
 };
 use reseam_sdk::{ApkInspection, dex_metadata};
 use tracing::info;
@@ -89,14 +90,14 @@ pub fn run_mount(command: &MountCommand) -> Result<()> {
     Ok(())
 }
 
-/// Takes a mounted build off the installed app.
+/// Takes the patched build off the installed app and removes it.
 pub fn run_unmount(command: &UnmountCommand) -> Result<()> {
     let adb = Adb::new(command.device.serial.clone());
     let package = &command.package;
-    if !is_mounted(&adb.root(&status_script(package)?)?) {
-        bail!("{package} has no mounted build");
-    }
-    adb.root(&unmount_script(package)?)?;
+    ensure!(
+        removed_build(&adb.root(&unmount_script(package)?)?),
+        "{package} has no patched build on the device"
+    );
     info!(%package, "unmounted");
     Ok(())
 }

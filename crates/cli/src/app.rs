@@ -27,7 +27,7 @@ pub enum Commands {
     Install(InstallCommand),
     /// Mount a `--mount` build over the app installed on a rooted device, over adb.
     Mount(MountCommand),
-    /// Take a mounted build off the app installed on a rooted device, over adb.
+    /// Take a patched build off the app installed on a rooted device, over adb, mounted or waiting for its version.
     Unmount(UnmountCommand),
     Bundle {
         #[command(subcommand)]
