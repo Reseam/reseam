@@ -27,12 +27,13 @@ impl Adb {
         )
     }
 
-    /// Runs `command` on the device with `input` as its standard input, byte
-    /// for byte. `exec-in` returns nothing the command prints.
-    pub(super) fn exec_in(&self, command: &str, input: &Path) -> Result<()> {
+    /// Runs `command` in the device's shell with `input` as its standard
+    /// input, byte for byte, and returns what it printed once it exits;
+    /// `exec-in` returns before the command finishes.
+    pub(super) fn shell_in(&self, command: &str, input: &Path) -> Result<String> {
         let input =
             File::open(input).with_context(|| format!("failed to open {}", input.display()))?;
-        run(self.adb().args(["exec-in", command]).stdin(input), command).map(drop)
+        run(self.adb().args(["shell", command]).stdin(input), command)
     }
 
     /// Runs `script` in a root shell in the mount namespace it asks for.

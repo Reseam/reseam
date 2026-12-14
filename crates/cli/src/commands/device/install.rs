@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 use reseam_sdk::{ApkInspection, dex_metadata};
 use tracing::info;
 
@@ -55,10 +55,15 @@ fn write_and_commit(adb: &Adb, session: &str, files: &[(String, PathBuf)]) -> Re
             .metadata()
             .with_context(|| format!("failed to read {}", file.display()))?
             .len();
-        adb.exec_in(
+        let written = adb.shell_in(
             &format!("cmd package install-write -S {size} {session} {name} -"),
             file,
         )?;
+        ensure!(
+            written.starts_with("Success"),
+            "the device refused {name}: {}",
+            written.trim()
+        );
     }
     let result = adb.shell(&format!("cmd package install-commit {session}"))?;
     if !result.contains("Success") {
