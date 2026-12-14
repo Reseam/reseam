@@ -1738,6 +1738,15 @@ public final class app/reseam/patch/settings/NumberSetting : app/reseam/patch/se
 	public fun getTitle ()Lapp/reseam/patch/settings/StringRef;
 }
 
+public abstract interface class app/reseam/patch/settings/OptionImageScope : app/reseam/patch/CodeScope {
+	public abstract fun getContext ()Lapp/reseam/patch/ValueRef;
+	public abstract fun getValue ()Lapp/reseam/patch/ValueRef;
+}
+
+public final class app/reseam/patch/settings/OptionImageScope$DefaultImpls {
+	public static fun invoke (Lapp/reseam/patch/settings/OptionImageScope;Lapp/reseam/patch/ExtMethod;[Lapp/reseam/patch/ValueRef;)Lapp/reseam/patch/ValueRef;
+}
+
 public final class app/reseam/patch/settings/RangeSetting : app/reseam/patch/settings/Setting {
 	public final fun getSlider ()Lapp/reseam/patch/settings/Slider;
 	public fun getTitle ()Lapp/reseam/patch/settings/StringRef;
@@ -1763,6 +1772,7 @@ public final class app/reseam/patch/settings/SettingCodeKt {
 	public static final fun enabledWhile (Lapp/reseam/patch/settings/Setting;Lapp/reseam/patch/settings/ToggleSetting;)V
 	public static final fun onChange (Lapp/reseam/patch/settings/Setting;Lkotlin/jvm/functions/Function1;)V
 	public static final fun onEnabled (Lapp/reseam/patch/settings/Setting;Lkotlin/jvm/functions/Function1;)V
+	public static final fun onOptionImage (Lapp/reseam/patch/settings/ChoiceSetting;Lkotlin/jvm/functions/Function1;)V
 	public static final fun onShown (Lapp/reseam/patch/settings/Setting;Lkotlin/jvm/functions/Function1;)V
 	public static final fun onSummary (Lapp/reseam/patch/settings/Setting;Lkotlin/jvm/functions/Function1;)V
 	public static final fun onValidate (Lapp/reseam/patch/settings/TextSetting;Lkotlin/jvm/functions/Function1;)V
