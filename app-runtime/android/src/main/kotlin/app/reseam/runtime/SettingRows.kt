@@ -94,7 +94,7 @@ internal class SettingRows(val bundle: ReseamBundle, val ui: Ui) : Settings.OnCh
         changed(setting, previous)
     }
 
-    private fun changed(setting: SchemaSetting, previous: String) {
+    fun changed(setting: SchemaSetting, previous: String) {
         if (RowCode.CHANGE in setting.code && settings.text(setting) != previous) {
             Reseam.settingChanged(bundle.name, setting.key, previous, activity(ui.context))
         }
@@ -119,73 +119,9 @@ internal class SettingRows(val bundle: ReseamBundle, val ui: Ui) : Settings.OnCh
         (listOf(toggle.key) + settings.coverers(toggle.key)).forEach { onChange(it, showValue) }
     }
 
-    private fun choice(item: ListItem, choice: SchemaSetting.Choice) {
-        onChange(choice.key) {
-            item.supporting(
-                if (choice.showValue) chosen(choice).title.resolve(bundle.name) else summary(choice)
-            )
-        }
-        item.onClick {
-            ui.dialog()
-                .title(choice.title?.resolve(bundle.name))
-                .message(summary(choice))
-                .choices(
-                    choice.options.map { it.title.resolve(bundle.name) }.toTypedArray(),
-                    choice.options.indexOf(chosen(choice)),
-                ) { index ->
-                    store(choice) { settings.setString(choice.key, choice.options[index].value) }
-                }
-                .dismissAction(RuntimeStrings.cancel)
-                .show()
-        }
-    }
-
-    private fun text(item: ListItem, text: SchemaSetting.Text) {
-        if (text.showValue) item.textSummary(text) { value, show -> show(value) }
-        else item.supporting(summary(text))
-        item.onClick {
-            editTextSetting(ui, bundle, text) { value ->
-                store(text) { settings.setString(text.key, value) }
-            }
-        }
-    }
-
     private fun action(item: ListItem, action: SchemaSetting.Action) {
         item.supporting(summary(action)).onClick {
             Reseam.runAction(bundle.name, action.key, activity(ui.context))
         }
     }
-
-    private fun folder(item: ListItem, folder: SchemaSetting.Folder) {
-        item.textSummary(folder) { value, show -> show(folderName(value)) }
-        item.onClick {
-            val previous = settings.text(folder)
-            pickFolder(activity(ui.context), bundle.name, folder.key) { changed(folder, previous) }
-        }
-    }
-
-    private fun file(item: ListItem, file: SchemaSetting.File) {
-        item.textSummary(file) { value, show -> fileName(ui.context, value, show) }
-        item.onClick {
-            val previous = settings.text(file)
-            pickFile(activity(ui.context), bundle.name, file.key, file.mimeTypes) {
-                changed(file, previous)
-            }
-        }
-    }
-
-    private fun ListItem.textSummary(
-        setting: SchemaSetting.Textual,
-        display: (value: String, show: (String) -> Unit) -> Unit,
-    ) =
-        onChange(setting.key) {
-            val value = settings.getString(setting.key, setting.defaultValue)
-            if (value.isEmpty()) supporting(summary(setting))
-            else
-                display(value) { shown ->
-                    if (settings.getString(setting.key, setting.defaultValue) == value) {
-                        supporting(shown)
-                    }
-                }
-        }
 }
