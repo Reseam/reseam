@@ -334,6 +334,10 @@ Every action your settings show needs code. The settings host fails, and names t
 
 `enabledWhile(setting: Setting<*>, toggle: ToggleSetting)` makes `setting`'s row take changes only while `toggle` is on. When a run calls it more than once for a setting, the last call counts.
 
+### `shownWhile`
+
+`shownWhile(setting: Setting<*>, toggle: ToggleSetting)` shows `setting`'s row only while `toggle` is on. The setting keeps its value while hidden, and search leaves it out. When a run calls it more than once for a setting, the last call counts.
+
 ### `onSummary`
 
 `onSummary(setting: Setting<*>, block: SummaryScope.() -> Unit)` computes the row's summary in the app, when the row shows and after any setting changes. `block` returns a `CharSequence` with `returnValue`. Returning null, or not returning, shows the declared summary.
@@ -347,6 +351,10 @@ To show the view alone, give it a `note` with neither a title nor a summary stri
 ### `onEnabled`
 
 `onEnabled(setting: Setting<*>, block: EnabledScope.() -> Unit)` decides in the app whether the row takes changes. `block` returns a boolean with `returnValue`, `returnTrue` or `returnFalse`. Not returning leaves the row enabled. The app asks again after any setting changes. With `enabledWhile` too, the row needs both.
+
+### `onShown`
+
+`onShown(setting: Setting<*>, block: ShownScope.() -> Unit)` decides in the app whether the row shows. `block` returns a boolean with `returnValue`, `returnTrue` or `returnFalse`. Not returning shows the row. The app asks again after any setting changes. With `shownWhile` too, the row needs both.
 
 ### `onOptionImage`
 
@@ -398,6 +406,14 @@ The code block of `onView`, a [`CodeScope`](reference_code.md#codescope) without
 ### `EnabledScope`
 
 The code block of `onEnabled`, a [`CodeScope`](reference_code.md#codescope) without `thisObject`.
+
+| Member | Description |
+|---|---|
+| `context: ValueRef` | The settings screen's `Context`. |
+
+### `ShownScope`
+
+The code block of `onShown`, a [`CodeScope`](reference_code.md#codescope) without `thisObject`.
 
 | Member | Description |
 |---|---|
