@@ -34,15 +34,29 @@ internal sealed interface ListRow {
     }
 }
 
-/** A row in its place on the screen: [first] and [last] in its group round its corners. */
-internal class PlacedRow(val row: ListRow, val first: Boolean, val last: Boolean)
+/**
+ * A row in its place on the screen: [first] and [last] in its group round its corners. [apart]
+ * marks the first row of a group without a label below another group, which needs the gap a label
+ * gives.
+ */
+internal class PlacedRow(
+    val row: ListRow,
+    val first: Boolean,
+    val last: Boolean,
+    val apart: Boolean = false,
+)
 
 /** The rows of [groups] that match [query], each group under its label and only when it has one. */
 internal fun placeRows(groups: List<ListGroup>, query: String): List<PlacedRow> =
-    groups.flatMap { group ->
-        val rows = group.shown(query)
-        if (rows.isEmpty()) return@flatMap emptyList()
-        val label = group.label?.let { PlacedRow(ListRow.Label(it), first = false, last = false) }
-        listOfNotNull(label) +
-            rows.mapIndexed { index, row -> PlacedRow(row, index == 0, index == rows.lastIndex) }
-    }
+    groups
+        .map { it to it.shown(query) }
+        .filter { (_, rows) -> rows.isNotEmpty() }
+        .flatMapIndexed { position, (group, rows) ->
+            val label =
+                group.label?.let { PlacedRow(ListRow.Label(it), first = false, last = false) }
+            val apart = position > 0 && label == null
+            listOfNotNull(label) +
+                rows.mapIndexed { index, row ->
+                    PlacedRow(row, index == 0, index == rows.lastIndex, apart && index == 0)
+                }
+        }

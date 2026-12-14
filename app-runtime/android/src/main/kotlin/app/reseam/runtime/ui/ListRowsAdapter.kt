@@ -57,7 +57,13 @@ internal class ListRowsAdapter(private val ui: Ui) : BaseAdapter() {
     }
 
     private fun RowSlot.place(item: ListItem, placed: PlacedRow) {
-        setPadding(0, if (placed.first) 0 else ui.px(Tokens.SPACE_XS), 0, 0)
+        val gap =
+            when {
+                placed.apart -> Tokens.SPACE_LG
+                placed.first -> 0
+                else -> Tokens.SPACE_XS
+            }
+        setPadding(0, ui.px(gap), 0, 0)
         item.setShape(placed.first, placed.last)
     }
 
