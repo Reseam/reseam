@@ -13,6 +13,7 @@
     <string name="section_second">Second</string>
     <string name="root_enabled">Root</string>
     <string name="root_lines">Lines</string>
+    <string name="root_style">Style</string>
     <string name="quality_first">First</string>
     <string name="quality_second">Second</string>
     <string name="general_enabled">General</string>

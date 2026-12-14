@@ -373,7 +373,7 @@ Things to know:
 
 ## Rows that react
 
-A row can follow other settings or the app's state. It can grey out or hide while a toggle is off, show a summary your code computes, check text before it is stored, or run code after a change. Call these in `execute`, or in the `settings` block, of a patch that shows the setting:
+A row can follow other settings or the app's state. It can grey out or hide while a toggle is off, show a summary your code computes, show an image beside each option of a choice, check text before it is stored, or run code after a change. Call these in `execute`, or in the `settings` block, of a patch that shows the setting:
 
 ```kotlin
 execute {
@@ -383,6 +383,7 @@ execute {
     onValidate(AppSettings.serverUrl) { returnValue(Server.problemWith(value)) }
     onEnabled(AppSettings.quality) { returnValue(Device.supportsHdr(context)) }
     onShown(AppSettings.batteryLevel) { returnValue(Battery.usesFixedLevel(context)) }
+    onOptionImage(AppSettings.appIcon) { returnValue(LauncherIcons.preview(context, value)) }
     onChange(AppSettings.uploadSegments) { Guidelines.show(activity, previous) }
 }
 ```
@@ -393,6 +394,7 @@ execute {
 - `onValidate` checks text the user entered before it is stored. Returning a message keeps the old value, shows the message, and opens the editor again with the text.
 - `onEnabled` decides in the app whether the row takes changes, for conditions `enabledWhile` can't express, such as several toggles or the Android version.
 - `onShown` decides in the app whether the row shows, for conditions `shownWhile` can't express, such as a choice's value or several toggles.
+- `onOptionImage` gives each option of a choice an image in its dialog, such as the icon or theme color it picks. `value` is the option's value, and `context` the screen. Returning null leaves that option without one.
 - `onChange` runs after the user changes the setting on the screen, with `previous`, the value before the change, as text.
 
 Things to know:
@@ -401,6 +403,7 @@ Things to know:
 - With both `enabledWhile` and `onEnabled`, the row takes changes only when both allow it. With both `shownWhile` and `onShown`, it shows only when both allow it.
 - Changes made by code, or by importing settings, don't run `onChange`.
 - `onValidate` takes a text setting. The other kinds can't hold invalid input.
+- `onOptionImage` takes a choice setting and runs each time its dialog opens, once per option. The dialog draws each image at icon size and doesn't tint it.
 
 ## Read settings in extensions
 

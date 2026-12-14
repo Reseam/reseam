@@ -94,7 +94,8 @@ internal enum class RowCode(val tag: String) {
     VALIDATE("validate"),
     CHANGE("change"),
     VIEW("view"),
-    SHOWN("shown");
+    SHOWN("shown"),
+    OPTION_IMAGE("optionImage");
 
     companion object {
         fun of(tag: String): RowCode =

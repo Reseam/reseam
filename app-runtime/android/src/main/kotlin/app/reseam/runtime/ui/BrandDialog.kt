@@ -5,6 +5,7 @@ package app.reseam.runtime.ui
 
 import android.app.Dialog
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -15,6 +16,8 @@ import android.widget.ScrollView
 
 /** A Material 3 basic dialog in a bundle's brand. Build one through Ui.dialog(). */
 class BrandDialog private constructor() {
+    internal class Option(val title: CharSequence?, val image: Drawable? = null)
+
     fun interface OnChooseListener {
         fun onChoose(index: Int)
     }
@@ -42,8 +45,14 @@ class BrandDialog private constructor() {
             choices: Array<out CharSequence?>?,
             selected: Int,
             onChoose: OnChooseListener?,
+        ): Builder = choices(choices?.map(::Option), selected, onChoose)
+
+        internal fun choices(
+            options: List<Option>?,
+            selected: Int,
+            onChoose: OnChooseListener?,
         ): Builder = apply {
-            this.choices = Choices(choices, selected, onChoose)
+            this.choices = Choices(options, selected, onChoose)
         }
 
         /** Closes the dialog before running onClick; the last button is the confirming action. */
@@ -96,19 +105,20 @@ class BrandDialog private constructor() {
         private fun body(dialog: Dialog, padding: Int): LinearLayout =
             LinearLayout(ui.context).apply {
                 orientation = LinearLayout.VERTICAL
-                choices.titles?.let { titles ->
+                choices.options?.let { options ->
                     setPadding(0, ui.px(Tokens.SPACE_LG), 0, 0)
-                    titles.forEachIndexed { index, title ->
+                    options.forEachIndexed { index, option ->
                         addView(
-                            ChoiceRow(ui, title, index == choices.selected).apply {
-                                setOnClickListener {
-                                    dialog.dismiss()
-                                    checkNotNull(choices.onChoose) {
-                                            "A choice needs a listener when selected"
-                                        }
-                                        .onChoose(index)
+                            ChoiceRow(ui, option.title, index == choices.selected, option.image)
+                                .apply {
+                                    setOnClickListener {
+                                        dialog.dismiss()
+                                        checkNotNull(choices.onChoose) {
+                                                "A choice needs a listener when selected"
+                                            }
+                                            .onChoose(index)
+                                    }
                                 }
-                            }
                         )
                     }
                 }
@@ -141,7 +151,7 @@ class BrandDialog private constructor() {
         private data class Action(val label: CharSequence?, val onClick: Runnable?)
 
         private data class Choices(
-            val titles: Array<out CharSequence?>?,
+            val options: List<Option>?,
             val selected: Int,
             val onChoose: OnChooseListener?,
         )

@@ -3,6 +3,7 @@
 
 package app.reseam.runtime
 
+import app.reseam.runtime.ui.BrandDialog
 import app.reseam.runtime.ui.ListItem
 import app.reseam.runtime.ui.activity
 
@@ -16,14 +17,23 @@ internal fun SettingRows.choice(item: ListItem, choice: SchemaSetting.Choice) {
         ui.dialog()
             .title(choice.title?.resolve(bundle.name))
             .message(summary(choice))
-            .choices(
-                choice.options.map { it.title.resolve(bundle.name) }.toTypedArray(),
-                choice.options.indexOf(chosen(choice)),
-            ) { index ->
+            .choices(dialogOptions(choice), choice.options.indexOf(chosen(choice))) { index ->
                 store(choice) { settings.setString(choice.key, choice.options[index].value) }
             }
             .dismissAction(RuntimeStrings.cancel)
             .show()
+    }
+}
+
+private fun SettingRows.dialogOptions(choice: SchemaSetting.Choice): List<BrandDialog.Option> {
+    val withImages = RowCode.OPTION_IMAGE in choice.code
+    return choice.options.map { option ->
+        BrandDialog.Option(
+            option.title.resolve(bundle.name),
+            if (withImages) {
+                Reseam.settingOptionImage(bundle.name, choice.key, option.value, ui.context)
+            } else null,
+        )
     }
 }
 

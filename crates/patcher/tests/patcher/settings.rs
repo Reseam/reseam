@@ -161,12 +161,18 @@ fn settings_rows_carry_their_dependency_and_the_code_patches_give_them() {
     apply_fixture(&mut apk, "Settings row behaviour", "settingsRowBehaviour");
     let schema: serde_json::Value =
         serde_json::from_slice(&entry(&mut apk, 0, SETTINGS_SCHEMA).unwrap()).unwrap();
-    let settings = schema["sections"][0]["settings"].as_array().unwrap();
+    let settings: Vec<_> = schema["sections"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .flat_map(|section| section["settings"].as_array().unwrap())
+        .collect();
     let toggle = settings
         .iter()
         .find(|s| s["key"] == "root.enabled")
         .unwrap();
     let text = settings.iter().find(|s| s["key"] == "root.lines").unwrap();
+    let choice = settings.iter().find(|s| s["key"] == "root.style").unwrap();
     assert!(toggle["enabledBy"].is_null());
     assert_eq!(text["enabledBy"], "root.enabled");
     assert!(toggle["shownBy"].is_null());
@@ -176,6 +182,7 @@ fn settings_rows_carry_their_dependency_and_the_code_patches_give_them() {
         text["code"],
         serde_json::json!(["summary", "validate", "shown"])
     );
+    assert_eq!(choice["code"], serde_json::json!(["optionImage"]));
 }
 
 #[test]

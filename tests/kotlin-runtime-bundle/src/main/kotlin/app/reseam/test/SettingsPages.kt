@@ -7,6 +7,7 @@ import app.reseam.patch.ReseamPatch
 import app.reseam.patch.appEntry
 import app.reseam.patch.patch
 import app.reseam.patch.settings.About
+import app.reseam.patch.settings.Choice
 import app.reseam.patch.settings.Link
 import app.reseam.patch.settings.SettingsGroup
 import app.reseam.patch.settings.SettingsPage
@@ -15,6 +16,7 @@ import app.reseam.patch.settings.TakesEffect
 import app.reseam.patch.settings.Vector
 import app.reseam.patch.settings.Verbatim
 import app.reseam.patch.settings.action
+import app.reseam.patch.settings.choice
 import app.reseam.patch.settings.color
 import app.reseam.patch.settings.enabledWhile
 import app.reseam.patch.settings.note
@@ -23,6 +25,7 @@ import app.reseam.patch.settings.number
 import app.reseam.patch.settings.onAction
 import app.reseam.patch.settings.onChange
 import app.reseam.patch.settings.onEnabled
+import app.reseam.patch.settings.onOptionImage
 import app.reseam.patch.settings.onShown
 import app.reseam.patch.settings.onSummary
 import app.reseam.patch.settings.onValidate
@@ -63,6 +66,12 @@ object NavigationSettings : SettingsGroup(TestStrings) {
             multiline = true,
             key = "root.lines",
             takesEffect = TakesEffect.IMMEDIATELY,
+        )
+    val rootStyle by
+        choice(
+            default = "plain",
+            choices = listOf(Choice("plain", Verbatim("Plain")), Choice("bold", Verbatim("Bold"))),
+            key = "root.style",
         )
     val qualityFirst by toggle(default = true, key = "quality.first")
     val qualitySecond by toggle(default = false, key = "quality.second")
@@ -143,6 +152,7 @@ val settingsRowBehaviour =
                 TestStrings.sectionGate,
                 NavigationSettings.rootEnabled,
                 NavigationSettings.rootLines,
+                NavigationSettings.rootStyle,
             ),
         )
         execute {
@@ -153,6 +163,7 @@ val settingsRowBehaviour =
             onShown(NavigationSettings.rootLines) { returnTrue() }
             onChange(NavigationSettings.rootEnabled) {}
             onEnabled(NavigationSettings.rootEnabled) { returnTrue() }
+            onOptionImage(NavigationSettings.rootStyle) { returnNull() }
         }
     }
 

@@ -33,6 +33,15 @@ interface ShownScope : CodeScope {
     val context: ValueRef
 }
 
+/**
+ * Code [onOptionImage] adds: [value] is the value of the option the image is for, and [context] the
+ * settings screen.
+ */
+interface OptionImageScope : CodeScope {
+    val context: ValueRef
+    val value: ValueRef
+}
+
 /** Code [onChange] adds: [previous] is the setting's value before the change, as text. */
 interface ChangeScope : ActionScope {
     val previous: ValueRef
@@ -98,6 +107,21 @@ fun onShown(setting: Setting<*>, block: ShownScope.() -> Unit) =
     }
 
 /**
+ * Draws an image before each option in [setting]'s dialog, such as a preview of the theme or icon
+ * the option picks. `block` returns an `android.graphics.drawable.Drawable` with `returnValue`,
+ * made with [context], for the option whose value is `value`. Returning null, or not returning,
+ * leaves that option without one. The app asks each time the dialog opens.
+ *
+ * ```kotlin
+ * onOptionImage(AppSettings.appIcon) { returnValue(LauncherIcons.preview(context, value)) }
+ * ```
+ */
+fun onOptionImage(setting: ChoiceSetting, block: OptionImageScope.() -> Unit) =
+    rowCode(RowCode.OPTION_IMAGE, Reseam.settingOptionImage, setting, { returnNull() }) {
+        OptionImageCode(this, context = param(3), value = param(2)).block()
+    }
+
+/**
  * Checks the text the user entered for [setting] before it is stored. `block` returns an error
  * message with `returnValue`, a `CharSequence`, to keep the old value and show the message.
  * Returning null, or not returning, stores the text.
@@ -155,6 +179,7 @@ internal enum class RowCode(val tag: String) {
     CHANGE("change"),
     VIEW("view"),
     SHOWN("shown"),
+    OPTION_IMAGE("optionImage"),
 }
 
 private val enablers = RunList<Pair<String, String>>()
@@ -211,6 +236,12 @@ private class ShownCode(code: CodeScope, override val context: ValueRef) :
 
 private class ViewCode(code: CodeScope, override val context: ValueRef) :
     StaticHookCode(code, "onView code runs in a static hook; use context"), ViewScope
+
+private class OptionImageCode(
+    code: CodeScope,
+    override val context: ValueRef,
+    override val value: ValueRef,
+) : StaticHookCode(code, "onOptionImage code runs in a static hook; use context"), OptionImageScope
 
 private class ValidateCode(code: CodeScope, override val value: ValueRef) :
     StaticHookCode(code, "onValidate code runs in a static hook"), ValidateScope

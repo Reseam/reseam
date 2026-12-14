@@ -47,6 +47,8 @@ object Reseam : ExtClass("app.reseam.runtime.Reseam") {
     internal val settingShown by
         static(Type.String, Type.String, Type.Context, returns = Type.Boolean)
     internal val settingView by static(Type.String, Type.String, Type.Context, returns = Type.View)
+    internal val settingOptionImage by
+        static(Type.String, Type.String, Type.String, Type.Context, returns = DRAWABLE)
 }
 
 internal object ReseamReactPackage : ExtClass("app.reseam.runtime.react.ReseamReactPackage") {
@@ -119,6 +121,7 @@ fun CodeScope.valueOf(setting: ChoiceSetting): ValueRef =
 /** Opens the running bundle's settings over the app's current screen. */
 fun CodeScope.openSettings(): ValueRef = call(Reseam.openSettings, string(bundle.name))
 
+private const val DRAWABLE = "Landroid/graphics/drawable/Drawable;"
 private const val OPEN_ACTION = "app.reseam.settings.OPEN"
 private const val SCHEME = "reseam-settings"
 

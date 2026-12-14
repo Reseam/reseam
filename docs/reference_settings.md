@@ -348,6 +348,20 @@ To show the view alone, give it a `note` with neither a title nor a summary stri
 
 `onEnabled(setting: Setting<*>, block: EnabledScope.() -> Unit)` decides in the app whether the row takes changes. `block` returns a boolean with `returnValue`, `returnTrue` or `returnFalse`. Not returning leaves the row enabled. The app asks again after any setting changes. With `enabledWhile` too, the row needs both.
 
+### `onOptionImage`
+
+`onOptionImage(setting: ChoiceSetting, block: OptionImageScope.() -> Unit)` draws an image before each option in the choice's dialog, such as a preview of the icon or theme the option picks. `block` returns an `android.graphics.drawable.Drawable` with `returnValue`, for the option whose value is `value`. Returning null, or not returning, leaves that option without one. The app asks each time the dialog opens, and draws the image at icon size without a tint.
+
+```kotlin
+import app.reseam.patch.settings.onOptionImage
+
+execute {
+    onOptionImage(AppSettings.appIcon) {
+        returnValue(LauncherIcons.preview(context, value))
+    }
+}
+```
+
 ### `onValidate`
 
 `onValidate(setting: TextSetting, block: ValidateScope.() -> Unit)` checks the text the user entered before it is stored. `block` returns an error message, a `CharSequence`, with `returnValue`. The old value stays, the message shows, and the editor opens again with the text. Returning null, or not returning, stores the text.
@@ -388,6 +402,15 @@ The code block of `onEnabled`, a [`CodeScope`](reference_code.md#codescope) with
 | Member | Description |
 |---|---|
 | `context: ValueRef` | The settings screen's `Context`. |
+
+### `OptionImageScope`
+
+The code block of `onOptionImage`, a [`CodeScope`](reference_code.md#codescope) without `thisObject`.
+
+| Member | Description |
+|---|---|
+| `value: ValueRef` | The value of the option the image is for, as a `String`. |
+| `context: ValueRef` | The settings screen's `Context`, to make the image with. |
 
 ### `ValidateScope`
 

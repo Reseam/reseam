@@ -7,6 +7,7 @@ import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.LocaleList
 import android.view.View
@@ -137,6 +138,16 @@ object Reseam {
     @JvmStatic
     @Suppress("UNUSED_PARAMETER", "FunctionOnlyReturningConstant")
     fun settingShown(bundle: String, key: String, context: Context): Boolean = true
+
+    @Export
+    @JvmStatic
+    @Suppress("UNUSED_PARAMETER", "FunctionOnlyReturningConstant")
+    fun settingOptionImage(
+        bundle: String,
+        key: String,
+        value: String,
+        context: Context,
+    ): Drawable? = null
 
     /**
      * Opens bundle settings for the SDK's settings intent, otherwise starts the intent unchanged.
