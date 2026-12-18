@@ -48,7 +48,10 @@ pub(super) fn read_entry(archive: &mut Archive, name: &'static str, limit: u64) 
 }
 
 pub(super) fn deflated() -> SimpleFileOptions {
-    SimpleFileOptions::default().compression_method(CompressionMethod::Deflated)
+    // Level 10 selects Zopfli: about 6% smaller than zlib's best, and as fast to inflate.
+    SimpleFileOptions::default()
+        .compression_method(CompressionMethod::Deflated)
+        .compression_level(Some(10))
 }
 
 /// Writes a bundle next to `out` and then moves it into place: the control

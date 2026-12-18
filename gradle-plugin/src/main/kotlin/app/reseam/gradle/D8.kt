@@ -34,10 +34,6 @@ internal fun Project.d8Classpath(): FileCollection =
             configurations.detachedConfiguration(dependencies.create("com.android.tools:r8:9.4.27"))
         )
 
-/**
- * Runs d8 with its arguments in a file under [work]. Each class is an argument, and Windows refuses
- * a command line over 32K characters.
- */
 internal fun ExecOperations.d8(
     compiler: FileCollection,
     libraries: FileCollection,
@@ -45,16 +41,37 @@ internal fun ExecOperations.d8(
     inputs: List<File>,
     work: File,
     vararg options: String,
-) {
-    val arguments =
+) =
+    runR8Tool(
+        "com.android.tools.r8.D8",
+        compiler,
         listOf("--release", "--min-api", MIN_API.toString(), "--output", output.absolutePath) +
             options +
             libraries.files.flatMap { listOf("--lib", it.absolutePath) } +
-            inputs.map { it.absolutePath }
-    val file = work.resolve("d8.args").apply { writeText(arguments.joinToString("\n")) }
+            inputs.map { it.absolutePath },
+        work,
+    )
+
+internal fun ExecOperations.r8(compiler: FileCollection, arguments: List<String>, work: File) =
+    runR8Tool("com.android.tools.r8.R8", compiler, arguments, work)
+
+/**
+ * Runs d8 or R8 with its arguments in a file under [work]. Each class is an argument, and Windows
+ * refuses a command line over 32K characters.
+ */
+private fun ExecOperations.runR8Tool(
+    mainClass: String,
+    compiler: FileCollection,
+    arguments: List<String>,
+    work: File,
+) {
+    val file =
+        work.resolve("${mainClass.substringAfterLast('.')}.args").apply {
+            writeText(arguments.joinToString("\n"))
+        }
     javaexec {
         classpath = compiler
-        mainClass.set("com.android.tools.r8.D8")
+        this.mainClass.set(mainClass)
         args("@${file.absolutePath}")
     }
 }

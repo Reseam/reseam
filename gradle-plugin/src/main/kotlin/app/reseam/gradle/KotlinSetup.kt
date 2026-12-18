@@ -23,14 +23,17 @@ internal fun Project.kotlinStdlib(): FileCollection =
 
 /** The stdlib reaches the app through the relocated, shrunk copy only, never as a dependency. */
 internal fun Project.applyExtensionKotlin() {
-    pluginManager.apply("org.jetbrains.kotlin.jvm")
+    applyKotlinWithoutNullChecks()
     configurations.named("runtimeClasspath") {
         exclude(mapOf("group" to "org.jetbrains.kotlin"))
         exclude(mapOf("group" to "org.jetbrains", "module" to "annotations"))
     }
-    extensions.configure(KotlinJvmProjectExtension::class.java) {
-        jvmToolchain(17)
-    }
+}
+
+/** Kotlin without the checks it compiles in against `null`s that Java callers pass. */
+internal fun Project.applyKotlinWithoutNullChecks() {
+    pluginManager.apply("org.jetbrains.kotlin.jvm")
+    extensions.configure(KotlinJvmProjectExtension::class.java) { jvmToolchain(17) }
     tasks.withType(KotlinCompile::class.java).configureEach {
         compilerOptions.freeCompilerArgs.addAll(
             "-Xno-param-assertions",

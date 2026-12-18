@@ -3,10 +3,13 @@
 
 use std::collections::BTreeMap;
 use std::fs::File;
+use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use rayon::prelude::*;
 use reseam_storage::{ScratchDir, copy_hashed};
+use zip::{ZipArchive, ZipWriter};
 
 use super::container;
 use super::manifest::BundleManifest;
@@ -113,18 +116,29 @@ fn write(
     key: Option<&BundleKey>,
     out: &Path,
 ) -> Result<()> {
+    let entries = payload
+        .par_iter()
+        .map(|(name, staged)| compressed(name, staged))
+        .collect::<Result<Vec<_>>>()?;
     container::write(out, manifest, key, |zip| {
-        for (name, staged) in payload {
-            let payload_error = |source| BundleError::Payload {
-                name: name.clone(),
-                source,
-            };
-            let mut file = File::open(&staged.path).map_err(payload_error)?;
-            zip.start_file(name, container::deflated())?;
-            if copy_hashed(&mut file, zip).map_err(payload_error)? != staged.hash {
-                return Err(BundleError::PayloadChanged(name.clone()).into());
-            }
+        for mut entry in entries {
+            zip.raw_copy_file(entry.by_index_raw(0)?)?;
         }
         Ok(())
     })
+}
+
+/// A zip that holds `staged` alone, compressed as the bundle stores it.
+fn compressed(name: &str, staged: &Staged) -> Result<ZipArchive<Cursor<Vec<u8>>>> {
+    let payload_error = |source| BundleError::Payload {
+        name: name.to_owned(),
+        source,
+    };
+    let mut file = File::open(&staged.path).map_err(payload_error)?;
+    let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
+    zip.start_file(name, container::deflated())?;
+    if copy_hashed(&mut file, &mut zip).map_err(payload_error)? != staged.hash {
+        return Err(BundleError::PayloadChanged(name.to_owned()).into());
+    }
+    Ok(zip.finish_into_readable()?)
 }

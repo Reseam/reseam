@@ -87,7 +87,7 @@ rustc-hash  = "2"
 memchr      = "2"
 rayon       = "1.10"
 memmap2     = "0.9"
-zip         = { version = "8", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+zip         = { version = "8", default-features = false, features = ["deflate-flate2-zlib-rs", "deflate-zopfli"] }
 flate2      = { version = "1", default-features = false, features = ["zlib-rs"] }
 zlib-rs     = "0.6"
 quick-xml   = "0.42"
