@@ -61,11 +61,11 @@ pub(crate) fn apply<'b>(
 ) -> Result<AppliedRun<'b>> {
     let specs: Vec<&PatchSpec> = bundles.iter().flat_map(PatchBundle::catalog).collect();
     let patches: Vec<&Patch> = bundles.iter().flat_map(PatchBundle::patches).collect();
-    let extension_paths: Vec<_> = bundles
+    let extensions: Vec<_> = bundles
         .iter()
-        .flat_map(|bundle| bundle.extension_dex().iter().cloned())
+        .map(|bundle| (bundle.info().name.as_str(), bundle.extension_dex()))
         .collect();
-    let mut ctx = PatchContext::new(&mut opened.apk, ExtensionSet::load(&extension_paths)?);
+    let mut ctx = PatchContext::new(&mut opened.apk, ExtensionSet::load(&extensions)?);
     let applied = progress.measure(PatchPhase::ApplyPatches, |progress| {
         engine::apply_patches(&mut ctx, &specs, plan, options, &patches, trace, |event| {
             progress.emit(event);

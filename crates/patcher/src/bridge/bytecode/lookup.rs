@@ -71,7 +71,7 @@ pub fn find_methods_by_opcodes(pattern: Vec<i32>) -> Vec<u32> {
 pub fn find_class(descriptor: String) -> Option<u32> {
     with_ctx(|ctx| {
         let before = ctx.dex().len();
-        let class = ctx.find_or_link_class(&descriptor);
+        let class = checked(ctx.find_or_link_class(&descriptor));
         if ctx.dex().len() != before {
             changed();
         }

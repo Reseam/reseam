@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::common::apks::{manifest_bytes, open_dex_apk, open_split_test_apk_with};
-use crate::common::bundles::{loaded_test_bundle, run_one_patch};
+use crate::common::bundles::{TEST_BUNDLE, loaded_test_bundle, run_one_patch, test_extensions};
 use crate::common::code::dex_bytes;
 use crate::common::dex;
 use reseam_dex::{DexFile, DexHeader, DexVersion};
@@ -13,8 +13,6 @@ use std::path::{Path, PathBuf};
 
 #[test]
 fn queries_skip_the_classes_a_bundle_extension_defines() {
-    use reseam_patcher::context::ExtensionSet;
-
     const APP_STATE: &str = "Lcom/example/VideoState;";
     const EXT_STATE: &str = "Lapp/reseam/test/ext/VideoState;";
 
@@ -26,7 +24,7 @@ fn queries_skip_the_classes_a_bundle_extension_defines() {
         open_split_test_apk_with(&manifest_bytes("1.0-base", None), &[dex!("query_domain")]);
     let bundle = loaded_test_bundle();
     let patches: Vec<&Patch> = bundle.patches().iter().collect();
-    let mut ctx = PatchContext::new(&mut apk, ExtensionSet::load(&[extension_path]).unwrap());
+    let mut ctx = PatchContext::new(&mut apk, test_extensions(&[extension_path]));
     run_one_patch(&mut ctx, &patches, "extension-shadow", "extensionShadow");
 
     assert_eq!(
@@ -52,17 +50,20 @@ fn extension_files(dir: &Path, files: &[(&str, &[u8])]) -> Vec<PathBuf> {
 
 #[test]
 fn extensions_share_a_class_they_define_identically() {
-    use reseam_patcher::context::ExtensionSet;
-
     let dir = tempfile::tempdir().unwrap();
     let paths = extension_files(
         dir.path(),
         &[("a", dex!("shared_class_a")), ("b", dex!("shared_class_b"))],
     );
     let (_apk_dir, mut apk) = open_dex_apk(&[dex!("types")]);
-    let mut ctx = PatchContext::new(&mut apk, ExtensionSet::load(&paths).unwrap());
-    ctx.find_or_link_class("Lapp/reseam/test/Bee;").unwrap();
-    ctx.find_or_link_class("Lapp/reseam/test/A;").unwrap();
+    let extensions = ExtensionSet::load(&[("one", &paths[..1]), ("two", &paths[1..])]).unwrap();
+    let mut ctx = PatchContext::new(&mut apk, extensions);
+    ctx.find_or_link_class("Lapp/reseam/test/Bee;")
+        .unwrap()
+        .unwrap();
+    ctx.find_or_link_class("Lapp/reseam/test/A;")
+        .unwrap()
+        .unwrap();
     drop(ctx);
 
     let definitions = apk
@@ -76,7 +77,6 @@ fn extensions_share_a_class_they_define_identically() {
 #[test]
 fn bundles_cannot_define_app_runtime_classes() {
     use reseam_dex::AccessFlags;
-    use reseam_patcher::context::ExtensionSet;
 
     let mut dex = DexFile::new(DexHeader::new(DexVersion::V035));
     dex.create_class(
@@ -87,7 +87,7 @@ fn bundles_cannot_define_app_runtime_classes() {
     .unwrap();
     let dir = tempfile::tempdir().unwrap();
     let paths = extension_files(dir.path(), &[("runtime", &dex_bytes(&dex))]);
-    let Err(error) = ExtensionSet::load(&paths) else {
+    let Err(error) = ExtensionSet::load(&[(TEST_BUNDLE, &paths)]) else {
         panic!("a bundle's copy of the app runtime must not load");
     };
     assert!(
@@ -97,7 +97,7 @@ fn bundles_cannot_define_app_runtime_classes() {
 }
 
 #[test]
-fn extensions_defining_a_class_differently_conflict() {
+fn a_bundle_defining_a_class_differently_twice_does_not_load() {
     use reseam_patcher::error::{ExtensionError, PatcherError};
 
     let dir = tempfile::tempdir().unwrap();
@@ -108,7 +108,7 @@ fn extensions_defining_a_class_differently_conflict() {
             ("conflict", dex!("shared_class_conflict")),
         ],
     );
-    let Err(error) = ExtensionSet::load(&paths) else {
+    let Err(error) = ExtensionSet::load(&[(TEST_BUNDLE, &paths)]) else {
         panic!("differing definitions of {SHARED_CLASS} must not load");
     };
     assert!(

@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::common::apks::open_dex_apk;
-use crate::common::bundles::{apply, loaded_test_bundle};
+use crate::common::bundles::{apply, loaded_test_bundle, test_extensions};
 use crate::common::code::dex_bytes;
 use reseam_dex::{
     AccessFlags, CodeItem, DexFile, DexHeader, DexVersion, EncodedField, EncodedMethod, Instruction,
 };
 use reseam_patcher::Patch;
-use reseam_patcher::context::{ExtensionSet, PatchContext};
+use reseam_patcher::context::PatchContext;
 use reseam_patcher::engine::{PatchSelection, PatchStatus};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -92,7 +92,7 @@ fn protected_members_are_reachable_only_from_subclasses() {
             let extension = guarded_extension(dir.path(), superclass);
             let (_apk_dir, mut apk) = open_dex_apk(&[&app]);
             let results = apply(
-                &mut PatchContext::new(&mut apk, ExtensionSet::load(&[extension]).unwrap()),
+                &mut PatchContext::new(&mut apk, test_extensions(&[extension])),
                 &patches,
                 &PatchSelection {
                     enable: vec![name.to_owned()],

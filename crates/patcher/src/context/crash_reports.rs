@@ -26,7 +26,7 @@ impl PatchContext<'_> {
         {
             return Ok(());
         }
-        self.link_crash_reports();
+        self.link_crash_reports()?;
         let manifest = self.apk_mut().base_mut().manifest_mut();
         let package = manifest
             .package_name()
@@ -45,8 +45,9 @@ impl PatchContext<'_> {
         Ok(())
     }
 
-    fn link_crash_reports(&mut self) {
-        self.find_or_link_class(REPORTER)
+    fn link_crash_reports(&mut self) -> Result<()> {
+        self.find_or_link_class(REPORTER)?
             .expect("the build embeds the app runtime, which defines CrashReports");
+        Ok(())
     }
 }

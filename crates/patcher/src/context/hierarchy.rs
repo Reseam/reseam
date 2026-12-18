@@ -108,7 +108,7 @@ impl PatchContext<'_> {
     fn class_definition(&self, descriptor: &str) -> Option<(&DexFile, usize)> {
         match self.find_class(descriptor) {
             Some(location) => Some((self.dex_file(location.dex_idx)?, location.class_idx)),
-            None => self.extensions.unlinked_class(descriptor),
+            None => self.extensions.unlinked_class(descriptor, self.bundle()),
         }
     }
 }

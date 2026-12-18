@@ -143,6 +143,12 @@ Folding rewrites DEX files that patching would otherwise copy unchanged, so a ru
 
 ## When something clashes
 
-Two extensions that define the same class differently fail the bundle when it loads. `reseam bundle list <bundle> --verbose` shows which DEX files a bundle contains.
+Two extensions in one bundle that define the same class differently fail the bundle when it loads.
+
+Extensions from different bundles may define a class differently. Each patch links the classes its own bundle defines, so a user can load both bundles and pick patches from either. The run fails only when patches link both definitions into one app. The error names both DEX files as `<bundle>/<file>`, for example `example-patches/shared.dex`.
+
+Classes that bundles define identically are linked once, whichever bundle links them first.
+
+`reseam bundle list <bundle> --verbose` shows which DEX files a bundle contains.
 
 Next: [Settings inside the app](11_settings.md).

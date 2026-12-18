@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::common::apks::open_dex_apk;
-use crate::common::bundles::{loaded_test_bundle, run_one_patch};
+use crate::common::bundles::{loaded_test_bundle, run_one_patch, test_extensions};
 use crate::common::code::{dex_bytes, read_method};
 use crate::common::dex;
 use reseam_dex::{DexFile, DexHeader, DexVersion};
 use reseam_patcher::Patch;
-use reseam_patcher::context::{ExtensionSet, PatchContext};
+use reseam_patcher::context::PatchContext;
 use std::path::{Path, PathBuf};
 
 const BODIES: &str = "Lapp/reseam/test/Bodies;";
@@ -69,10 +69,7 @@ fn external_functions_stay_native_unless_a_patch_implements_them() {
     ] {
         let (_apk_dir, mut apk) = open_dex_apk(&[dex!("entry_values")]);
         run_one_patch(
-            &mut PatchContext::new(
-                &mut apk,
-                ExtensionSet::load(std::slice::from_ref(&extension)).unwrap(),
-            ),
+            &mut PatchContext::new(&mut apk, test_extensions(std::slice::from_ref(&extension))),
             &patches,
             name,
             id,

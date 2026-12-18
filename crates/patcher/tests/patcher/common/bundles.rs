@@ -13,6 +13,13 @@ use std::sync::OnceLock;
 
 pub static FIXTURE_JAR: OnceLock<PathBuf> = OnceLock::new();
 
+pub const TEST_BUNDLE: &str = "runtime-test-bundle";
+
+/// The test bundle's extensions, `paths`, as a run loads them.
+pub fn test_extensions(paths: &[PathBuf]) -> ExtensionSet {
+    ExtensionSet::load(&[(TEST_BUNDLE, paths)]).unwrap()
+}
+
 pub fn workspace_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .parent()
@@ -73,7 +80,7 @@ pub fn write_bundle_reseam() -> TestBundle {
     fs::write(
         tmp.path().join("manifest.toml"),
         format!(
-            "[bundle]\nname = 'runtime-test-bundle'\nlicense = 'GPL-3.0'\nformat_version = {BUNDLE_FORMAT_VERSION}\n"
+            "[bundle]\nname = '{TEST_BUNDLE}'\nlicense = 'GPL-3.0'\nformat_version = {BUNDLE_FORMAT_VERSION}\n"
         ),
     )
     .unwrap();

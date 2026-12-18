@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::common::apks::open_dex_apk;
-use crate::common::bundles::{loaded_test_bundle, run_one_patch};
+use crate::common::bundles::{loaded_test_bundle, run_one_patch, test_extensions};
 use crate::common::code::{dex_bytes, invoked_by};
 use reseam_dex::{
     AccessFlags, CodeItem, DexFile, DexHeader, DexVersion, EncodedMethod, Instruction, ParseOptions,
 };
 use reseam_patcher::Patch;
-use reseam_patcher::context::{ExtensionSet, PatchContext};
+use reseam_patcher::context::PatchContext;
 use std::path::{Path, PathBuf};
 
 const APP: &str = "Lcom/example/App;";
@@ -85,10 +85,7 @@ fn a_bundle_package_implements_the_apps_renamed_package_interface() {
     let patches: Vec<&Patch> = bundle.patches().iter().collect();
     let (_apk_dir, mut apk) = open_dex_apk(&[&app_dex()]);
     run_one_patch(
-        &mut PatchContext::new(
-            &mut apk,
-            ExtensionSet::load(std::slice::from_ref(&extension)).unwrap(),
-        ),
+        &mut PatchContext::new(&mut apk, test_extensions(std::slice::from_ref(&extension))),
         &patches,
         "bundle-react-package",
         "bundleReactPackage",
