@@ -68,7 +68,8 @@ impl ExtensionSet {
                         bundle: Arc::clone(&bundle),
                         path: path.clone(),
                     };
-                    let dex = source.checked(parse_file(path, options()))?;
+                    // SAFETY: extension bundles live in a private scratch directory and stay immutable while mapped.
+                    let dex = source.checked(unsafe { parse_file(path, options()) })?;
                     Ok((source, dex))
                 })
             })

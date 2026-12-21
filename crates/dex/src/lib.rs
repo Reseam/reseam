@@ -11,10 +11,10 @@
 //! ```text
 //! use reseam_dex::{parse_file, write_spooled, Loading, ParseOptions};
 //!
-//! let dex = parse_file("classes.dex", ParseOptions {
+//! let dex = unsafe { parse_file("classes.dex", ParseOptions {
 //!     classes: Loading::Deferred,
 //!     ..ParseOptions::default()
-//! })?;
+//! })? };
 //! let (rewritten, _) = write_spooled(&dex, None)?;
 //! let mut output = std::fs::File::create("classes-rewritten.dex")?;
 //! std::io::copy(&mut rewritten.reader(), &mut output)?;
