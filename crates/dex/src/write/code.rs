@@ -170,19 +170,21 @@ impl CodeEmitter {
         mut methods: [Vec<Member<'_>>; 2],
         remap: Option<&Remap>,
     ) -> Result<ClassSkeleton> {
-        if let Some(remap) = remap {
-            for fields in &mut fields {
+        for fields in &mut fields {
+            if let Some(remap) = remap {
                 for field in fields.iter_mut() {
                     field.field = remap.remap_field(field.field);
                 }
-                fields.sort_by_key(|field| field.field);
             }
-            for methods in &mut methods {
+            fields.sort_by_key(|field| field.field);
+        }
+        for methods in &mut methods {
+            if let Some(remap) = remap {
                 for member in methods.iter_mut() {
                     member.method = remap.remap_method(member.method);
                 }
-                methods.sort_by_key(|member| member.method);
             }
+            methods.sort_by_key(|member| member.method);
         }
         let [static_fields, instance_fields] = fields;
         let [direct, virtual_] = methods;
