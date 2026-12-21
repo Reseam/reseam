@@ -88,3 +88,84 @@ fn unremapped_write_sorts_unsorted_class_members() -> TestResult {
     assert!(anns.methods.windows(2).all(|w| w[0].0 < w[1].0));
     Ok(())
 }
+
+#[test]
+fn unremapped_const_string_upgrades_to_jumbo() -> TestResult {
+    use reseam_dex::StringIdx;
+    let mut dex = DexFile::new(DexHeader::new(DexVersion::V039));
+    dex.create_class(
+        "Lexample/Jumbo;",
+        AccessFlags::PUBLIC,
+        Some("Ljava/lang/Object;"),
+    )?;
+    let main = dex.intern_method("Lexample/Jumbo;", "main", "()V")?;
+    let mut target = StringIdx(0);
+    for i in 0..=u32::from(u16::MAX) {
+        let idx = dex.intern_string(&format!("z_{i:06}"));
+        if i == u32::from(u16::MAX) {
+            target = idx;
+        }
+    }
+    let code = CodeItem::new(
+        1,
+        0,
+        0,
+        vec![
+            Instruction::ConstString {
+                dest: 0,
+                string: StringIdx(0),
+            },
+            Instruction::ReturnVoid,
+        ],
+    )?;
+    dex.class_mut(0)?.add_method(EncodedMethod {
+        method: main,
+        access_flags: AccessFlags::PUBLIC | AccessFlags::STATIC,
+        code: Some(Arc::new(code)),
+    });
+
+    let mut loaded = parse(&common::write(&dex)?, ParseOptions::default())?;
+    let target_name = dex.strings().get(target).into_owned();
+    let loaded_target = loaded
+        .strings()
+        .find(&target_name)
+        .ok_or("jumbo string missing")?;
+    assert!(loaded_target.0 > 0xFFFF);
+
+    let m = loaded
+        .class_mut(0)?
+        .class_data
+        .as_mut()
+        .ok_or("missing class data")?
+        .direct_methods[0]
+        .code_mut()
+        .ok_or("missing code")?;
+    m.replace_instructions(
+        0,
+        &[Instruction::ConstString {
+            dest: 0,
+            string: loaded_target,
+        }],
+    )?;
+
+    let reparsed = parse(&common::write(&loaded)?, ParseOptions::default())?;
+    let insns = reparsed
+        .classes()
+        .read(0, ParseOptions::default())?
+        .class_data
+        .as_ref()
+        .ok_or("missing class data")?
+        .direct_methods[0]
+        .code()
+        .ok_or("missing code")?
+        .instructions()
+        .to_vec();
+    assert_eq!(
+        insns[0],
+        Instruction::ConstStringJumbo {
+            dest: 0,
+            string: loaded_target,
+        }
+    );
+    Ok(())
+}

@@ -208,7 +208,18 @@ impl CodeEmitter {
             .map(|member| {
                 let code_off = match member.body {
                     Body::None => 0,
-                    Body::Resident(code) if remap.is_none() => self.write_code(w, code)?,
+                    Body::Resident(code)
+                        if remap.is_none()
+                            && !code.instructions.iter().any(|insn| {
+                                matches!(
+                                    insn,
+                                    crate::instruction::Instruction::ConstString { string, .. }
+                                        if string.0 > u32::from(u16::MAX)
+                                )
+                            }) =>
+                    {
+                        self.write_code(w, code)?
+                    }
                     Body::Resident(code) => self.write_owned(w, code.clone(), remap)?,
                     Body::File(code_off) => self.write_file_code(w, plan, code_off, remap)?,
                 };
@@ -267,8 +278,8 @@ impl CodeEmitter {
         }
         if let Some(remap) = remap {
             remap.remap_code(&mut code)?;
-            super::remap::fixup_code(&mut code)?;
         }
+        super::remap::fixup_code(&mut code)?;
         self.write_code(w, &code)
     }
 
