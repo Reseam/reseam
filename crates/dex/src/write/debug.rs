@@ -2,14 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::encoding::leb128::{write_sleb128, write_uleb128, write_uleb128p1};
+use crate::error::Result;
 use crate::model::debug::{DebugBytecode, DebugInfo};
 
-pub fn write_debug_info(buf: &mut Vec<u8>, info: &DebugInfo) {
+pub fn write_debug_info(buf: &mut Vec<u8>, info: &DebugInfo) -> Result<()> {
     write_uleb128(buf, info.line_start);
     write_uleb128(buf, info.parameter_names.len() as u32);
 
     for name in &info.parameter_names {
-        write_uleb128p1(buf, name.map(|s| s.0));
+        write_uleb128p1(buf, name.map(|s| s.0))?;
     }
 
     for bc in &info.bytecodes {
@@ -30,8 +31,8 @@ pub fn write_debug_info(buf: &mut Vec<u8>, info: &DebugInfo) {
             } => {
                 buf.push(0x03);
                 write_uleb128(buf, *register);
-                write_uleb128p1(buf, name.map(|s| s.0));
-                write_uleb128p1(buf, type_.map(|t| t.0));
+                write_uleb128p1(buf, name.map(|s| s.0))?;
+                write_uleb128p1(buf, type_.map(|t| t.0))?;
             }
             DebugBytecode::StartLocalExtended {
                 register,
@@ -41,9 +42,9 @@ pub fn write_debug_info(buf: &mut Vec<u8>, info: &DebugInfo) {
             } => {
                 buf.push(0x04);
                 write_uleb128(buf, *register);
-                write_uleb128p1(buf, name.map(|s| s.0));
-                write_uleb128p1(buf, type_.map(|t| t.0));
-                write_uleb128p1(buf, signature.map(|s| s.0));
+                write_uleb128p1(buf, name.map(|s| s.0))?;
+                write_uleb128p1(buf, type_.map(|t| t.0))?;
+                write_uleb128p1(buf, signature.map(|s| s.0))?;
             }
             DebugBytecode::EndLocal { register } => {
                 buf.push(0x05);
@@ -57,7 +58,7 @@ pub fn write_debug_info(buf: &mut Vec<u8>, info: &DebugInfo) {
             DebugBytecode::SetEpilogueBegin => buf.push(0x08),
             DebugBytecode::SetFile { name } => {
                 buf.push(0x09);
-                write_uleb128p1(buf, name.map(|s| s.0));
+                write_uleb128p1(buf, name.map(|s| s.0))?;
             }
             DebugBytecode::SpecialAdvance {
                 line_advance,
@@ -80,4 +81,5 @@ pub fn write_debug_info(buf: &mut Vec<u8>, info: &DebugInfo) {
             }
         }
     }
+    Ok(())
 }

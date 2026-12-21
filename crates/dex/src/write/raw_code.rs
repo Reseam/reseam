@@ -148,7 +148,7 @@ pub(crate) fn copy_debug_info(
                         .value
                         .map(|value| remap.index(index.pool, value))
                         .transpose()?,
-                );
+                )?;
                 start = index.range.end;
             }
         }

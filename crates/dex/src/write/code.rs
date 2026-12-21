@@ -280,7 +280,7 @@ impl CodeEmitter {
             .filter(|metadata| metadata.kept_by(w.options.debug_info, w.original.as_ref()))
             .map(|debug| {
                 self.scratch.clear();
-                super::debug::write_debug_info(&mut self.scratch, debug.read()?.as_ref());
+                super::debug::write_debug_info(&mut self.scratch, debug.read()?.as_ref())?;
                 Ok::<_, crate::DexError>(self.debug.intern(&self.scratch)? as u32)
             })
             .transpose()?;
