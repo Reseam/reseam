@@ -51,8 +51,9 @@ pub(super) fn returned(
 
 /// The texts of an array literal, when every element is a string.
 fn texts(file: &HermesFile<'_>, offset: usize, count: usize) -> Result<Option<Vec<String>>> {
-    let mut texts = Vec::with_capacity(count);
-    for literal in read_literals(file, Section::Values, offset, count)? {
+    let literals = read_literals(file, Section::Values, offset, count)?;
+    let mut texts = Vec::with_capacity(literals.len());
+    for literal in literals {
         let value = literal.string().map(|id| file.string(id)).transpose()?;
         let Some(text) = value.and_then(StringValue::text) else {
             return Ok(None);

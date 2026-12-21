@@ -88,7 +88,7 @@ pub(crate) fn read_literals<'a>(
     count: usize,
 ) -> Result<Vec<LiteralValue<'a>>> {
     let byte = |at: usize| Ok::<_, HermesError>(file.section_bytes(buffer, at, 1)?[0]);
-    let mut literals = Vec::with_capacity(count);
+    let mut literals = Vec::with_capacity(count.min(256));
     let mut cursor = offset;
     while literals.len() < count {
         let tag = byte(cursor)?;
