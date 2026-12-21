@@ -111,6 +111,13 @@ fn parse_single_with_raw(
 
     dex.raw = Some(raw.clone());
     let map_off = header.map_off as usize;
+    if map_off == 0 || !map_off.is_multiple_of(4) || map_off < header.version.header_size() as usize
+    {
+        return Err(crate::error::invalid(
+            "map list",
+            format!("invalid map_off {map_off:#x}"),
+        ));
+    }
     let map_size = read_u32(buf, map_off, "map list")? as usize;
 
     crate::error::require_array(buf, map_off + 4, map_size, 12, "map list")?;

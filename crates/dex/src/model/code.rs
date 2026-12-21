@@ -85,6 +85,15 @@ impl CodeItem {
                 "try refers to a missing catch handler",
             ));
         }
+        if handlers
+            .iter()
+            .any(|h| h.typed_catches.is_empty() && h.catch_all_addr.is_none())
+        {
+            return Err(invalid(
+                "catch handler",
+                "empty catch handler is invalid in DEX format",
+            ));
+        }
         self.tries = tries;
         self.catch_handlers = handlers;
         Ok(())

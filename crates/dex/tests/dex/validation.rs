@@ -39,3 +39,71 @@ fn malformed_files_fail_to_parse() -> TestResult {
     }
     Ok(())
 }
+
+fn strict_no_digest() -> ParseOptions {
+    ParseOptions {
+        checksum: reseam_dex::Verification::Skip,
+        signature: reseam_dex::Verification::Skip,
+        leb128: reseam_dex::Validation::Strict,
+        mutf8: reseam_dex::Validation::Strict,
+        ..ParseOptions::default()
+    }
+}
+
+#[test]
+fn invalid_map_off_and_bad_frames_or_handlers_fail_cleanly() -> TestResult {
+    use reseam_dex::{
+        CatchHandler, CodeItem, EncodedMethod, Instruction, TryItem, disassemble, parse,
+    };
+    let dex = common::dex();
+    let bytes = common::write(&dex)?;
+    let mut zero_map = bytes.clone();
+    zero_map[0x34..0x38].copy_from_slice(&0u32.to_le_bytes());
+    assert!(parse(&zero_map, strict_no_digest()).is_err());
+
+    let map_off = u32::from_le_bytes(bytes[0x34..0x38].try_into()?);
+    let mut unaligned = bytes;
+    unaligned[0x34..0x38].copy_from_slice(&(map_off + 1).to_le_bytes());
+    assert!(parse(&unaligned, strict_no_digest()).is_err());
+
+    let mut code = CodeItem::new(1, 0, 0, vec![Instruction::ReturnVoid])?;
+    let empty = CatchHandler {
+        typed_catches: Vec::new(),
+        catch_all_addr: None,
+    };
+    let tries = vec![TryItem {
+        start_addr: 0,
+        insn_count: 1,
+        handler_idx: 0,
+    }];
+    assert!(code.set_exception_handlers(tries, vec![empty]).is_err());
+    assert!(CodeItem::new(1, 2, 0, vec![Instruction::ReturnVoid]).is_err());
+    assert!(!disassemble(&dex, &code)?.is_empty());
+
+    let mut frame_dex =
+        reseam_dex::DexFile::new(reseam_dex::DexHeader::new(reseam_dex::DexVersion::V039));
+    let cls = frame_dex.create_class(
+        "Lexample/Frame;",
+        reseam_dex::AccessFlags::PUBLIC,
+        Some("Ljava/lang/Object;"),
+    )?;
+    let method = frame_dex.intern_method("Lexample/Frame;", "run", "()V")?;
+    frame_dex.class_mut(cls)?.add_method(EncodedMethod {
+        method,
+        access_flags: reseam_dex::AccessFlags::PUBLIC | reseam_dex::AccessFlags::STATIC,
+        code: Some(std::sync::Arc::new(code)),
+    });
+    let mut bad_frame = common::write(&frame_dex)?;
+    let code_pos = bad_frame
+        .windows(18)
+        .position(|w| {
+            u16::from_le_bytes([w[0], w[1]]) == 1
+                && u16::from_le_bytes([w[2], w[3]]) == 0
+                && u32::from_le_bytes([w[12], w[13], w[14], w[15]]) == 1
+                && w[16..18] == [0x0e, 0x00]
+        })
+        .ok_or("code_item not located")?;
+    bad_frame[code_pos + 2..code_pos + 4].copy_from_slice(&2u16.to_le_bytes());
+    assert!(parse(&bad_frame, strict_no_digest()).is_err());
+    Ok(())
+}

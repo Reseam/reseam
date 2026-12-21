@@ -17,6 +17,12 @@ pub fn read_code_item(source: &crate::DexBytes, off: u32, opts: ParseOptions) ->
     reseam_bytes::require_len(buf, base, 16, "code item")?;
     let registers_size = u16_at(buf, base);
     let ins_size = u16_at(buf, base + 2);
+    if ins_size > registers_size {
+        return Err(crate::error::invalid(
+            "code item",
+            "incoming words exceed the register frame",
+        ));
+    }
     let outs_size = u16_at(buf, base + 4);
     let tries_size = u16_at(buf, base + 6);
     let debug_info_off = u32_at(buf, base + 8);
