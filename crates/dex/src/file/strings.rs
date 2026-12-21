@@ -184,6 +184,10 @@ impl StringPool {
             return None;
         }
         let bytes = self.payload(self.raw_offset(i));
+        // Exclude 4-byte UTF-8 so permissive sorting stays transitive with U+FFFD fallback.
+        if bytes.iter().any(|&b| b >= 0xf0) {
+            return None;
+        }
         std::str::from_utf8(bytes).ok().map(str::as_bytes)
     }
 
@@ -284,4 +288,42 @@ fn hash_units(units: impl Iterator<Item = u16>) -> u64 {
         unit.hash(&mut hasher);
     }
     hasher.finish()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{DexFile, DexHeader, DexVersion, ParseOptions, Verification, parse, write_spooled};
+    use std::io::Read;
+
+    #[test]
+    fn compare_is_transitive_for_four_byte_utf8_in_permissive_mode() {
+        let mut dex = DexFile::new(DexHeader::new(DexVersion::V039));
+        let a = dex.intern_string("abcd");
+        dex.intern_string("\u{fffe}");
+        let (spooled, _) = write_spooled(&dex, None).expect("write fixture");
+        let mut bytes = Vec::new();
+        spooled.reader().read_to_end(&mut bytes).expect("read");
+
+        let parsed = parse(&bytes, ParseOptions::default()).expect("parse base");
+        let ids = parsed.header().string_ids_off as usize;
+        let a_off = ids + (a.0 as usize) * 4;
+        let data = u32::from_le_bytes(bytes[a_off..a_off + 4].try_into().unwrap()) as usize;
+        // Replace "abcd" with raw 4-byte UTF-8 (valid UTF-8, 4 permissive U+FFFD units).
+        bytes[data + 1..data + 5].copy_from_slice(&[0xf0, 0x90, 0x80, 0x80]);
+
+        let opts = ParseOptions {
+            checksum: Verification::Skip,
+            signature: Verification::Skip,
+            ..ParseOptions::default()
+        };
+        let mut permissive = parse(&bytes, opts).expect("parse permissive");
+        let a_idx = 0;
+        let b_idx = 1;
+        let c_idx = permissive.intern_string("\u{fffd}\u{fffe}").0;
+
+        assert_eq!(permissive.strings.compare(a_idx, c_idx), Ordering::Less);
+        assert_eq!(permissive.strings.compare(c_idx, b_idx), Ordering::Less);
+        assert_eq!(permissive.strings.compare(a_idx, b_idx), Ordering::Less);
+    }
 }
