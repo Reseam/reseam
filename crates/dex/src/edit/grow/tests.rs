@@ -231,3 +231,55 @@ fn failure_preserves_code_instead_of_clobbering_a_live_register() {
     assert!(grow_registers(&mut code, 3, &incoming, &[], &dex).is_err());
     assert_eq!(code, original);
 }
+
+#[test]
+fn register_growth_preserves_and_shifts_debug_info_registers() {
+    use crate::model::debug::{DebugBytecode, DebugInfo};
+    use crate::model::metadata::Metadata;
+    use Instruction::*;
+    let mut dex = dex();
+    let object = dex.intern_type("LExample;").expect("fixture");
+    let mut code = code(1, vec![ReturnVoid]);
+    code.registers_size = 4;
+    code.debug_info = Some(Metadata::new(DebugInfo {
+        line_start: 1,
+        parameter_names: Vec::new(),
+        bytecodes: vec![
+            DebugBytecode::StartLocal {
+                register: 1,
+                name: None,
+                type_: None,
+            },
+            DebugBytecode::StartLocal {
+                register: 3,
+                name: None,
+                type_: Some(object),
+            },
+            DebugBytecode::EndLocal { register: 3 },
+            DebugBytecode::EndSequence,
+        ],
+    }));
+    grow_registers(&mut code, 2, &[object], &[], &dex).unwrap();
+    let debug = code
+        .debug_info()
+        .expect("debug info preserved")
+        .read()
+        .expect("readable");
+    assert_eq!(
+        debug.bytecodes,
+        vec![
+            DebugBytecode::StartLocal {
+                register: 1,
+                name: None,
+                type_: None,
+            },
+            DebugBytecode::StartLocal {
+                register: 5,
+                name: None,
+                type_: Some(object),
+            },
+            DebugBytecode::EndLocal { register: 5 },
+            DebugBytecode::EndSequence,
+        ]
+    );
+}
