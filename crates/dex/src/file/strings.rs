@@ -15,7 +15,7 @@ use super::sorted_index::SortedIndex;
 use crate::DexBytes;
 use crate::encoding::leb128::{read_uleb128, write_uleb128};
 use crate::encoding::mutf8::{ascii_order, mutf8_compare, mutf8_units};
-use crate::encoding::mutf8::{decode_mutf8_lossy, encode_mutf8, utf16_len, utf16_units};
+use crate::encoding::mutf8::{decode_mutf8_lossy, encode_mutf8, utf16_units};
 use crate::error::{Result, invalid, invalid_mutf8};
 use crate::model::StringIdx;
 use crate::options::ParseOptions;
@@ -28,7 +28,7 @@ pub struct StringPool {
     raw: Option<DexBytes>,
     ids_off: usize,
     raw_len: usize,
-    owned: Vec<Box<str>>,
+    owned: Vec<Box<[u8]>>,
     index: SortedIndex,
     fences: Fences,
 }
@@ -56,7 +56,7 @@ impl StringPool {
         pool.index = SortedIndex::new(
             count,
             |i| pool.compare(i as u32 - 1, i as u32) == Ordering::Less,
-            |i| hash_units(mutf8_units(&pool.mutf8(i))),
+            |i| hash_units(mutf8_units(pool.mutf8(i))),
         );
         pool.fences = Fences::of(pool.index.sorted_len(), |i| pool.terminated(i));
         Ok(pool)
@@ -72,26 +72,21 @@ impl StringPool {
 
     pub fn get(&self, idx: StringIdx) -> Cow<'_, str> {
         let i = idx.0 as usize;
-        if i < self.raw_len {
-            let payload = self.payload(self.raw_offset(i));
-            match std::str::from_utf8(payload) {
-                Ok(s) => Cow::Borrowed(s),
-                Err(_) => Cow::Owned(decode_mutf8_lossy(payload)),
-            }
+        let payload = if i < self.raw_len {
+            self.payload(self.raw_offset(i))
         } else {
-            Cow::Borrowed(&self.owned[i - self.raw_len])
+            &self.owned[i - self.raw_len]
+        };
+        match std::str::from_utf8(payload) {
+            Ok(s) => Cow::Borrowed(s),
+            Err(_) => Cow::Owned(decode_mutf8_lossy(payload)),
         }
     }
 
     /// The string's UTF-16 code units exactly as the file holds them, unpaired
     /// surrogates included, which [`Self::get`] replaces.
     pub fn units(&self, idx: StringIdx) -> Vec<u16> {
-        let i = idx.0 as usize;
-        if i < self.raw_len {
-            mutf8_units(self.payload(self.raw_offset(i))).collect()
-        } else {
-            self.owned[i - self.raw_len].encode_utf16().collect()
-        }
+        mutf8_units(self.mutf8(idx.0 as usize)).collect()
     }
 
     pub fn iter(&self) -> impl ExactSizeIterator<Item = Cow<'_, str>> {
@@ -103,17 +98,38 @@ impl StringPool {
     }
 
     pub fn push(&mut self, s: &str) -> StringIdx {
+        self.push_mutf8(&encode_mutf8(s))
+    }
+
+    pub(crate) fn find_mutf8(&self, payload: &[u8]) -> Option<StringIdx> {
+        let hash = hash_units(mutf8_units(payload));
+        let order = |item: &[u8]| mutf8_compare(&item[..item.len() - 1], payload);
+        self.index
+            .search(self.fences.window(self.index.sorted_len(), order), |i| {
+                order(self.terminated(i))
+            })
+            .or_else(|| {
+                self.index
+                    .appended(hash)
+                    .find(|&i| self.mutf8(i) == payload)
+            })
+            .map(|i| StringIdx(i as u32))
+    }
+
+    pub(crate) fn push_mutf8(&mut self, payload: &[u8]) -> StringIdx {
         let idx = StringIdx(self.len() as u32);
-        self.owned.push(s.into());
-        self.index.push(hash_str(s), idx.0 as usize);
+        let hash = hash_units(mutf8_units(payload));
+        self.owned.push(payload.into());
+        self.index.push(hash, idx.0 as usize);
         idx
     }
 
     /// Drops the strings pushed after the pool held `len`.
     pub(crate) fn truncate(&mut self, len: usize) {
         assert!(len >= self.raw_len, "only pushed strings are truncated");
-        self.index
-            .truncate(len..self.len(), |i| hash_str(&self.owned[i - self.raw_len]));
+        self.index.truncate(len..self.len(), |i| {
+            hash_units(mutf8_units(&self.owned[i - self.raw_len]))
+        });
         self.owned.truncate(len - self.raw_len);
     }
 
@@ -132,15 +148,15 @@ impl StringPool {
         // U+FFFD, which would order an entry differently from the bytes written.
         match (self.plain(a as usize), self.plain(b as usize)) {
             (Some(x), Some(y)) => x.cmp(y),
-            _ => mutf8_compare(&self.mutf8(a as usize), &self.mutf8(b as usize)),
+            _ => mutf8_compare(self.mutf8(a as usize), self.mutf8(b as usize)),
         }
     }
 
-    fn mutf8(&self, i: usize) -> Cow<'_, [u8]> {
+    pub(crate) fn mutf8(&self, i: usize) -> &[u8] {
         if i < self.raw_len {
-            Cow::Borrowed(self.payload(self.raw_offset(i)))
+            self.payload(self.raw_offset(i))
         } else {
-            Cow::Owned(encode_mutf8(&self.owned[i - self.raw_len]))
+            &self.owned[i - self.raw_len]
         }
     }
 
@@ -151,10 +167,10 @@ impl StringPool {
             let end = off as usize + self.payload_range(off).1;
             Cow::Borrowed(&self.raw_bytes()[off as usize..=end])
         } else {
-            let s = &self.owned[i - self.raw_len];
-            let mut out = Vec::with_capacity(s.len() + 6);
-            write_uleb128(&mut out, utf16_len(s));
-            out.extend_from_slice(&encode_mutf8(s));
+            let payload = &self.owned[i - self.raw_len];
+            let mut out = Vec::with_capacity(payload.len() + 6);
+            write_uleb128(&mut out, mutf8_units(payload).count() as u32);
+            out.extend_from_slice(payload);
             out.push(0);
             Cow::Owned(out)
         }

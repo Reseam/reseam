@@ -120,10 +120,6 @@ pub fn encode_mutf8(s: &str) -> Vec<u8> {
     out
 }
 
-pub fn utf16_len(s: &str) -> u32 {
-    s.encode_utf16().count() as u32
-}
-
 /// DEX string sort order applied directly to MUTF-8 payloads, so surrogate
 /// units compare as written rather than through a lossy scalar decode.
 pub fn mutf8_compare(a: &[u8], b: &[u8]) -> Ordering {
