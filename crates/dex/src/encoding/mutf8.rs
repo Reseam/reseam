@@ -68,10 +68,10 @@ fn checked_units(
         }
         let start = position;
         position += 1;
-        let (width, mask) = match lead {
+        let (width, mask, min_unit) = match lead {
             0x01..=0x7f => return Some(Ok(u16::from(lead))),
-            0xc0..=0xdf => (2, 0x1f),
-            0xe0..=0xef => (3, 0x0f),
+            0xc0..=0xdf => (2, 0x1f, 0x80u16),
+            0xe0..=0xef => (3, 0x0f, 0x800u16),
             _ => {
                 return Some(if lenient {
                     Ok(0xfffd)
@@ -91,12 +91,16 @@ fn checked_units(
                 Err(invalid_mutf8(offset + start, "invalid continuation"))
             });
         }
+        let unit = group[1..].iter().fold(u16::from(lead & mask), |acc, b| {
+            (acc << 6) | u16::from(b & 0x3f)
+        });
+        // MUTF-8 encodes U+0000 as 0xc0 0x80; other short units in multi-byte form are overlong.
+        let overlong = unit < min_unit && !(width == 2 && unit == 0);
+        if !lenient && overlong {
+            return Some(Err(invalid_mutf8(offset + start, "overlong sequence")));
+        }
         position = start + width;
-        Some(Ok(group[1..]
-            .iter()
-            .fold(u16::from(lead & mask), |unit, b| {
-                (unit << 6) | u16::from(b & 0x3f)
-            })))
+        Some(Ok(unit))
     })
 }
 
@@ -141,5 +145,32 @@ pub fn ascii_order(a: &[u8], b: &[u8]) -> Option<Ordering> {
             return Some(left.cmp(&right));
         }
         at += 1;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::options::Validation;
+
+    #[test]
+    fn strict_mutf8_rejects_overlong_and_astral_but_accepts_nul() {
+        let strict = ParseOptions {
+            mutf8: Validation::Strict,
+            ..ParseOptions::default()
+        };
+        assert_eq!(
+            decode_mutf8_with_opts(&[0xc0, 0x80], 0, strict).unwrap(),
+            "\0"
+        );
+        for bad in [
+            &[0xc0, 0x81][..],
+            &[0xc1, 0xbf][..],
+            &[0xe0, 0x80, 0x80][..],
+            &[0xe0, 0x9f, 0xbf][..],
+            &[0xf0, 0x90, 0x80, 0x80][..],
+        ] {
+            assert!(decode_mutf8_with_opts(bad, 0, strict).is_err(), "{bad:?}");
+        }
     }
 }
