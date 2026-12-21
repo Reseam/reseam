@@ -77,7 +77,7 @@ impl AnnotationInterner {
             write_uleb128(&mut self.encoded, item.elements.len() as u32);
             for element in &item.elements {
                 write_uleb128(&mut self.encoded, element.name.0);
-                write_encoded_value(&mut self.encoded, &element.value);
+                write_encoded_value(&mut self.encoded, &element.value)?;
             }
             let offset = self.items.intern(&mut w.sink, &self.encoded)?;
             key.extend_from_slice(&offset.to_le_bytes());

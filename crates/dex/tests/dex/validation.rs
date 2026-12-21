@@ -107,3 +107,57 @@ fn invalid_map_off_and_bad_frames_or_handlers_fail_cleanly() -> TestResult {
     assert!(parse(&bad_frame, strict_no_digest()).is_err());
     Ok(())
 }
+
+#[test]
+fn deeply_nested_encoded_arrays_fail_cleanly() -> TestResult {
+    use reseam_dex::{
+        AccessFlags, DexFile, DexHeader, DexVersion, EncodedField, EncodedValue, parse,
+        write_spooled,
+    };
+    let mut dex = DexFile::new(DexHeader::new(DexVersion::V039));
+    let cls = dex.create_class(
+        "Lexample/Deep;",
+        AccessFlags::PUBLIC,
+        Some("Ljava/lang/Object;"),
+    )?;
+    let field = dex.intern_field("Lexample/Deep;", "arr", "[Ljava/lang/Object;")?;
+    dex.class_mut(cls)?.add_static_field(EncodedField {
+        field,
+        access_flags: AccessFlags::PUBLIC | AccessFlags::STATIC,
+    });
+    dex.class_mut(cls)?
+        .static_values
+        .insert(field, EncodedValue::Array(vec![EncodedValue::Int(1); 96]));
+
+    let base = common::write(&dex)?;
+    let parsed = parse(&base, ParseOptions::default())?;
+    let off_at = parsed.header().class_defs_off as usize + 28;
+    let static_off = u32::from_le_bytes(base[off_at..off_at + 4].try_into()?) as usize;
+    let mut deep_raw = base;
+    deep_raw[static_off] = 1;
+    for lvl in 0..64 {
+        deep_raw[static_off + 1 + lvl * 2] = 0x1c;
+        deep_raw[static_off + 2 + lvl * 2] = 1;
+    }
+    deep_raw[static_off + 129] = 0x1e;
+    assert!(parse(&deep_raw, strict_no_digest()).is_err());
+
+    let mut nested = EncodedValue::Null;
+    for _ in 0..64 {
+        nested = EncodedValue::Array(vec![nested]);
+    }
+    let mut resident = DexFile::new(DexHeader::new(DexVersion::V039));
+    let rcls = resident.create_class(
+        "Lexample/Deep;",
+        AccessFlags::PUBLIC,
+        Some("Ljava/lang/Object;"),
+    )?;
+    let rf = resident.intern_field("Lexample/Deep;", "deep", "Ljava/lang/Object;")?;
+    resident.class_mut(rcls)?.add_static_field(EncodedField {
+        field: rf,
+        access_flags: AccessFlags::PUBLIC | AccessFlags::STATIC,
+    });
+    resident.class_mut(rcls)?.static_values.insert(rf, nested);
+    assert!(write_spooled(&resident, None).is_err());
+    Ok(())
+}

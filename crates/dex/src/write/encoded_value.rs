@@ -2,9 +2,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::encoding::leb128::write_uleb128;
+use crate::error::{Result, invalid};
 use crate::model::encoded_value::{EncodedAnnotation, EncodedValue};
 
-pub fn write_encoded_value(buf: &mut Vec<u8>, value: &EncodedValue) {
+const MAX_ENCODED_VALUE_DEPTH: usize = 32;
+
+pub fn write_encoded_value(buf: &mut Vec<u8>, value: &EncodedValue) -> Result<()> {
+    write_encoded_value_depth(buf, value, 0)
+}
+
+fn write_encoded_value_depth(buf: &mut Vec<u8>, value: &EncodedValue, depth: usize) -> Result<()> {
+    if depth >= MAX_ENCODED_VALUE_DEPTH {
+        return Err(invalid("encoded value", "nesting depth exceeds limit"));
+    }
     let tag = value.kind() as u8;
     match value {
         EncodedValue::Byte(v) => buf.extend([tag, *v as u8]),
@@ -24,15 +34,16 @@ pub fn write_encoded_value(buf: &mut Vec<u8>, value: &EncodedValue) {
         EncodedValue::Method(idx) => write_unsigned(buf, tag, u64::from(idx.0)),
         EncodedValue::Array(values) => {
             buf.push(tag);
-            write_encoded_array(buf, values);
+            write_encoded_array_depth(buf, values, depth + 1)?;
         }
         EncodedValue::Annotation(ann) => {
             buf.push(tag);
-            write_encoded_annotation(buf, ann);
+            write_encoded_annotation_depth(buf, ann, depth + 1)?;
         }
         EncodedValue::Null => buf.push(tag),
         EncodedValue::Boolean(v) => buf.push(tag | (u8::from(*v) << 5)),
     }
+    Ok(())
 }
 
 /// A value whose byte count, less one, goes in the header's argument bits.
@@ -45,20 +56,44 @@ fn write_unsigned(buf: &mut Vec<u8>, tag: u8, value: u64) {
     write_sized(buf, tag, unsigned_bytes(&value.to_le_bytes()));
 }
 
-pub fn write_encoded_array(buf: &mut Vec<u8>, values: &[EncodedValue]) {
-    write_uleb128(buf, values.len() as u32);
-    for val in values {
-        write_encoded_value(buf, val);
-    }
+pub fn write_encoded_array(buf: &mut Vec<u8>, values: &[EncodedValue]) -> Result<()> {
+    write_encoded_array_depth(buf, values, 0)
 }
 
-pub fn write_encoded_annotation(buf: &mut Vec<u8>, ann: &EncodedAnnotation) {
+fn write_encoded_array_depth(
+    buf: &mut Vec<u8>,
+    values: &[EncodedValue],
+    depth: usize,
+) -> Result<()> {
+    if depth >= MAX_ENCODED_VALUE_DEPTH {
+        return Err(invalid("encoded array", "nesting depth exceeds limit"));
+    }
+    write_uleb128(buf, values.len() as u32);
+    for val in values {
+        write_encoded_value_depth(buf, val, depth)?;
+    }
+    Ok(())
+}
+
+pub fn write_encoded_annotation(buf: &mut Vec<u8>, ann: &EncodedAnnotation) -> Result<()> {
+    write_encoded_annotation_depth(buf, ann, 0)
+}
+
+fn write_encoded_annotation_depth(
+    buf: &mut Vec<u8>,
+    ann: &EncodedAnnotation,
+    depth: usize,
+) -> Result<()> {
+    if depth >= MAX_ENCODED_VALUE_DEPTH {
+        return Err(invalid("encoded annotation", "nesting depth exceeds limit"));
+    }
     write_uleb128(buf, ann.type_.0);
     write_uleb128(buf, ann.elements.len() as u32);
     for elem in &ann.elements {
         write_uleb128(buf, elem.name.0);
-        write_encoded_value(buf, &elem.value);
+        write_encoded_value_depth(buf, &elem.value, depth)?;
     }
+    Ok(())
 }
 
 fn signed_bytes(raw: &[u8; 8]) -> &[u8] {
