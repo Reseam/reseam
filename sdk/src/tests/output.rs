@@ -6,7 +6,7 @@ use std::path::Path;
 use reseam_apk::{ContainerFormat, ScratchDir};
 use reseam_model::{PatchArtifact, PatchOutput, Problem, SigningIdentity};
 
-use super::{apk, apk_metadata, publish};
+use super::{apk, apk_metadata, publish, stage};
 use crate::apk::OpenedApk;
 use crate::output::resolve_output;
 use reseam_fixtures::zip;
@@ -235,5 +235,32 @@ fn output_selection_honors_component_counts_and_explicit_destinations() {
                 ));
             }
         }
+    }
+}
+
+#[test]
+fn written_apks_go_by_the_component_names_of_the_opened_app() {
+    let tmp = ScratchDir::new("sdk-written-names").unwrap();
+    let input = tmp.path().join("Example-1.0.apk");
+    let split = tmp.path().join("Example-1.0-en.apk");
+    std::fs::write(&input, apk("")).unwrap();
+    std::fs::write(&split, apk(r#"split="config.en""#)).unwrap();
+    for splits in [vec![], vec![split]] {
+        let opened = OpenedApk::open(&input, &splits, &[]).unwrap();
+        let names: Vec<String> = opened
+            .apk
+            .components()
+            .iter()
+            .map(|component| component.name().to_owned())
+            .collect();
+        let output = PatchArtifact::SplitDir {
+            path: tmp.path().join("output").display().to_string(),
+        };
+        let written = stage(opened.apk, &output).unwrap().written();
+        assert_eq!(written.component_names().collect::<Vec<_>>(), names);
+        assert_eq!(
+            written.path(Some("base")).unwrap(),
+            written.path(None).unwrap()
+        );
     }
 }

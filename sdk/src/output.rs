@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use reseam_apk::{ApkFile, ApkWriteOptions};
 use reseam_patcher::output::WrittenApk;
-use reseam_sign::{PreservedPairs, SigningKey};
+use reseam_sign::SigningKey;
 
 use crate::error::{HostError, Result, file_error};
 use crate::progress::RunProgress;
@@ -37,9 +37,6 @@ pub(crate) fn resolve_output(output: &PatchOutput, components: usize) -> Result<
 /// Unsigned output staged beside its destinations, waiting to be signed.
 pub(crate) struct StagedOutput {
     publication: Publication,
-    /// The signing block pairs each component's source carried, which its
-    /// new signature keeps.
-    preserved: Vec<PreservedPairs>,
     key: SigningKey,
 }
 
@@ -66,22 +63,7 @@ pub(crate) fn stage_unsigned(
         .prefix(".reseam-")
         .tempdir_in(dir)
         .map_err(|source| file_error("create output staging directory", dir, source))?;
-    let preserved = apk
-        .components()
-        .iter()
-        .map(|component| {
-            let source = component.source().map_err(|source| HostError::Apk {
-                path: component.path().to_owned(),
-                source,
-            })?;
-            Ok(PreservedPairs::from_apk(&source)?)
-        })
-        .collect::<Result<_>>()?;
-    let names = apk.output_names().map_err(|source| HostError::WriteApk {
-        path: output.path().to_owned(),
-        source,
-    })?;
-    let publication = Publication::new(staging, &names, output)?;
+    let publication = Publication::new(staging, &apk, output)?;
     let identity = signing.cloned().unwrap_or_else(|| SigningIdentity::Files {
         key: key_stem.with_extension("pk8").display().to_string(),
         cert: key_stem.with_extension("der").display().to_string(),
@@ -116,11 +98,7 @@ pub(crate) fn stage_unsigned(
     })?;
     drop(apk);
     let key = progress.measure(PatchPhase::LoadSigningKey, |_| load_key(&identity))?;
-    Ok(StagedOutput {
-        publication,
-        preserved,
-        key,
-    })
+    Ok(StagedOutput { publication, key })
 }
 
 impl StagedOutput {
@@ -142,8 +120,7 @@ impl StagedOutput {
             self.publication
                 .components()
                 .iter()
-                .zip(&self.preserved)
-                .try_for_each(|(component, preserved)| {
+                .try_for_each(|component| {
                     let file = File::options()
                         .read(true)
                         .write(true)
@@ -151,7 +128,7 @@ impl StagedOutput {
                         .map_err(|source| {
                             file_error("open APK to sign", component.output(), source)
                         })?;
-                    reseam_sign::v2::sign_file_in_place(&file, &self.key, preserved)?;
+                    reseam_sign::v2::sign_file_in_place(&file, &self.key, component.preserved())?;
                     Ok::<_, HostError>(())
                 })
         })?;

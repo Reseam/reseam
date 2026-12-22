@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use tracing::instrument;
 
 use super::ApkWriteOptions;
-use crate::apk_file::ApkFile;
+use crate::apk_file::{ApkComponent, ApkFile};
 use crate::error::{Result, invalid};
 
 impl ApkFile {
@@ -26,8 +26,11 @@ impl ApkFile {
     ) -> Result<Vec<PathBuf>> {
         let output_dir = output_dir.as_ref();
         std::fs::create_dir_all(output_dir)?;
-        let names = self.output_names()?;
-        let paths: Vec<_> = names.iter().map(|name| output_dir.join(name)).collect();
+        let paths: Vec<_> = self
+            .outputs()?
+            .into_iter()
+            .map(|(_, file_name)| output_dir.join(file_name))
+            .collect();
         for path in &paths {
             if path.exists() {
                 let destination = reseam_storage::canonicalize(path)?;
@@ -58,14 +61,14 @@ impl ApkFile {
         Ok(paths)
     }
 
-    /// Output file names of the session's components, validated to be UTF-8 and
-    /// distinct.
-    pub fn output_names(&self) -> Result<Vec<String>> {
+    /// Each component with the file name it is written under, validated to be
+    /// UTF-8 and distinct.
+    pub fn outputs(&self) -> Result<Vec<(&ApkComponent, &str)>> {
         let mut used = HashSet::new();
         self.components
             .iter()
             .map(|component| {
-                let name = component
+                let file_name = component
                     .path()
                     .file_name()
                     .and_then(|name| name.to_str())
@@ -75,13 +78,13 @@ impl ApkFile {
                             format!("{} has no UTF-8 file name", component.path().display()),
                         )
                     })?;
-                if !used.insert(name) {
+                if !used.insert(file_name) {
                     return Err(invalid(
                         "apk output",
-                        format!("duplicate output file name {name}"),
+                        format!("duplicate output file name {file_name}"),
                     ));
                 }
-                Ok(name.to_string())
+                Ok((component, file_name))
             })
             .collect()
     }

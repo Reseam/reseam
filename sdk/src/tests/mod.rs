@@ -25,7 +25,7 @@ use reseam_model::{
 
 use crate::ApkInspection;
 use crate::metrics::measure;
-use crate::output::stage_unsigned;
+use crate::output::{StagedOutput, stage_unsigned};
 use crate::progress::RunProgress;
 
 pub(super) fn apk(split: &str) -> Vec<u8> {
@@ -95,6 +95,18 @@ pub(super) fn publish(
     let mut ignore = |_| {};
     let mut progress = RunProgress::new(opening, &mut ignore);
     stage_unsigned(apk, output, signing, &mut progress)?.sign_and_publish(&mut progress)
+}
+
+/// Writes `apk` unsigned, as a run does before patches rewrite its output.
+pub(super) fn stage(apk: ApkFile, output: &PatchArtifact) -> crate::error::Result<StagedOutput> {
+    let ((), opening) = measure(PatchPhase::OpenApk, || Ok::<_, crate::HostError>(()))?;
+    let mut ignore = |_| {};
+    stage_unsigned(
+        apk,
+        output,
+        None,
+        &mut RunProgress::new(opening, &mut ignore),
+    )
 }
 
 /// A patch of bundle `bundle`, enabled by default, for `com.example` at
