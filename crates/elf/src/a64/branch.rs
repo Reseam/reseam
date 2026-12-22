@@ -16,7 +16,7 @@ const B: u32 = 0x1400_0000;
 /// Where the conditional branch `instruction` at `pc` jumps: `b.cond`, `bc.cond`, `cbz`, `cbnz`,
 /// `tbz` or `tbnz`. Each holds its offset in words from bit 5, 19 bits wide, or 14 in the test
 /// branches.
-fn conditional_target(instruction: u32, pc: u64) -> Option<u64> {
+pub(super) fn conditional_target(instruction: u32, pc: u64) -> Option<u64> {
     let bits = match (instruction & 0xff00_0000, instruction & 0x7e00_0000) {
         (0x5400_0000, _) | (_, 0x3400_0000) => 19,
         (_, 0x3600_0000) => 14,

@@ -28,8 +28,11 @@ pub(crate) struct FunctionTable {
 }
 
 impl FunctionTable {
-    pub(crate) fn read(image: &ElfImage) -> Result<Self> {
-        let header = image.section(".eh_frame_hdr")?;
+    /// The library's table, or `None` when it was built or stripped without one.
+    pub(crate) fn read(image: &ElfImage) -> Result<Option<Self>> {
+        let Some(header) = image.find_section(".eh_frame_hdr") else {
+            return Ok(None);
+        };
         let bytes = image.contents(header)?;
         if read_u8(bytes, 0, "unwind table header")? != HEADER_VERSION {
             return Err(invalid(0, "unsupported .eh_frame_hdr version"));
@@ -51,11 +54,11 @@ impl FunctionTable {
             .filter(|count| count.checked_mul(8).is_some())
             .ok_or_else(|| invalid(table, "unwind search table past the address space"))?;
         reseam_bytes::require_len(bytes, table, count * 8, "unwind search table")?;
-        Ok(Self {
+        Ok(Some(Self {
             header: header.address,
             table: image.offset(header.address + table as u64, 0)?,
             count,
-        })
+        }))
     }
 
     /// The table's entries: a function's start and the address of its frame description entry,

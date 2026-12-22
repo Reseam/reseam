@@ -16,6 +16,9 @@ pub(crate) enum Code {
         functions: a64::FunctionTable,
         references: OnceLock<References>,
     },
+    /// The functions of an AArch64 library without one are found by walking the code, which
+    /// indexes their references.
+    A64Walk(a64::CodeWalk),
     /// 32-bit ARM functions are found by walking the code, which indexes their references.
     Arm(arm::CodeMap),
 }
@@ -23,9 +26,12 @@ pub(crate) enum Code {
 impl Code {
     pub(crate) fn read(image: &ElfImage) -> Result<Self> {
         Ok(match image.machine {
-            Machine::Aarch64 => Self::A64 {
-                functions: a64::FunctionTable::read(image)?,
-                references: OnceLock::new(),
+            Machine::Aarch64 => match a64::FunctionTable::read(image)? {
+                Some(functions) => Self::A64 {
+                    functions,
+                    references: OnceLock::new(),
+                },
+                None => Self::A64Walk(a64::CodeWalk::new(image)?),
             },
             Machine::Arm => Self::Arm(arm::walk(image)?),
         })
@@ -43,6 +49,7 @@ impl Code {
                 let built = a64::references(image, functions)?;
                 Ok(references.get_or_init(|| built))
             }
+            Self::A64Walk(walk) => Ok(&walk.references),
             Self::Arm(map) => Ok(&map.references),
         }
     }
@@ -51,6 +58,7 @@ impl Code {
     pub(crate) fn function(&self, image: &ElfImage, address: u64) -> Result<Option<Function>> {
         match self {
             Self::A64 { functions, .. } => functions.containing(image, address),
+            Self::A64Walk(walk) => Ok(walk.function(address)),
             Self::Arm(map) => map.function(image, address),
         }
     }
@@ -63,6 +71,7 @@ impl Code {
     ) -> Result<Vec<Branch>> {
         match self {
             Self::A64 { .. } => a64::conditional_branches(image, range),
+            Self::A64Walk(walk) => walk.conditional_branches(image, range),
             Self::Arm(map) => map.conditional_branches(image, range),
         }
     }

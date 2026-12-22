@@ -156,6 +156,7 @@ fn read_segments(file: &[u8], class: Class) -> Result<Vec<Segment>> {
                 size: class.word_at(header, fields.file_size),
             };
             contents(file, segment.offset, segment.size, "loaded segment")?;
+            check_range(segment.address, segment.size)?;
             Ok(segment)
         })
         .collect()
@@ -194,18 +195,29 @@ fn read_sections(file: &[u8], class: Class) -> Result<Vec<Section>> {
     headers
         .iter()
         .map(|header| {
+            let address = class.word_at(header, fields.address);
+            let size = class.word_at(header, fields.length);
+            check_range(address, size)?;
             Ok(Section {
                 name: String::from_utf8_lossy(name(names, u32_at(header, 0) as usize)?)
                     .into_owned(),
                 kind: u32_at(header, 4),
                 flags: class.word_at(header, fields.flags),
-                address: class.word_at(header, fields.address),
+                address,
                 offset: class.word_at(header, fields.offset),
-                size: class.word_at(header, fields.length),
+                size,
                 link: u32_at(header, fields.link),
             })
         })
         .collect()
+}
+
+/// Fails unless `size` bytes from `address` end within the address space.
+fn check_range(address: u64, size: u64) -> Result<()> {
+    address
+        .checked_add(size)
+        .map(|_| ())
+        .ok_or_else(|| invalid(0, "loaded range past the address space"))
 }
 
 /// The header table at the offset stored at `offset`, whose entry size is stored at `entry` and

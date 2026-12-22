@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::branches::{BranchCase, assert_branch_ambiguity, assert_branch_edits};
-use super::{AARCH64, assert_returns, editor, finds, function};
+use super::{AARCH64, AARCH64_WITHOUT_UNWIND, assert_returns, editor, finds, function};
 use crate::InstructionSet::A64;
 
 /// The first function of `fixtures/registers.S`, which starts with `bti c`.
@@ -83,6 +83,8 @@ fn branch_edits_jump_always_or_never() {
             never: NOP.to_le_bytes().to_vec(),
         },
     ];
-    assert_branch_edits(AARCH64.bytes, A64, &cases);
-    assert_branch_ambiguity(AARCH64.bytes, "branch_twice", 8..16, 16..24);
+    for library in [AARCH64, AARCH64_WITHOUT_UNWIND] {
+        assert_branch_edits(library.bytes, A64, &cases);
+        assert_branch_ambiguity(library.bytes, "branch_twice", 8..16, 16..24);
+    }
 }

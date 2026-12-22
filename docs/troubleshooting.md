@@ -37,6 +37,9 @@ The target is too loose. Add a constraint, rank the candidates with `rankBy`, or
 **`This API is only available while a patch is executing`**
 Something used a target, `options`, or a scope outside `execute { }`, for example in a top-level value.
 
+**`native function lookup matched N functions`**
+The query of a [native function](15_native.md) fits none or several. With several, add a constraint or pick one with `nth()`. When the message adds that matches lie in code no function is known to hold, the string or bytes are in the library, but Reseam can't tell which function they belong to. Look for another string or pattern in that function, or use its exported `symbol`.
+
 **`ValueRef belongs to a different code block`**
 A value was created in one code block and used in another. Create it again in the block that uses it, or pass it through a [reserved local](7_changing_code.md#passing-a-value-between-blocks).
 

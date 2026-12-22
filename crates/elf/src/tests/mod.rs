@@ -8,6 +8,7 @@ mod a64;
 mod arm;
 mod branches;
 mod pattern;
+mod walk;
 
 use pretty_assertions::assert_eq;
 use reseam_journal::Savepoint;
@@ -50,6 +51,13 @@ const AARCH64: Library = Library {
     subscribed: function(0xc90, 0x10, A64),
 };
 
+/// The same library without its unwind table, which `llvm-objcopy --remove-section .eh_frame_hdr
+/// --remove-section .eh_frame` took out. Its functions are found by walking the code.
+const AARCH64_WITHOUT_UNWIND: Library = Library {
+    bytes: include_bytes!("../../fixtures/library-no-unwind.so"),
+    ..AARCH64
+};
+
 /// Built with NDK 29 and the flags the NDK passes for armeabi-v7a: `clang
 /// --target=armv7a-linux-androideabi21 -mthumb -funwind-tables -ffunction-sections
 /// -fdata-sections -O2 -fPIC -shared library.c registers-arm.S branches-arm.S`, then `llvm-strip`. The linker
@@ -65,7 +73,7 @@ const ARM: Library = Library {
     subscribed: function(0x1240, 0x10, T32),
 };
 
-const LIBRARIES: [&Library; 2] = [&AARCH64, &ARM];
+const LIBRARIES: [&Library; 3] = [&AARCH64, &AARCH64_WITHOUT_UNWIND, &ARM];
 
 fn editor(bytes: &[u8]) -> Editor {
     Editor::new(Bytes::from_slice(bytes)).expect("fixture parses")

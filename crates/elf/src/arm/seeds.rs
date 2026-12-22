@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Reseam contributors <https://reseam.app>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use super::{exidx, relocations};
+use super::exidx;
 use crate::error::Result;
 use crate::file::ElfImage;
+use crate::relocations;
 
 /// What the library records about its functions, where the walk starts.
 pub(super) struct Seeds {

@@ -9,11 +9,13 @@ mod decode;
 mod emit;
 mod scan;
 mod unwind;
+mod walk;
 
 pub(crate) use branch::{NOP, conditional_branches, jump};
 pub(crate) use emit::return_code;
 use scan::data_references;
 pub(crate) use unwind::FunctionTable;
+pub(crate) use walk::CodeWalk;
 
 use crate::Function;
 use crate::error::Result;
@@ -31,8 +33,7 @@ pub(crate) fn references(image: &ElfImage, functions: &FunctionTable) -> Result<
                 if !current.is_some_and(|function| function.contains(pc)) {
                     current = functions.containing(image, pc)?;
                 }
-                Ok(current.map(|function| (target, function)))
-            })
-            .filter_map(Result::transpose),
+                Ok((target, current))
+            }),
     )
 }

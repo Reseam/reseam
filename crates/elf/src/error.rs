@@ -26,8 +26,16 @@ pub enum ElfError {
         pattern: String,
         reason: &'static str,
     },
-    #[error("native function lookup matched {count} functions: {query}")]
-    Match { query: String, count: usize },
+    /// `unplaced` counts the matches in code that no function is known to hold.
+    #[error(
+        "native function lookup matched {count} functions: {query}{}",
+        unplaced_note(*.unplaced)
+    )]
+    Match {
+        query: String,
+        count: usize,
+        unplaced: usize,
+    },
     #[error(
         "byte pattern {pattern} covers {count} conditional branches of the native function at {:#x}; it must cover one",
         .function.address
@@ -43,6 +51,13 @@ pub enum ElfError {
     Truncated(#[from] reseam_bytes::Truncated),
     #[error("ELF output: {0}")]
     Io(#[from] std::io::Error),
+}
+
+fn unplaced_note(unplaced: usize) -> String {
+    match unplaced {
+        0 => String::new(),
+        _ => format!("; {unplaced} matches lie in code that no function is known to hold"),
+    }
 }
 
 pub type Result<T> = std::result::Result<T, ElfError>;

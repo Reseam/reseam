@@ -121,6 +121,14 @@ impl Class {
         }
     }
 
+    /// The size of an address in bytes.
+    pub(crate) fn word_size(self) -> usize {
+        match self {
+            Self::Elf32 => 4,
+            Self::Elf64 => 8,
+        }
+    }
+
     /// An address-sized field at `at`, which the caller has bounds-checked.
     pub(crate) fn word_at(self, bytes: &[u8], at: usize) -> u64 {
         match self {

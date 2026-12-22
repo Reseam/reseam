@@ -1,11 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Reseam contributors <https://reseam.app>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use reseam_bytes::{u16_at, u32_at};
+use reseam_bytes::{read_u32, u16_at, u32_at};
 
 use crate::arm::code_pointer;
 use crate::error::{Result, invalid};
-use crate::file::{ElfImage, Machine, name};
+use crate::file::{ElfImage, Machine, Section, name};
 use crate::{Function, InstructionSet};
 
 const SECTION_SYMBOLS: u32 = 2;
@@ -68,6 +68,19 @@ impl ElfImage {
                     })
                 })
         }))
+    }
+
+    /// The name of symbol `index` of the table that `relocations` refers to.
+    pub(crate) fn symbol_name(&self, relocations: &Section, index: usize) -> Result<&[u8]> {
+        let linked = |section: &Section| {
+            self.sections()
+                .get(section.link as usize)
+                .ok_or_else(|| invalid(0, "section links past the section headers"))
+        };
+        let symbols = linked(relocations)?;
+        let size = self.class.layout().symbol.size;
+        let entry = read_u32(self.contents(symbols)?, index * size, "relocated symbol")?;
+        name(self.contents(linked(symbols)?)?, entry as usize)
     }
 
     /// The function a symbol describes.

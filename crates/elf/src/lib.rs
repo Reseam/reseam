@@ -19,6 +19,7 @@ mod file;
 mod pattern;
 mod query;
 mod references;
+mod relocations;
 mod symbols;
 #[cfg(test)]
 mod tests;

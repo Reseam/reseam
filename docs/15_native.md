@@ -152,5 +152,6 @@ An edit reaching past the function's end fails.
 - A [mount build](8_app_files.md#mount-builds) leaves out a patch that edits native code when the app extracts its native libraries at install, because the installed app loads those copies. An app extracts them unless its manifest sets `android:extractNativeLibs="false"`.
 - A function found only by `referencesString` has no symbol in a stripped library. Give it a `debugName` so failures name it.
 - An `armeabi-v7a` library doesn't record where each function starts, because its unwind table merges neighbouring functions that unwind alike. Reseam finds the starts by following calls and branches from the functions the library does record. Hand-written assembly that jumps into the middle of another function can make that function look like two, so check the logged address of a match in such code.
+- An `arm64-v8a` library normally records where each function starts and ends, in its unwind table. Some apps strip that table. Reseam then follows the code from the functions the library still records, and matches only code it can trace to the start of a function. Code it can't trace matches nothing, because an edit there could change another function. Look for another string or byte pattern in the same function, or use its exported `symbol`, which always works.
 
 Next: [Bundle projects](16_bundles.md).

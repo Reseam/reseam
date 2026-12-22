@@ -16,6 +16,15 @@ code. Other machine types and big-endian files fail with an error.
   register ends its trail.
   - AArch64 (`a64/`): addresses come from `adr`, `adrp`, immediate `add` and scaled loads, and
     the unwind table (`.eh_frame_hdr`) bounds every function.
+  - AArch64 without that table (`a64/walk/`): the code is walked from the functions the symbols
+    and relocated pointers record, and on to those it calls, jumps to and points at
+    (`discovery.rs`). A walk follows one function (`function.rs`) and takes only what execution
+    reaches. The stack pointer and the return address it tracks (`registers.rs`) tell a tail call
+    from a jump, and a walk that ran past a call that never returns. It reads the jump tables of
+    `switch` statements whose index the code checks (`jump_table.rs`). Code no walk reaches
+    belongs to no function, so a lookup fails there and never returns a neighbouring function. A
+    library with an unwind table uses only the table, so a patch's `nth` keeps counting the same
+    functions.
   - 32-bit ARM (`arm/`): addresses come from a distance loaded as a literal or with `movw` and
     `movt`, plus the program counter. `.ARM.exidx` merges neighbouring functions and has no
     sizes or instruction sets, so the code is walked from the functions the symbols, relocated

@@ -15,7 +15,6 @@ mod exidx;
 mod instruction;
 mod map;
 mod mode;
-mod relocations;
 mod seeds;
 mod t32;
 mod tracking;

@@ -27,11 +27,11 @@ impl CodeMap {
         mut found: Vec<(u64, u64)>,
     ) -> Result<Self> {
         found.sort_unstable();
-        let references = References::new(found.into_iter().filter_map(|(pc, target)| {
-            function(&sections, image, pc)
-                .transpose()
-                .map(|function| Ok((target, function?)))
-        }))?;
+        let references = References::new(
+            found
+                .into_iter()
+                .map(|(pc, target)| Ok((target, function(&sections, image, pc)?))),
+        )?;
         Ok(Self {
             sections,
             references,

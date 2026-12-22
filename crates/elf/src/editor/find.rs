@@ -13,10 +13,22 @@ use crate::data::data_addresses;
 use crate::error::{ElfError, Result};
 use crate::{Branch, Function, Pattern, Query};
 
+/// What meets a query's constraints: functions by start address, and how many matches lie in code
+/// no function is known to hold.
+#[derive(Default)]
+struct Matches {
+    functions: BTreeMap<u64, Function>,
+    unplaced: usize,
+}
+
 impl Editor {
     /// The function of the original library matching `query`.
     pub fn find_function(&self, query: &Query<'_>) -> Result<Function> {
-        let mut candidates = self.candidates(query)?;
+        let Matches {
+            functions,
+            unplaced,
+        } = self.matches(query)?;
+        let mut candidates: Vec<Function> = functions.into_values().collect();
         let count = candidates.len();
         match query.nth {
             None if count == 1 => Ok(candidates.remove(0)),
@@ -24,50 +36,57 @@ impl Editor {
             _ => Err(ElfError::Match {
                 query: query.to_string(),
                 count,
+                unplaced,
             }),
         }
     }
 
-    fn candidates(&self, query: &Query<'_>) -> Result<Vec<Function>> {
-        let mut candidates = query
+    fn matches(&self, query: &Query<'_>) -> Result<Matches> {
+        let mut matches = query
             .symbol
             .map(|symbol| self.image.symbol_functions(symbol))
             .transpose()?
-            .map(|functions| by_address(functions.into_iter()));
+            .map(|functions| Matches {
+                functions: by_address(functions.into_iter()),
+                unplaced: 0,
+            });
         let constraints = (query.strings.iter())
             .map(|text| self.referencing(text.as_bytes()))
             .chain(query.patterns.iter().map(|pattern| self.holding(pattern)));
         for matching in constraints {
             let matching = matching?;
-            candidates = Some(match candidates {
-                Some(mut candidates) => {
-                    candidates.retain(|address, _| matching.contains_key(address));
-                    candidates
+            matches = Some(match matches {
+                Some(mut matches) => {
+                    let known = &matching.functions;
+                    matches
+                        .functions
+                        .retain(|address, _| known.contains_key(address));
+                    matches.unplaced = matches.unplaced.min(matching.unplaced);
+                    matches
                 }
                 None => matching,
             });
         }
-        Ok(candidates.unwrap_or_default().into_values().collect())
+        Ok(matches.unwrap_or_default())
     }
 
     /// The functions whose code computes the address of `text`, by start address.
-    fn referencing(&self, text: &[u8]) -> Result<BTreeMap<u64, Function>> {
+    fn referencing(&self, text: &[u8]) -> Result<Matches> {
         let targets: FxHashSet<u64> = data_addresses(&self.image, text)?.into_iter().collect();
         if targets.is_empty() {
-            return Ok(BTreeMap::new());
+            return Ok(Matches::default());
         }
-        Ok(by_address(
-            self.code()?
-                .references(&self.image)?
-                .referencing(&targets)
-                .into_iter(),
-        ))
+        let references = self.code()?.references(&self.image)?;
+        Ok(Matches {
+            functions: by_address(references.referencing(&targets).into_iter()),
+            unplaced: references.unplaced(&targets),
+        })
     }
 
     /// The functions whose code holds a match of `pattern`, by start address.
-    fn holding(&self, pattern: &Pattern) -> Result<BTreeMap<u64, Function>> {
+    fn holding(&self, pattern: &Pattern) -> Result<Matches> {
         let code = self.code()?;
-        let mut functions = BTreeMap::new();
+        let mut matches = Matches::default();
         for section in self
             .image
             .sections()
@@ -77,14 +96,16 @@ impl Editor {
             for offset in pattern.matches(self.image.contents(section)?) {
                 let start = section.address + offset as u64;
                 let last = start + pattern.len() as u64 - 1;
-                if let Some(function) = code.function(&self.image, start)?
-                    && function.contains(last)
-                {
-                    functions.insert(function.address, function);
+                match code.function(&self.image, start)? {
+                    Some(function) if function.contains(last) => {
+                        matches.functions.insert(function.address, function);
+                    }
+                    Some(_) => {}
+                    None => matches.unplaced += 1,
                 }
             }
         }
-        Ok(functions)
+        Ok(matches)
     }
 
     /// The one conditional branch whose bytes a match of `pattern` in `function`'s code covers.
