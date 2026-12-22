@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Reseam contributors <https://reseam.app>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use super::table_bytes::{chunk_ranges, opaque_chunk};
+use super::table_bytes::{chunk_ranges, opaque_chunk, u16_at};
 use reseam_apk::axml::{self, AxmlAttribute, AxmlDocument};
 use reseam_apk::{ResValue, ResourceScope, ResourceTable};
 
@@ -25,13 +25,6 @@ pub fn extended_axml() -> Vec<u8> {
     let text = doc.intern_string("content");
     let original = doc.serialize().expect("fixture bytes");
     let root = doc.root().expect("root");
-    let roles = ["id", "class", "style"].map(|name| {
-        doc.attributes(root)
-            .iter()
-            .position(|attr| doc.string(attr.name()).as_deref() == Some(name))
-            .expect("special attribute") as u16
-            + 1
-    });
     let mut bytes = original[..8].to_vec();
     bytes[2..4].copy_from_slice(&12u16.to_le_bytes());
     bytes.extend([0x10, 0x20, 0x30, 0x40]);
@@ -52,9 +45,6 @@ pub fn extended_axml() -> Vec<u8> {
             let mut extension = node[16..36].to_vec();
             extension[8..10].copy_from_slice(&24u16.to_le_bytes());
             extension[10..12].copy_from_slice(&24u16.to_le_bytes());
-            for (role, offset) in [14, 16, 18].into_iter().enumerate() {
-                extension[offset..offset + 2].copy_from_slice(&roles[role].to_le_bytes());
-            }
             encoded.extend(extension);
             encoded.extend([0x11, 0x22, 0x33, 0x44]);
             for attr in node[36..36 + count * 20].as_chunks::<20>().0 {
@@ -81,6 +71,31 @@ pub fn extended_axml() -> Vec<u8> {
     let len = bytes.len() as u32;
     bytes[4..8].copy_from_slice(&len.to_le_bytes());
     bytes
+}
+
+/// The attributes the element `name` marks as its id, class and style, by their names. Android
+/// reads these three through the 1-based indices the start element holds.
+pub fn marked_attributes(data: &[u8], name: &str) -> [Option<String>; 3] {
+    let doc = AxmlDocument::parse(data).expect("fixture document");
+    let elements = (0..doc.events().len()).filter_map(|index| doc.element_name(index));
+    let element = elements
+        .zip(
+            chunk_ranges(data, 8..data.len())
+                .into_iter()
+                .filter(|(kind, _)| *kind == 0x102),
+        )
+        .find_map(|(element, (_, range))| (element == name).then_some(&data[range]))
+        .expect("fixture element");
+    let index = doc.find_element(name).expect("fixture element");
+    [14, 16, 18].map(|offset| {
+        let marked = usize::from(u16_at(element, 16 + offset)).checked_sub(1)?;
+        let attribute = &doc.attributes(index)[marked];
+        Some(
+            doc.string(attribute.name())
+                .expect("fixture name")
+                .into_owned(),
+        )
+    })
 }
 
 pub fn view(attributes: &str, table: Option<&mut ResourceTable>) -> AxmlDocument {

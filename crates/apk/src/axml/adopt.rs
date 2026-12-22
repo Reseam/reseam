@@ -156,13 +156,16 @@ impl AxmlDocument {
             Some(index) => ResValue::string(self.adopt_string(source, index)?),
             None => attr.value,
         };
-        let mut adopted = AxmlAttribute::new(namespace, name, value);
-        adopted.encoded.clone_from(&attr.encoded);
-        adopted.roles = attr.roles;
-        adopted.raw_value = attr
-            .raw_value
-            .map(|index| self.adopt_string(source, index))
-            .transpose()?;
-        Ok(adopted)
+        Ok(AxmlAttribute {
+            namespace,
+            name,
+            raw_value: attr
+                .raw_value
+                .map(|index| self.adopt_string(source, index))
+                .transpose()?,
+            value,
+            encoded: attr.encoded.clone(),
+            roles: attr.roles,
+        })
     }
 }

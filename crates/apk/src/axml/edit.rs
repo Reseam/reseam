@@ -65,7 +65,7 @@ impl AxmlDocument {
         });
         match existing {
             Some(index) => attributes[index].set_value(value),
-            None => self.insert_attribute(attributes, AxmlAttribute::new(namespace, name, value)),
+            None => self.insert_attribute(attributes, self.new_attribute(namespace, name, value)),
         }
     }
 

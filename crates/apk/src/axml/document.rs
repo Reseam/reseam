@@ -9,6 +9,9 @@ use super::ANDROID_NS;
 use crate::res_value::ResValue;
 use crate::string_pool::{StringEncoding, StringPool};
 
+/// The framework id of `android:id`.
+const ATTR_ID: u32 = 0x0101_00d0;
+
 /// A binary XML document as its flat event stream. Names and string values
 /// are indices into `string_pool`; `resource_ids[i]` is the framework
 /// resource id of attribute name `i`, so those names come first in the pool.
@@ -159,20 +162,34 @@ impl AxmlDocument {
             .or_else(|| attr.value.string_index())
             .and_then(|index| self.string(index))
     }
-}
 
-impl AxmlAttribute {
-    pub fn new(namespace: Option<u32>, name: u32, value: ResValue) -> Self {
-        Self {
+    /// A new attribute, `name` and `namespace` being strings of this document. It takes the role
+    /// aapt gives an attribute of that name. Android finds an element's style only through its
+    /// role, so a `style` without one is ignored.
+    pub fn new_attribute(
+        &self,
+        namespace: Option<u32>,
+        name: u32,
+        value: ResValue,
+    ) -> AxmlAttribute {
+        let roles = match (namespace, self.string(name).as_deref()) {
+            (Some(_), _) if self.resource_id_for(name) == Some(ATTR_ID) => AttributeRoles::ID,
+            (None, Some("class")) => AttributeRoles::CLASS,
+            (None, Some("style")) => AttributeRoles::STYLE,
+            _ => AttributeRoles::empty(),
+        };
+        AxmlAttribute {
             namespace,
             name,
             raw_value: value.string_index(),
             value,
             encoded: Vec::new(),
-            roles: AttributeRoles::empty(),
+            roles,
         }
     }
+}
 
+impl AxmlAttribute {
     pub fn namespace(&self) -> Option<u32> {
         self.namespace
     }

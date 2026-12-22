@@ -128,6 +128,50 @@ fn binary_xml_edits_retain_metadata_and_relocate_special_attribute_indices() -> 
     Ok(())
 }
 
+/// Android takes an element's style from the attribute its start element marks, whatever the
+/// attributes are named.
+#[test]
+fn every_new_attribute_named_id_class_or_style_is_marked() -> TestResult {
+    let special = r#"android:id="@0x7f010000" class="CustomView" style="@0x7f020000""#;
+    let all = ["id", "class", "style"].map(|name| Some(name.to_owned()));
+
+    let compiled = view(&format!(r#"{special} android:enabled="true""#), None);
+    assert_eq!(marked_attributes(&compiled.serialize()?, "View"), all);
+
+    let mut edited = view(r#"android:enabled="true""#, None);
+    let root = edited.root().expect("root");
+    let reference = ResValue::new(ResValue::REFERENCE, 0x7f01_0000);
+    for name in ["style", "android:id", "class"] {
+        let (namespace, name) = edited.bind_attribute_name_at(root, name, None)?;
+        edited.edit_attributes(root, |document, attributes| {
+            document.put_attribute(attributes, namespace, name, reference);
+        });
+    }
+    let id = edited.make_attribute("id", 0x0101_00d0, reference);
+    edited.insert_child_element(root, "Child", vec![id])?;
+    let edited = AxmlDocument::parse(&edited.serialize()?)?.serialize()?;
+    assert_eq!(marked_attributes(&edited, "View"), all);
+    assert_eq!(
+        marked_attributes(&edited, "Child"),
+        [Some("id".to_owned()), None, None]
+    );
+
+    let mut target = view("", None);
+    let start = compiled.root().expect("root");
+    let subtree =
+        &compiled.events()[start..=axml::element_end(compiled.events(), start).expect("end")];
+    let adopted = target.adopt(compiled.string_pool(), subtree, None)?;
+    target.insert_events(0, adopted)?;
+    assert_eq!(marked_attributes(&target.serialize()?, "View"), all);
+
+    let others = view(r#"android:enabled="true" id="plain" name="style""#, None);
+    assert_eq!(
+        marked_attributes(&others.serialize()?, "View"),
+        [None, None, None]
+    );
+    Ok(())
+}
+
 #[test]
 fn structural_xml_edits_require_a_complete_parent_and_preserve_child_order() -> TestResult {
     let mut doc = axml::build_document("<tree><existing/></tree>", None)?;
