@@ -58,6 +58,8 @@ A [mount build](8_app_files.md#mount-builds) leaves out every patch that changes
 
 The `resources` of a running patch: the app's compiled resource table. Lookups of a name that doesn't exist return null or `false`.
 
+An APK merged from splits also holds the resources of the app's feature modules. A name that both the app and a module define is the app's. Replacing a resource changes it where it is defined, and a new one goes with the app's own.
+
 **Finding resources**
 
 | Member | Description |
@@ -65,7 +67,7 @@ The `resources` of a running patch: the app's compiled resource table. Lookups o
 | `id(resType: String, resName: String): UInt?` | A resource's id, such as `id("string", "app_name")`. |
 | `exists(resType: String, resName: String): Boolean` | Whether the resource exists. |
 | `exists(resType: String, resName: String, qualifiers: String): Boolean` | Whether the resource has a value in the configuration `qualifiers` names, written as for `addFile`. `""` is the default configuration. |
-| `names(resType: String): List<String>` | The names of every resource of a type, in id order. |
+| `names(resType: String): List<String>` | The names of every resource of a type, once each, in id order. |
 | `owningComponent(resType: String, resName: String): String?` | The name of the APK that defines the resource. |
 | `owningComponent(resId: UInt): String?` | The same, by id. |
 | `components(): List<String>` | The names of every APK in the app. |
@@ -92,7 +94,7 @@ The `resources` of a running patch: the app's compiled resource table. Lookups o
 | `addId(name: String): UInt?` | Adds an `id` resource, as `@+id/name` does. |
 | `addRaw(resType: String, name: String, dataType: UByte, data: UInt): UInt?` | Adds a value with an Android type byte and its raw bits, for types the helpers don't cover. |
 | `getRaw(resType: String, resName: String): Long?` | A value's raw bits. |
-| `setPackageName(name: String)` | Renames the resource table's package. An app installed under a new package needs this, because Android's by-name lookups match the table's package name. |
+| `setPackageName(name: String)` | Renames the app's package in the resource table. An app installed under a new package needs this, because Android's by-name lookups match the table's package name. |
 
 **Files and XML**
 

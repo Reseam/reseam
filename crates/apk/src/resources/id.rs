@@ -4,6 +4,8 @@
 use crate::res_value::ResValue;
 
 pub(super) const FRAMEWORK_PACKAGE: u32 = 0x01;
+/// The package id aapt gives an app's own resources.
+pub(super) const APP_PACKAGE: u32 = 0x7f;
 
 /// `0xPPTTEEEE`: package, type and entry index.
 pub(super) fn res_id(package_id: u32, type_id: u8, entry_index: usize) -> u32 {

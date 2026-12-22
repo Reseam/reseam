@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::id::ResourceAddress;
+use super::lookup::find_entry_in;
 use super::{EntryValue, ResEntry, ResourceTable, config_for_qualifiers, package};
 use crate::error::{ApkError, Result, invalid};
 use crate::res_value::ResValue;
 
 impl ResourceTable {
-    /// Renames the first package. `Resources.getIdentifier(name, type, context.getPackageName())`
+    /// Renames the app's package. `Resources.getIdentifier(name, type, context.getPackageName())`
     /// matches the table's package name, so an app installed under a new package name finds
     /// none of its own resources by name until the table is renamed with it.
     pub fn set_package_name(&mut self, name: &str) -> Result<()> {
@@ -17,9 +18,10 @@ impl ResourceTable {
                 format!("{name} is longer than a package header holds"),
             ));
         }
+        let app = self.app_package();
         let package = self
             .packages
-            .first_mut()
+            .get_mut(app)
             .ok_or_else(|| invalid("resource package", "the table has no package"))?;
         package.set_name(name);
         Ok(())
@@ -118,6 +120,8 @@ impl ResourceTable {
         self.put_entry(type_name, entry_name, value, qualifiers, None)
     }
 
+    /// Writes the entry in the package that has it. A new one goes into the package of `id`, or
+    /// else into the app's own.
     fn put_entry(
         &mut self,
         type_name: &str,
@@ -126,53 +130,66 @@ impl ResourceTable {
         qualifiers: &str,
         id: Option<u32>,
     ) -> Result<Option<u32>> {
-        let Some(package) = self.packages.first_mut() else {
+        let (package, existing) = match id {
+            None => {
+                let existing = self.find_entry(type_name, entry_name)?;
+                let package = existing.map_or(Some(self.app_package()), |entry| {
+                    self.package_index(entry.package_id)
+                });
+                (package, existing)
+            }
+            Some(id) => {
+                let package = self
+                    .package_index(ResourceAddress::decode(id).package_id)
+                    .ok_or_else(|| misplaced(type_name, entry_name, id, FOREIGN_ID))?;
+                let existing = find_entry_in(&self.packages[package], type_name, entry_name)?;
+                (Some(package), existing)
+            }
+        };
+        let Some(package) = package.and_then(|index| self.packages.get_mut(index)) else {
             return Ok(None);
         };
         let config = config_for_qualifiers(qualifiers, package.config_len())?;
         let Some(type_id) = package.ensure_type(type_name)? else {
             return Ok(None);
         };
-        let existing_key = package.key_strings.find(entry_name)?;
-        let existing_index = existing_key
-            .map(|key| package.entry_index(type_id, key))
-            .transpose()?
-            .flatten();
+        let existing = existing.map(|entry| entry.entry_index);
         let entry_index = match id {
-            None => existing_index.unwrap_or_else(|| package.entry_count(type_id)),
+            None => existing.unwrap_or_else(|| package.entry_count(type_id)),
             Some(id) => {
                 let index = ResourceAddress::decode(id).entry_index;
-                let named = |reason: &str| {
-                    invalid(
-                        "resource id",
-                        format!("{type_name}/{entry_name} at {id:#010x}: {reason}"),
-                    )
-                };
+                let misplaced = |reason| misplaced(type_name, entry_name, id, reason);
                 if package.resource_id(type_id, index)? != id {
-                    return Err(named("not an id of this package and type"));
+                    return Err(misplaced(FOREIGN_ID));
                 }
-                match existing_index {
+                match existing {
                     Some(existing) if existing != index => {
-                        return Err(named("the name has another id"));
+                        return Err(misplaced("the name has another id"));
                     }
                     None if package.entry_key(type_id, index)?.is_some() => {
-                        return Err(named("another entry has the id"));
+                        return Err(misplaced("another entry has the id"));
                     }
                     _ => index,
                 }
             }
         };
         package.resource_id(type_id, entry_index)?;
-        let key = match existing_key {
-            Some(key) => key,
-            None => package.key_strings.intern(entry_name)?,
-        };
+        let key = package.key_strings.intern(entry_name)?;
         let chunk = package.config_type(type_id, config);
         let flags = chunk.entry(entry_index)?.map_or(0, |current| current.flags);
         chunk.set(entry_index, Some(ResEntry { flags, key, value }))?;
         package.grow_type(type_id, entry_index + 1);
         Ok(Some(package.resource_id(type_id, entry_index)?))
     }
+}
+
+const FOREIGN_ID: &str = "not an id of this package and type";
+
+fn misplaced(type_name: &str, entry_name: &str, id: u32, reason: &str) -> ApkError {
+    invalid(
+        "resource id",
+        format!("{type_name}/{entry_name} at {id:#010x}: {reason}"),
+    )
 }
 
 fn refused(type_name: &str, entry_name: &str) -> ApkError {

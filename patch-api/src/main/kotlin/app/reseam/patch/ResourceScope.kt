@@ -58,10 +58,10 @@ class ResourceScope internal constructor(private val componentName: String? = nu
     fun component(name: String): ResourceScope = ResourceScope(name)
 
     /**
-     * Renames the resource table's package. An app installed under a new package name needs this:
-     * `Resources.getIdentifier(name, type, context.packageName)` matches the table's package name,
-     * so every by-name lookup of the app's own resources fails until the table carries the new
-     * name. Fails for a name over 127 UTF-16 units.
+     * Renames the app's package in the resource table. An app installed under a new package name
+     * needs this: `Resources.getIdentifier(name, type, context.packageName)` matches the table's
+     * package name, so every by-name lookup of the app's own resources fails until the table
+     * carries the new name. Fails for a name over 127 UTF-16 units.
      */
     fun setPackageName(name: String) = resSetPackageName(componentName, name)
 

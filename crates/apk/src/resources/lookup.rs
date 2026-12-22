@@ -4,6 +4,8 @@
 use std::borrow::Cow;
 use std::fmt;
 
+use rustc_hash::FxHashSet;
+
 use super::config::{config_for_qualifiers, same_config};
 use super::id::{EntryLocation, FRAMEWORK_PACKAGE, ResourceAddress};
 use super::{ResEntry, ResPackage, ResType, ResourceTable};
@@ -86,7 +88,7 @@ impl ResourceTable {
         resource_name_of(Some(self), res_id)
     }
 
-    /// Find a resource ID by type and name.
+    /// Find a resource ID by type and name. A name several packages define is the app's own.
     ///
     /// Returns `None` when the name is absent. A malformed possible match is
     /// reported as an error; an entry with a different readable key is skipped.
@@ -178,24 +180,17 @@ impl ResourceTable {
         )
     }
 
+    /// The name of every `type_name` resource in any package, once each, in id order.
     pub fn resource_names(&self, type_name: &str) -> Result<Vec<String>> {
-        let Some(package) = self.packages.first() else {
-            return Ok(Vec::new());
-        };
-        let Some(type_id) = package.local_type(type_name)? else {
-            return Ok(Vec::new());
-        };
-        (0..package.entry_count(type_id))
-            .filter_map(|index| package.entry_key(type_id, index).transpose())
-            .map(|key| {
-                let key = key?;
-                package
-                    .key_strings
-                    .get(key)?
-                    .map(Cow::into_owned)
-                    .ok_or_else(|| invalid("resource key", format!("invalid index {key}")))
-            })
-            .collect()
+        let mut packages: Vec<_> = self.packages.iter().collect();
+        packages.sort_by_key(|package| package.id);
+        let mut names = Vec::new();
+        for package in packages {
+            names.extend(package.entry_names(type_name)?);
+        }
+        let mut seen = FxHashSet::default();
+        names.retain(|name| seen.insert(name.clone()));
+        Ok(names)
     }
 
     pub fn has_entry_in(
@@ -256,14 +251,13 @@ impl ResourceTable {
         entry_name: &str,
     ) -> Result<Option<EntryLocation>> {
         first_found(
-            self.packages
-                .iter()
+            self.packages_by_precedence()
                 .map(|package| find_entry_in(package, type_name, entry_name)),
         )
     }
 }
 
-fn find_entry_in(
+pub(super) fn find_entry_in(
     package: &ResPackage,
     type_name: &str,
     entry_name: &str,

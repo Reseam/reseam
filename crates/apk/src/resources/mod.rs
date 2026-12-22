@@ -28,6 +28,7 @@ use reseam_storage::Bytes;
 
 use crate::error::Result;
 use crate::string_pool::StringPool;
+use id::APP_PACKAGE;
 
 pub use attribute::{AttrFormats, AttrSymbol};
 pub use config::{config_for_qualifiers, qualifiers};
@@ -85,6 +86,28 @@ impl ResourceTable {
 
     pub fn packages(&self) -> &[ResPackage] {
         &self.packages
+    }
+
+    /// The index of the app's own package. An APK merged from splits also holds the packages of
+    /// its feature modules, before or after the app's. A feature module's own table has only that
+    /// module's package, under another id.
+    fn app_package(&self) -> usize {
+        self.package_index(APP_PACKAGE).unwrap_or(0)
+    }
+
+    fn package_index(&self, id: u32) -> Option<usize> {
+        self.packages.iter().position(|package| package.id == id)
+    }
+
+    /// Every package in the order a name is looked up: the app's own, then the others as the file
+    /// orders them.
+    fn packages_by_precedence(&self) -> impl Iterator<Item = &ResPackage> {
+        let app = self.app_package();
+        let others = self.packages.iter().enumerate();
+        self.packages
+            .get(app)
+            .into_iter()
+            .chain(others.filter_map(move |(index, package)| (index != app).then_some(package)))
     }
 
     /// The global string pool, which simple string values index.
