@@ -11,7 +11,7 @@ internal object ColorCode {
         else String.format(Locale.ROOT, "#%06X", color and RGB)
 
     fun parse(code: String): Int? {
-        val digits = code.trim().takeIf { it.startsWith('#') }?.drop(1) ?: return null
+        val digits = code.trim().removePrefix("#")
         if (!digits.all { it in HEX }) return null
         return when (digits.length) {
             6 -> (digits.toLong(16) or OPAQUE).toInt()

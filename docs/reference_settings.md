@@ -126,11 +126,11 @@ A number's slider, in the row or in a dialog, has − and + buttons beside its v
 
 ### `ColorSetting`
 
-A color setting. Its row shows the summary beside a swatch of the color, and a tap opens a picker with hue, saturation and brightness sliders and the color code. Extensions read it as a [`ColorValue`](reference_runtime.md#colorvalue).
+A color setting. Its row shows the summary beside a swatch of the color, and a tap opens a picker with a grid of colors and the color code. Extensions read it as a [`ColorValue`](reference_runtime.md#colorvalue).
 
 | Member | Description |
 |---|---|
-| `opacity: Boolean` | Whether the picker also sets the alpha. Without it the color is opaque. |
+| `opacity: Boolean` | Whether the picker also has a strip for the alpha. Without it the color is opaque. |
 | `choice: ChoiceSetting?` | The choice picked with the color in the same dialog, if any. Its row shows the chosen title when the color has no summary. |
 
 ### `FolderSetting`

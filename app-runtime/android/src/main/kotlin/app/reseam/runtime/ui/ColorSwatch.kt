@@ -10,6 +10,7 @@ import android.view.View
 class ColorSwatch internal constructor(ui: Ui, private val size: Int) : View(ui.context) {
     private val outline = ui.colors.outline
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val checkerboard = checkerboardPaint(ui)
     private val stroke = ui.px(1).toFloat()
 
     var color: Int = 0
@@ -28,6 +29,7 @@ class ColorSwatch internal constructor(ui: Ui, private val size: Int) : View(ui.
 
     override fun onDraw(canvas: Canvas) {
         val radius = size / 2f - stroke
+        canvas.drawCircle(size / 2f, size / 2f, radius, checkerboard)
         paint.style = Paint.Style.FILL
         paint.color = color
         canvas.drawCircle(size / 2f, size / 2f, radius, paint)

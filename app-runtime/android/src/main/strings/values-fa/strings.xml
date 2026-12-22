@@ -42,9 +42,6 @@
     <string name="import_nothing_applies">هیچ‌یک از تنظیمات این فایل مربوط به این برنامه نیست.</string>
     <string name="ok">تأیید</string>
     <string name="no_app_for_link">هیچ برنامه‌ای نمی‌تواند این پیوند را باز کند</string>
-    <string name="color_hue">فام</string>
-    <string name="color_saturation">اشباع</string>
-    <string name="color_brightness">روشنایی</string>
     <string name="color_opacity">کدری</string>
     <string name="color_code">کد رنگ</string>
     <string name="settings_as_text">تنظیمات به صورت متن</string>

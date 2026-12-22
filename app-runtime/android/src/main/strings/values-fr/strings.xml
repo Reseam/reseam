@@ -42,9 +42,6 @@
     <string name="import_nothing_applies">Aucun des paramètres de ce fichier n’appartient à cette application.</string>
     <string name="ok">OK</string>
     <string name="no_app_for_link">Aucune application ne peut ouvrir ce lien</string>
-    <string name="color_hue">Teinte</string>
-    <string name="color_saturation">Saturation</string>
-    <string name="color_brightness">Luminosité</string>
     <string name="color_opacity">Opacité</string>
     <string name="color_code">Code couleur</string>
     <string name="settings_as_text">Paramètres en texte</string>

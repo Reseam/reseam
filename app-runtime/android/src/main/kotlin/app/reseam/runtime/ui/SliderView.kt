@@ -23,7 +23,7 @@ import kotlin.math.roundToInt
  * touched last. Each position gets a dot on the track while the steps are wide enough to tell
  * apart.
  */
-class SliderView internal constructor(ui: Ui, private val steps: Int, thumbs: Int) :
+open class SliderView internal constructor(ui: Ui, private val steps: Int, thumbs: Int) :
     View(ui.context) {
     private val colors = ui.colors
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -83,11 +83,15 @@ class SliderView internal constructor(ui: Ui, private val steps: Int, thumbs: In
         else distances.indexOf(closest)
     }
 
-    private val trackStart: Float
-        get() = paddingLeft + THUMB * density / 2
+    /** How far the first and the last position are from the ends of the view. */
+    protected open val endInset: Float
+        get() = THUMB * density / 2
 
-    private val trackEnd: Float
-        get() = width - paddingRight - THUMB * density / 2
+    protected val trackStart: Float
+        get() = paddingLeft + endInset
+
+    protected val trackEnd: Float
+        get() = width - paddingRight - endInset
 
     private fun positionAt(x: Float): Int {
         val fraction = ((x - trackStart) / (trackEnd - trackStart)).coerceIn(0f, 1f)
@@ -139,7 +143,7 @@ class SliderView internal constructor(ui: Ui, private val steps: Int, thumbs: In
         )
     }
 
-    private fun xOf(position: Int): Float {
+    protected fun xOf(position: Int): Float {
         val fraction = position.toFloat() / steps
         val directed = if (layoutDirection == LAYOUT_DIRECTION_RTL) 1f - fraction else fraction
         return trackStart + (trackEnd - trackStart) * directed

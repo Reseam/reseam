@@ -44,9 +44,6 @@
     <string name="import_nothing_applies">Жодне з налаштувань у цьому файлі не належить цьому застосунку.</string>
     <string name="ok">OK</string>
     <string name="no_app_for_link">Немає застосунку, який може відкрити це посилання</string>
-    <string name="color_hue">Відтінок</string>
-    <string name="color_saturation">Насиченість</string>
-    <string name="color_brightness">Яскравість</string>
     <string name="color_opacity">Непрозорість</string>
     <string name="color_code">Код кольору</string>
     <string name="settings_as_text">Налаштування як текст</string>

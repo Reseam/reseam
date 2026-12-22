@@ -42,9 +42,6 @@
     <string name="import_nothing_applies">Keine der Einstellungen in dieser Datei gehört zu dieser App.</string>
     <string name="ok">OK</string>
     <string name="no_app_for_link">Keine App kann diesen Link öffnen</string>
-    <string name="color_hue">Farbton</string>
-    <string name="color_saturation">Sättigung</string>
-    <string name="color_brightness">Helligkeit</string>
     <string name="color_opacity">Deckkraft</string>
     <string name="color_code">Farbcode</string>
     <string name="settings_as_text">Einstellungen als Text</string>

@@ -42,9 +42,6 @@
     <string name="import_nothing_applies">Nessuna delle impostazioni in questo file appartiene a questa app.</string>
     <string name="ok">OK</string>
     <string name="no_app_for_link">Nessuna app può aprire questo link</string>
-    <string name="color_hue">Tonalità</string>
-    <string name="color_saturation">Saturazione</string>
-    <string name="color_brightness">Luminosità</string>
     <string name="color_opacity">Opacità</string>
     <string name="color_code">Codice colore</string>
     <string name="settings_as_text">Impostazioni come testo</string>

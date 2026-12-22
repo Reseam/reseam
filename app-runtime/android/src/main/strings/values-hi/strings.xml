@@ -42,9 +42,6 @@
     <string name="import_nothing_applies">इस फ़ाइल की कोई भी सेटिंग इस ऐप की नहीं है।</string>
     <string name="ok">ठीक है</string>
     <string name="no_app_for_link">कोई भी ऐप यह लिंक नहीं खोल सकता</string>
-    <string name="color_hue">ह्यू</string>
-    <string name="color_saturation">संतृप्ति</string>
-    <string name="color_brightness">चमक</string>
     <string name="color_opacity">अपारदर्शिता</string>
     <string name="color_code">रंग कोड</string>
     <string name="settings_as_text">टेक्स्ट के रूप में सेटिंग्स</string>
