@@ -88,7 +88,7 @@ class ListItem internal constructor(private val ui: Ui, title: CharSequence?) :
         trailingView?.let(::removeView)
         trailingView = view
         view?.let {
-            it.isClickable = isEnabled
+            it.setEnabledWithin(isEnabled)
             addView(
                 it,
                 LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
@@ -119,7 +119,7 @@ class ListItem internal constructor(private val ui: Ui, title: CharSequence?) :
     override fun setEnabled(enabled: Boolean) {
         super.setEnabled(enabled)
         alpha = if (enabled) 1f else Tokens.DISABLED
-        trailingView?.isClickable = enabled
+        trailingView?.setEnabledWithin(enabled)
         belowViews.forEach { it.setEnabledWithin(enabled) }
     }
 
