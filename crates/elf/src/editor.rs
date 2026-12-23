@@ -24,6 +24,8 @@ pub struct Editor {
     image: ElfImage,
     /// Where the functions lie, read on the first lookup that needs it.
     code: OnceLock<Code>,
+    /// The same for a library whose unwind table leaves out code a lookup matched.
+    walked: OnceLock<Code>,
     /// File offsets and the bytes written there, in the order they were made.
     edits: Vec<(usize, Vec<u8>)>,
     /// How many edits there were when each savepoint opened.
@@ -36,6 +38,7 @@ impl Editor {
         Ok(Self {
             image: ElfImage::parse(source)?,
             code: OnceLock::new(),
+            walked: OnceLock::new(),
             edits: Vec::new(),
             journal: Journal::default(),
         })
@@ -133,6 +136,7 @@ impl Editor {
                 }
             }
             out.write_all(&buffer)?;
+            self.image.release_pages();
         }
         out.flush()?;
         Ok(())

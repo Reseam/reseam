@@ -7,7 +7,8 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::function::walk;
 use super::surroundings::Surroundings;
-use super::walked::Walked;
+use super::walked::{Reached, Walked};
+use crate::a64::FunctionTable;
 use crate::data::LoadedData;
 use crate::error::Result;
 use crate::file::{ElfImage, Section};
@@ -52,7 +53,7 @@ pub(super) struct Discovery<'a> {
     /// Addresses the library or its code holds as it holds a function's. Some are labels inside
     /// a function, so they are looked at once every function that calls lead to is known.
     pointers: BTreeSet<u64>,
-    pub(super) functions: BTreeMap<u64, Walked>,
+    functions: BTreeMap<u64, Reached>,
     /// Functions that never return, and the words that hold the addresses of imported ones.
     endless: FxHashSet<u64>,
     /// The functions that call or jump to each function.
@@ -89,10 +90,14 @@ impl<'a> Discovery<'a> {
             }
             discovery.entry(symbol.value);
         }
+        if let Some(table) = FunctionTable::read(image)? {
+            table.starts(image).for_each(|start| discovery.entry(start));
+        }
         Ok(discovery)
     }
 
-    pub(super) fn run(&mut self) {
+    /// Finds every function the code reaches, by entry.
+    pub(super) fn run(mut self) -> BTreeMap<u64, Reached> {
         self.walk_waiting();
         while !self.pointers.is_empty() {
             let mut pointers = std::mem::take(&mut self.pointers);
@@ -109,6 +114,7 @@ impl<'a> Discovery<'a> {
                 }
             }
         }
+        self.functions
     }
 
     fn walk_waiting(&mut self) {
@@ -128,7 +134,7 @@ impl<'a> Discovery<'a> {
         }
         let mut others = walked.left_for.iter();
         let endless = !walked.returns && others.all(|other| self.endless.contains(other));
-        self.functions.insert(entry, walked);
+        self.functions.insert(entry, walked.into());
         if endless {
             self.never_returns(entry);
         }

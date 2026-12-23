@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use std::collections::BTreeMap;
+use std::ops::Range;
 
 use super::flow::{Flow, flow};
 use super::surroundings::Surroundings;
@@ -39,6 +40,48 @@ impl Walked {
         self.stretches.last_key_value().map_or(0, |(_, &end)| end)
     }
 
+    pub(super) fn holds(&self, address: u64) -> bool {
+        self.stretches
+            .range(..=address)
+            .next_back()
+            .is_some_and(|(_, &end)| address < end)
+    }
+}
+
+/// What stays of a function's walk while others are walked, in as little memory as it takes: a
+/// large library has hundreds of thousands of functions.
+pub(super) struct Reached {
+    /// The stretches of code execution reaches, in address order.
+    pub(super) stretches: Box<[Range<u64>]>,
+    /// The addresses in loaded data the code computes.
+    pub(super) references: Box<[u64]>,
+    branches: Box<[u64]>,
+    pub(super) incomplete: bool,
+}
+
+impl From<Walked> for Reached {
+    fn from(walked: Walked) -> Self {
+        let mut stretches: Vec<Range<u64>> = Vec::new();
+        for (start, end) in walked.stretches {
+            match stretches.last_mut() {
+                Some(last) if last.end == start => last.end = end,
+                _ => stretches.push(start..end),
+            }
+        }
+        Self {
+            stretches: stretches.into(),
+            references: walked.references.into(),
+            branches: walked.branches.into(),
+            incomplete: walked.incomplete,
+        }
+    }
+}
+
+impl Reached {
+    pub(super) fn end(&self) -> u64 {
+        self.stretches.last().map_or(0, |stretch| stretch.end)
+    }
+
     /// Whether `address` is a place inside the function. Code that only follows a call is not,
     /// since the call may never return and another function start there.
     pub(super) fn holds_label(&self, address: u64, surroundings: &Surroundings<'_>) -> bool {
@@ -51,9 +94,9 @@ impl Walked {
     }
 
     pub(super) fn holds(&self, address: u64) -> bool {
-        self.stretches
-            .range(..=address)
-            .next_back()
-            .is_some_and(|(_, &end)| address < end)
+        let after = self
+            .stretches
+            .partition_point(|stretch| stretch.start <= address);
+        after > 0 && address < self.stretches[after - 1].end
     }
 }

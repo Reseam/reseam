@@ -7,6 +7,7 @@
 mod a64;
 mod arm;
 mod branches;
+mod partial_unwind;
 mod pattern;
 mod walk;
 

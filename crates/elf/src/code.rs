@@ -16,8 +16,8 @@ pub(crate) enum Code {
         functions: a64::FunctionTable,
         references: OnceLock<References>,
     },
-    /// The functions of an AArch64 library without one are found by walking the code, which
-    /// indexes their references.
+    /// The functions of an AArch64 library without one, or of code its table leaves out, are
+    /// found by walking the code, which indexes their references.
     A64Walk(a64::CodeWalk),
     /// 32-bit ARM functions are found by walking the code, which indexes their references.
     Arm(arm::CodeMap),
@@ -31,10 +31,20 @@ impl Code {
                     functions,
                     references: OnceLock::new(),
                 },
-                None => Self::A64Walk(a64::CodeWalk::new(image)?),
+                None => Self::walk(image)?,
             },
             Machine::Arm => Self::Arm(arm::walk(image)?),
         })
+    }
+
+    /// The functions of an AArch64 library's code, whatever its unwind table covers.
+    pub(crate) fn walk(image: &ElfImage) -> Result<Self> {
+        Ok(Self::A64Walk(a64::CodeWalk::new(image)?))
+    }
+
+    /// Whether the functions come from an unwind table, which can leave some out.
+    pub(crate) fn is_from_table(&self) -> bool {
+        matches!(self, Self::A64 { .. })
     }
 
     pub(crate) fn references(&self, image: &ElfImage) -> Result<&References> {

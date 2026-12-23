@@ -95,6 +95,11 @@ impl ElfImage {
         })
     }
 
+    /// Drops the library's resident pages after a pass over its code or its whole file.
+    pub(crate) fn release_pages(&self) {
+        self.bytes.release_pages();
+    }
+
     pub(crate) fn bytes(&self) -> &[u8] {
         self.bytes.as_bytes()
     }

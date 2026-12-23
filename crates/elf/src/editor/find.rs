@@ -21,27 +21,38 @@ struct Matches {
     unplaced: usize,
 }
 
-impl Editor {
-    /// The function of the original library matching `query`.
-    pub fn find_function(&self, query: &Query<'_>) -> Result<Function> {
-        let Matches {
-            functions,
-            unplaced,
-        } = self.matches(query)?;
-        let mut candidates: Vec<Function> = functions.into_values().collect();
-        let count = candidates.len();
+impl Matches {
+    /// The only function, or the one at the index `query` names.
+    fn take(self, query: &Query<'_>) -> Result<Function> {
+        let mut functions: Vec<Function> = self.functions.into_values().collect();
+        let count = functions.len();
         match query.nth {
-            None if count == 1 => Ok(candidates.remove(0)),
-            Some(index) if index < count => Ok(candidates.remove(index)),
+            None if count == 1 => Ok(functions.remove(0)),
+            Some(index) if index < count => Ok(functions.remove(index)),
             _ => Err(ElfError::Match {
                 query: query.to_string(),
                 count,
-                unplaced,
+                unplaced: self.unplaced,
             }),
         }
     }
+}
 
-    fn matches(&self, query: &Query<'_>) -> Result<Matches> {
+impl Editor {
+    /// The function of the original library matching `query`. When the unwind table leaves out code
+    /// the query matches and has no answer to it, the code is walked for one.
+    pub fn find_function(&self, query: &Query<'_>) -> Result<Function> {
+        let matches = self.matches(query, Self::code)?;
+        let left_out = matches.unplaced > 0 && self.code()?.is_from_table();
+        let found = match matches.take(query) {
+            Err(_) if left_out => self.matches(query, Self::walked)?.take(query),
+            taken => taken,
+        };
+        self.image.release_pages();
+        found
+    }
+
+    fn matches(&self, query: &Query<'_>, code: fn(&Self) -> Result<&Code>) -> Result<Matches> {
         let mut matches = query
             .symbol
             .map(|symbol| self.image.symbol_functions(symbol))
@@ -51,8 +62,8 @@ impl Editor {
                 unplaced: 0,
             });
         let constraints = (query.strings.iter())
-            .map(|text| self.referencing(text.as_bytes()))
-            .chain(query.patterns.iter().map(|pattern| self.holding(pattern)));
+            .map(|text| self.referencing(text.as_bytes(), code))
+            .chain((query.patterns.iter()).map(|pattern| self.holding(pattern, code(self)?)));
         for matching in constraints {
             let matching = matching?;
             matches = Some(match matches {
@@ -71,12 +82,12 @@ impl Editor {
     }
 
     /// The functions whose code computes the address of `text`, by start address.
-    fn referencing(&self, text: &[u8]) -> Result<Matches> {
+    fn referencing(&self, text: &[u8], code: fn(&Self) -> Result<&Code>) -> Result<Matches> {
         let targets: FxHashSet<u64> = data_addresses(&self.image, text)?.into_iter().collect();
         if targets.is_empty() {
             return Ok(Matches::default());
         }
-        let references = self.code()?.references(&self.image)?;
+        let references = code(self)?.references(&self.image)?;
         Ok(Matches {
             functions: by_address(references.referencing(&targets).into_iter()),
             unplaced: references.unplaced(&targets),
@@ -84,8 +95,7 @@ impl Editor {
     }
 
     /// The functions whose code holds a match of `pattern`, by start address.
-    fn holding(&self, pattern: &Pattern) -> Result<Matches> {
-        let code = self.code()?;
+    fn holding(&self, pattern: &Pattern, code: &Code) -> Result<Matches> {
         let mut matches = Matches::default();
         for section in self
             .image
@@ -142,6 +152,15 @@ impl Editor {
         }
         let code = Code::read(&self.image)?;
         Ok(self.code.get_or_init(|| code))
+    }
+
+    /// Where the functions lie by walking the code of an AArch64 library, table or not.
+    fn walked(&self) -> Result<&Code> {
+        if let Some(code) = self.walked.get() {
+            return Ok(code);
+        }
+        let code = Code::walk(&self.image)?;
+        Ok(self.walked.get_or_init(|| code))
     }
 }
 
