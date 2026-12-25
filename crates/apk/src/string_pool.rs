@@ -13,13 +13,31 @@ use std::sync::OnceLock;
 
 use reseam_storage::Bytes;
 use rustc_hash::FxHasher;
+use zerocopy::little_endian::U32;
+use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
 
+use crate::chunk::RawChunkHeader;
 use crate::error::{Result, invalid};
 
 pub(crate) const CHUNK_STRING_POOL: u16 = 0x0001;
 const HEADER_LEN: usize = 28;
 const FLAG_UTF8: u32 = 1 << 8;
 const UTF8_LENGTH_MASK: usize = 0x7fff;
+
+#[derive(Debug, Clone, Copy, FromBytes, IntoBytes, KnownLayout, Immutable, Unaligned)]
+#[repr(C)]
+pub(super) struct RawStringPoolHeader {
+    pub chunk: RawChunkHeader,
+    pub string_count: U32,
+    pub style_count: U32,
+    pub flags: U32,
+    pub strings_start: U32,
+    pub styles_start: U32,
+}
+
+const _: () = {
+    assert!(size_of::<RawStringPoolHeader>() == HEADER_LEN);
+};
 
 /// Encoding used for newly added strings. Parsed strings retain their original bytes.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

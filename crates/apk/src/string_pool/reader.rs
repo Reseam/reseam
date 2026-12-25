@@ -1,26 +1,29 @@
 // SPDX-FileCopyrightText: 2026 Reseam contributors <https://reseam.app>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use super::{FLAG_UTF8, HEADER_LEN, StringEncoding, StringPool, UTF8_LENGTH_MASK};
+use super::{
+    FLAG_UTF8, HEADER_LEN, RawStringPoolHeader, StringEncoding, StringPool, UTF8_LENGTH_MASK,
+};
 use crate::error::{Result, invalid, malformed};
-use reseam_bytes::{read_u16, read_u32, require_len};
+use reseam_bytes::{read_ref, read_u16, require_len, slice_at};
 use reseam_storage::Bytes;
 use std::borrow::Cow;
 use std::ops::Range;
+use zerocopy::little_endian::{U16, U32};
 
 impl StringPool {
     pub(crate) fn parse(data: &Bytes, chunk: Range<usize>) -> Result<Self> {
         let buf = &data.as_bytes()[chunk.clone()];
-        require_len(buf, 0, HEADER_LEN, "string pool")?;
-        let header_size = read_u16(buf, 2, "string pool")? as usize;
+        let header: &RawStringPoolHeader = read_ref(buf, 0, "string pool")?;
+        let header_size = header.chunk.header_size.get() as usize;
         if header_size < HEADER_LEN {
             return Err(malformed("string pool", 2, "header is too short"));
         }
-        let string_count = read_u32(buf, 8, "string pool")? as usize;
-        let style_count = read_u32(buf, 12, "string pool")? as usize;
-        let flags = read_u32(buf, 16, "string pool")?;
-        let strings_start = read_u32(buf, 20, "string pool")? as usize;
-        let styles_start = read_u32(buf, 24, "string pool")? as usize;
+        let string_count = header.string_count.get() as usize;
+        let style_count = header.style_count.get() as usize;
+        let flags = header.flags.get();
+        let strings_start = header.strings_start.get() as usize;
+        let styles_start = header.styles_start.get() as usize;
         require_len(
             buf,
             header_size,
@@ -79,17 +82,19 @@ impl StringPool {
         if char_count != value.encode_utf16().count() {
             return Ok(false);
         }
-        Ok(pool[start..start + char_count * 2]
-            .as_chunks::<2>()
-            .0
+        Ok(slice_at::<U16>(pool, start, char_count)
             .iter()
-            .map(|unit| u16::from_le_bytes(*unit))
+            .map(|unit| unit.get())
             .eq(value.encode_utf16()))
+    }
+
+    pub(super) fn raw_offsets(&self) -> &[U32] {
+        slice_at(self.data.as_bytes(), self.offsets_start, self.raw_len)
     }
 
     fn raw_at(&self, i: usize) -> Result<(&[u8], usize)> {
         let data = self.data.as_bytes();
-        let offset = read_u32(data, self.offsets_start + i * 4, "string offset")? as usize;
+        let offset = self.raw_offsets()[i].get() as usize;
         let abs = self
             .strings_start
             .checked_add(offset)
@@ -173,11 +178,9 @@ fn utf16_span(data: &[u8], offset: usize) -> Result<(usize, usize)> {
 
 fn decode_utf16(data: &[u8], offset: usize) -> Result<String> {
     let (pos, char_count) = utf16_span(data, offset)?;
-    let units = data[pos..pos + char_count * 2]
-        .as_chunks::<2>()
-        .0
+    let units = slice_at::<U16>(data, pos, char_count)
         .iter()
-        .map(|unit| u16::from_le_bytes(*unit));
+        .map(|unit| unit.get());
     Ok(char::decode_utf16(units)
         .map(|character| character.unwrap_or(char::REPLACEMENT_CHARACTER))
         .collect())

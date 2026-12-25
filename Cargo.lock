@@ -2159,6 +2159,7 @@ dependencies = [
  "tempfile",
  "thiserror",
  "tracing",
+ "zerocopy",
  "zip",
 ]
 

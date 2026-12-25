@@ -3,13 +3,16 @@
 
 mod element;
 
+use super::wire::{RawAxmlNodeHeader, RawAxmlPair, RawAxmlStartElement, RawAxmlText};
 use super::{
     AxmlDocument, AxmlEvent, CHUNK_END_ELEMENT, CHUNK_END_NAMESPACE, CHUNK_RESOURCE_IDS,
     CHUNK_START_ELEMENT, CHUNK_START_NAMESPACE, CHUNK_TEXT, CHUNK_XML_DOCUMENT, NONE, NodeMetadata,
 };
-use crate::chunk::{self, write_header};
+use crate::chunk::{self, RawChunkHeader, write_header};
 use crate::error::{Result, invalid};
-use reseam_bytes::write_u32;
+use reseam_bytes::{mut_ref_at, ref_at};
+use zerocopy::IntoBytes;
+use zerocopy::little_endian::{U16, U32};
 
 impl AxmlDocument {
     pub fn serialize(&self) -> Result<Vec<u8>> {
@@ -49,9 +52,10 @@ impl AxmlDocument {
             );
             out
         } else {
-            self.header.clone()
+            let mut out = self.header.clone();
+            mut_ref_at::<RawChunkHeader>(&mut out, 0).size.set(size);
+            out
         };
-        out[4..8].copy_from_slice(&size.to_le_bytes());
         out.extend(body);
         out.extend_from_slice(self.suffix.bytes());
         Ok(out)
@@ -65,12 +69,15 @@ impl AxmlDocument {
         } else {
             self.resource_header.clone()
         };
-        let size = u32::try_from(header.len() + self.resource_ids.len() * 4)
+        let size = u32::try_from(header.len() + self.resource_ids.len() * size_of::<U32>())
             .map_err(|_| invalid("axml resource map", "map exceeds 4 GiB"))?;
-        header[4..8].copy_from_slice(&size.to_le_bytes());
+        mut_ref_at::<RawChunkHeader>(&mut header, 0).size.set(size);
         out.extend(header);
+        #[cfg(target_endian = "little")]
+        out.extend_from_slice(self.resource_ids.as_slice().as_bytes());
+        #[cfg(not(target_endian = "little"))]
         for &id in &self.resource_ids {
-            write_u32(out, id);
+            out.extend_from_slice(&id.to_le_bytes());
         }
         Ok(())
     }
@@ -79,22 +86,30 @@ impl AxmlDocument {
 pub(super) fn node_bytes(metadata: &NodeMetadata, kind: u16, body_size: usize) -> (Vec<u8>, usize) {
     let original = metadata.bytes();
     if !original.is_empty() {
-        let header_size = u16::from_le_bytes([original[2], original[3]]) as usize;
+        let chunk: &RawChunkHeader = ref_at(original, 0);
+        let header_size = chunk.header_size.get() as usize;
         let end = if kind == CHUNK_START_ELEMENT {
-            header_size
-                + u16::from_le_bytes([original[header_size + 8], original[header_size + 9]])
-                    as usize
+            let start: &RawAxmlStartElement = ref_at(original, header_size);
+            header_size + start.attr_start.get() as usize
         } else {
             original.len()
         };
         return (original[..end].to_vec(), header_size);
     }
-    let mut bytes = Vec::new();
-    write_header(&mut bytes, kind, 16, 16 + body_size);
-    write_u32(&mut bytes, 0);
-    write_u32(&mut bytes, NONE);
-    bytes.resize(16 + body_size, 0);
-    (bytes, 16)
+    let header_len = size_of::<RawAxmlNodeHeader>();
+    let mut bytes = Vec::with_capacity(header_len + body_size);
+    let node = RawAxmlNodeHeader {
+        chunk: RawChunkHeader {
+            kind: U16::new(kind),
+            header_size: U16::new(header_len as u16),
+            size: U32::new((header_len + body_size) as u32),
+        },
+        line_number: U32::ZERO,
+        comment: U32::new(NONE),
+    };
+    bytes.extend_from_slice(node.as_bytes());
+    bytes.resize(header_len + body_size, 0);
+    (bytes, header_len)
 }
 
 fn encode_event(out: &mut Vec<u8>, event: &AxmlEvent) -> Result<()> {
@@ -114,9 +129,10 @@ fn encode_event(out: &mut Vec<u8>, event: &AxmlEvent) -> Result<()> {
             } else {
                 CHUNK_END_NAMESPACE
             };
-            let (mut bytes, at) = node_bytes(metadata, kind, 8);
-            bytes[at..at + 4].copy_from_slice(&prefix.unwrap_or(NONE).to_le_bytes());
-            bytes[at + 4..at + 8].copy_from_slice(&uri.to_le_bytes());
+            let (mut bytes, at) = node_bytes(metadata, kind, size_of::<RawAxmlPair>());
+            let pair: &mut RawAxmlPair = mut_ref_at(&mut bytes, at);
+            pair.first.set(prefix.unwrap_or(NONE));
+            pair.second.set(*uri);
             bytes
         }
         AxmlEvent::StartElement {
@@ -129,15 +145,15 @@ fn encode_event(out: &mut Vec<u8>, event: &AxmlEvent) -> Result<()> {
             out.extend_from_slice(&bytes);
             return Ok(());
         }
-
         AxmlEvent::EndElement {
             metadata,
             namespace,
             name,
         } => {
-            let (mut bytes, at) = node_bytes(metadata, CHUNK_END_ELEMENT, 8);
-            bytes[at..at + 4].copy_from_slice(&namespace.unwrap_or(NONE).to_le_bytes());
-            bytes[at + 4..at + 8].copy_from_slice(&name.to_le_bytes());
+            let (mut bytes, at) = node_bytes(metadata, CHUNK_END_ELEMENT, size_of::<RawAxmlPair>());
+            let pair: &mut RawAxmlPair = mut_ref_at(&mut bytes, at);
+            pair.first.set(namespace.unwrap_or(NONE));
+            pair.second.set(*name);
             bytes
         }
         AxmlEvent::Text {
@@ -145,12 +161,14 @@ fn encode_event(out: &mut Vec<u8>, event: &AxmlEvent) -> Result<()> {
             text,
             value,
         } => {
-            let (mut bytes, at) = node_bytes(metadata, CHUNK_TEXT, 12);
-            bytes[at..at + 4].copy_from_slice(&text.to_le_bytes());
-            if metadata.bytes().is_empty() {
-                bytes[at + 4..at + 12].copy_from_slice(&value.encoded());
+            let (mut bytes, at) = node_bytes(metadata, CHUNK_TEXT, size_of::<RawAxmlText>());
+            let is_new = metadata.bytes().is_empty();
+            let raw: &mut RawAxmlText = mut_ref_at(&mut bytes, at);
+            raw.text.set(*text);
+            if is_new {
+                raw.value = value.to_raw();
             } else {
-                value.replace_payload(&mut bytes[at + 4..at + 12]);
+                value.replace_payload(&mut raw.value);
             }
             bytes
         }
@@ -167,6 +185,6 @@ fn encode_event(out: &mut Vec<u8>, event: &AxmlEvent) -> Result<()> {
 pub(super) fn finalize_node(mut bytes: Vec<u8>) -> Result<Vec<u8>> {
     let size =
         u32::try_from(bytes.len()).map_err(|_| invalid("axml node", "node exceeds 4 GiB"))?;
-    bytes[4..8].copy_from_slice(&size.to_le_bytes());
+    mut_ref_at::<RawChunkHeader>(&mut bytes, 0).size.set(size);
     Ok(bytes)
 }

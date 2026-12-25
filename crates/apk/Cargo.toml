@@ -24,6 +24,7 @@ quick-xml  = { workspace = true }
 rayon      = { workspace = true }
 tracing    = { workspace = true }
 tempfile   = { workspace = true }
+zerocopy   = { workspace = true }
 
 [dev-dependencies]
 reseam-fixtures = { workspace = true }
