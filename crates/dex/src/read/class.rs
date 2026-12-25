@@ -240,7 +240,7 @@ pub fn read_class_data(
     })
 }
 
-pub(crate) const RECORD_SIZE: usize = 32;
+pub(crate) const RECORD_SIZE: usize = size_of::<crate::wire::RawClassDefItem>();
 
 /// A `class_def_item` as stored in the file.
 #[derive(Debug, Clone, Copy)]
@@ -256,20 +256,16 @@ pub struct RawClassDef {
 }
 
 impl RawClassDef {
-    pub(crate) fn read(buf: &[u8], off: usize) -> Self {
-        let word = |i: usize| {
-            let o = off + i * 4;
-            u32::from_le_bytes([buf[o], buf[o + 1], buf[o + 2], buf[o + 3]])
-        };
+    pub(crate) fn from_wire(raw: &crate::wire::RawClassDefItem) -> Self {
         Self {
-            class_type: word(0),
-            access_flags: word(1),
-            superclass: word(2),
-            interfaces_off: word(3),
-            source_file: word(4),
-            annotations_off: word(5),
-            class_data_off: word(6),
-            static_values_off: word(7),
+            class_type: raw.class_type.get(),
+            access_flags: raw.access_flags.get(),
+            superclass: raw.superclass.get(),
+            interfaces_off: raw.interfaces_off.get(),
+            source_file: raw.source_file.get(),
+            annotations_off: raw.annotations_off.get(),
+            class_data_off: raw.class_data_off.get(),
+            static_values_off: raw.static_values_off.get(),
         }
     }
 

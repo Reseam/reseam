@@ -11,7 +11,8 @@ use crate::model::class::{ClassData, EncodedField, EncodedMethod, MethodKind};
 use crate::read::class::{
     ClassDataCursor, ClassSkeleton, MemberCounts, MethodHeader, read_class_skeleton_at,
 };
-use reseam_bytes::{read_u16, read_u32};
+use crate::wire::RawCodeItemHeader;
+use reseam_bytes::read_ref;
 
 /// A method's identity and frame shape, read without decoding its code.
 #[derive(Debug, Clone, Copy)]
@@ -56,11 +57,13 @@ impl DexFile {
         if header.code_off != 0 {
             let buf = self.raw_bytes(header.code_off)?;
             let base = header.code_off as usize;
-            summary.registers_size = read_u16(buf, base, "code item")?;
-            summary.ins_size = read_u16(buf, base + 2, "code item")?;
-            summary.outs_size = read_u16(buf, base + 4, "code item")?;
-            let insns_size = read_u32(buf, base + 12, "code item")? as usize;
-            summary.instruction_count = count_instructions(buf, base + 16, insns_size)?;
+            let code: &RawCodeItemHeader = read_ref(buf, base, "code item")?;
+            summary.registers_size = code.registers_size.get();
+            summary.ins_size = code.ins_size.get();
+            summary.outs_size = code.outs_size.get();
+            let insns_size = code.insns_size.get() as usize;
+            summary.instruction_count =
+                count_instructions(buf, base + size_of::<RawCodeItemHeader>(), insns_size)?;
         }
         Ok(summary)
     }

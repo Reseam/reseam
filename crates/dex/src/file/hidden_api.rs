@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Reseam contributors <https://reseam.app>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use reseam_bytes::{read_u32, require_len};
+use reseam_bytes::{read_u32, require_len, slice_at};
 use std::borrow::Cow;
 use std::collections::BTreeMap;
+use zerocopy::little_endian::U32;
 
 use super::ClassTable;
 use crate::DexBytes;
@@ -44,8 +45,11 @@ impl HiddenApiData {
         }
         require_len(buf, offset, size, "hidden API")?;
         let mut indexed = Vec::new();
-        for i in 0..classes.len() {
-            let relative = read_u32(buf, offset + 4 + i * 4, "hidden api")? as usize;
+        for (i, relative) in slice_at::<U32>(buf, offset + 4, classes.len())
+            .iter()
+            .enumerate()
+        {
+            let relative = relative.get() as usize;
             if relative == 0 {
                 continue;
             }

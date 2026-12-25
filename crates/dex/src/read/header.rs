@@ -6,31 +6,28 @@ use crate::error::{
 };
 use crate::model::header::{DexHeader, DexVersion};
 use crate::options::ParseOptions;
-use reseam_bytes::{require_len, slice, u32_at};
+use crate::wire::{RawContainerHeaderTail, RawDexHeader};
+use reseam_bytes::{read_ref, require_len};
 
 pub fn read_header_at(buf: &[u8], header_off: usize, opts: ParseOptions) -> Result<DexHeader> {
-    require_len(buf, header_off, 112, "dex header")?;
+    let raw: &RawDexHeader = read_ref(buf, header_off, "dex header")?;
 
-    let mut magic = [0u8; 8];
-    magic.copy_from_slice(slice(buf, header_off, 8, "dex header")?);
-
-    let version = DexVersion::from_magic(magic).ok_or_else(|| {
-        if &buf[header_off..header_off + 4] == b"cdex" {
+    let version = DexVersion::from_magic(raw.magic).ok_or_else(|| {
+        if &raw.magic[..4] == b"cdex" {
             unsupported("dex version", "Compact DEX (CDEX) is not supported")
         } else {
-            invalid_magic(magic)
+            invalid_magic(raw.magic)
         }
     })?;
 
     let expected_header_size = version.header_size();
     require_len(buf, header_off, expected_header_size as usize, "dex header")?;
 
-    let checksum = u32_at(buf, header_off + 0x08);
-    let mut signature = [0u8; 20];
-    signature.copy_from_slice(slice(buf, header_off + 0x0C, 20, "dex header")?);
-    let file_size = u32_at(buf, header_off + 0x20);
-    let header_size = u32_at(buf, header_off + 0x24);
-    let endian_tag = u32_at(buf, header_off + 0x28);
+    let checksum = raw.checksum.get();
+    let signature = raw.signature;
+    let file_size = raw.file_size.get();
+    let header_size = raw.header_size.get();
+    let endian_tag = raw.endian_tag.get();
 
     if header_size != expected_header_size {
         return Err(invalid(
@@ -54,8 +51,10 @@ pub fn read_header_at(buf: &[u8], header_off: usize, opts: ParseOptions) -> Resu
     }
 
     let (container_size, header_offset) = if version.is_container_format() {
-        let cs = u32_at(buf, header_off + 0x70);
-        let ho = u32_at(buf, header_off + 0x74);
+        let tail: &RawContainerHeaderTail =
+            read_ref(buf, header_off + size_of::<RawDexHeader>(), "dex header")?;
+        let cs = tail.container_size.get();
+        let ho = tail.header_offset.get();
         if ho as usize != header_off {
             return Err(invalid(
                 "dex header",
@@ -87,8 +86,8 @@ pub fn read_header_at(buf: &[u8], header_off: usize, opts: ParseOptions) -> Resu
             "logical member exceeds declared container span",
         ));
     }
-    let link_size = u32_at(buf, header_off + 0x2c);
-    let link_off = u32_at(buf, header_off + 0x30);
+    let link_size = raw.link_size.get();
+    let link_off = raw.link_off.get();
     if link_size != 0 {
         require_len(
             &buf[..container_size as usize],
@@ -99,48 +98,37 @@ pub fn read_header_at(buf: &[u8], header_off: usize, opts: ParseOptions) -> Resu
     }
     verify_integrity(buf, header_off, logical_end, checksum, &signature, opts)?;
 
-    Ok(header_fields(
-        buf,
-        header_off,
-        version,
-        checksum,
-        signature,
-        container_size,
-        header_offset,
-    ))
+    Ok(to_header(raw, version, container_size, header_offset))
 }
 
-fn header_fields(
-    buf: &[u8],
-    header_off: usize,
+fn to_header(
+    raw: &RawDexHeader,
     version: DexVersion,
-    checksum: u32,
-    signature: [u8; 20],
     container_size: u32,
     header_offset: u32,
 ) -> DexHeader {
     DexHeader {
         version,
-        checksum,
-        signature,
-        file_size: u32_at(buf, header_off + 0x20),
-        link_size: u32_at(buf, header_off + 0x2c),
-        link_off: u32_at(buf, header_off + 0x30),
-        map_off: u32_at(buf, header_off + 0x34),
-        string_ids_size: u32_at(buf, header_off + 0x38),
-        string_ids_off: u32_at(buf, header_off + 0x3C),
-        type_ids_size: u32_at(buf, header_off + 0x40),
-        type_ids_off: u32_at(buf, header_off + 0x44),
-        proto_ids_size: u32_at(buf, header_off + 0x48),
-        proto_ids_off: u32_at(buf, header_off + 0x4C),
-        field_ids_size: u32_at(buf, header_off + 0x50),
-        field_ids_off: u32_at(buf, header_off + 0x54),
-        method_ids_size: u32_at(buf, header_off + 0x58),
-        method_ids_off: u32_at(buf, header_off + 0x5C),
-        class_defs_size: u32_at(buf, header_off + 0x60),
-        class_defs_off: u32_at(buf, header_off + 0x64),
-        data_size: u32_at(buf, header_off + 0x68),
-        data_off: u32_at(buf, header_off + 0x6C),
+        checksum: raw.checksum.get(),
+        signature: raw.signature,
+        file_size: raw.file_size.get(),
+        link_size: raw.link_size.get(),
+        link_off: raw.link_off.get(),
+        map_off: raw.map_off.get(),
+        string_ids_size: raw.string_ids_size.get(),
+        string_ids_off: raw.string_ids_off.get(),
+        type_ids_size: raw.type_ids_size.get(),
+        type_ids_off: raw.type_ids_off.get(),
+        proto_ids_size: raw.proto_ids_size.get(),
+        proto_ids_off: raw.proto_ids_off.get(),
+        field_ids_size: raw.field_ids_size.get(),
+        field_ids_off: raw.field_ids_off.get(),
+        method_ids_size: raw.method_ids_size.get(),
+        method_ids_off: raw.method_ids_off.get(),
+        class_defs_size: raw.class_defs_size.get(),
+        class_defs_off: raw.class_defs_off.get(),
+        data_size: raw.data_size.get(),
+        data_off: raw.data_off.get(),
         container_size,
         header_offset,
     }

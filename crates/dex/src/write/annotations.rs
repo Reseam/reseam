@@ -13,6 +13,9 @@ use crate::model::map::{
     TYPE_ANNOTATION_ITEM, TYPE_ANNOTATION_SET_ITEM, TYPE_ANNOTATION_SET_REF_LIST,
     TYPE_ANNOTATIONS_DIRECTORY_ITEM,
 };
+use crate::wire::{RawAnnotationsDirectoryHeader, RawMemberAnnotation};
+use zerocopy::IntoBytes;
+use zerocopy::little_endian::U32;
 
 /// A class's annotations directory, its sets and lists named by interned index.
 struct Directory {
@@ -178,17 +181,26 @@ fn write_directories<S: DexSink>(
                 return 0;
             };
             let offset = w.pos();
-            w.write_u32(directory.class.map_or(0, |set| sets[set]));
-            w.write_u32(directory.fields.len() as u32);
-            w.write_u32(directory.methods.len() as u32);
-            w.write_u32(directory.parameters.len() as u32);
+            let header = RawAnnotationsDirectoryHeader {
+                class_annotations_off: U32::new(directory.class.map_or(0, |set| sets[set])),
+                fields_size: U32::new(directory.fields.len() as u32),
+                methods_size: U32::new(directory.methods.len() as u32),
+                parameters_size: U32::new(directory.parameters.len() as u32),
+            };
+            w.write(header.as_bytes());
             for (member, set) in directory.fields.into_iter().chain(directory.methods) {
-                w.write_u32(member);
-                w.write_u32(sets[set]);
+                let raw = RawMemberAnnotation {
+                    member_idx: U32::new(member),
+                    annotations_off: U32::new(sets[set]),
+                };
+                w.write(raw.as_bytes());
             }
             for (member, list) in directory.parameters {
-                w.write_u32(member);
-                w.write_u32(ref_lists[list]);
+                let raw = RawMemberAnnotation {
+                    member_idx: U32::new(member),
+                    annotations_off: U32::new(ref_lists[list]),
+                };
+                w.write(raw.as_bytes());
             }
             offset
         })

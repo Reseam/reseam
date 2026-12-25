@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Reseam contributors <https://reseam.app>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use reseam_bytes::u32_at;
+use reseam_bytes::slice_at;
 use std::borrow::Cow;
 use std::cmp::Ordering;
 use std::hash::{Hash, Hasher};
+use zerocopy::little_endian::U32;
 
 use rustc_hash::FxHasher;
 
@@ -43,9 +44,9 @@ impl StringPool {
         let buf = raw.as_bytes();
         let ids_off = ids_off as usize;
         let count = count as usize;
-        crate::error::require_array(buf, ids_off, count, 4, "string IDs")?;
-        for i in 0..count {
-            validate_item(buf, u32_at(buf, ids_off + i * 4), opts)?;
+        crate::error::require_array(buf, ids_off, count, size_of::<U32>(), "string IDs")?;
+        for off in slice_at::<U32>(buf, ids_off, count) {
+            validate_item(buf, off.get(), opts)?;
         }
         let mut pool = Self {
             raw: Some(raw),
@@ -187,10 +188,12 @@ impl StringPool {
         std::str::from_utf8(bytes).ok().map(str::as_bytes)
     }
 
+    fn raw_ids(&self) -> &[U32] {
+        slice_at(self.raw_bytes(), self.ids_off, self.raw_len)
+    }
+
     fn raw_offset(&self, i: usize) -> u32 {
-        let buf = self.raw_bytes();
-        let o = self.ids_off + i * 4;
-        u32::from_le_bytes([buf[o], buf[o + 1], buf[o + 2], buf[o + 3]])
+        self.raw_ids()[i].get()
     }
 
     fn raw_bytes(&self) -> &[u8] {

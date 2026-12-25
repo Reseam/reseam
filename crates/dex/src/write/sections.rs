@@ -10,6 +10,9 @@ use crate::model::Pool;
 use crate::model::map::{
     TYPE_HEADER_ITEM, TYPE_HIDDENAPI_CLASS_DATA_ITEM, TYPE_MAP_LIST, TYPE_STRING_DATA_ITEM,
 };
+use crate::wire::RawMapItem;
+use zerocopy::IntoBytes;
+use zerocopy::little_endian::{U16, U32};
 
 impl<S: DexSink> DexWriter<S> {
     pub(crate) fn write_dex(
@@ -71,10 +74,13 @@ impl<S: DexSink> DexWriter<S> {
         let map_entries = std::mem::take(&mut self.map_entries);
         self.write_u32(map_entries.len() as u32);
         for entry in &map_entries {
-            self.write_u16(entry.type_code);
-            self.write_u16(0);
-            self.write_u32(entry.size);
-            self.write_u32(entry.offset);
+            let raw = RawMapItem {
+                type_code: U16::new(entry.type_code),
+                unused: U16::ZERO,
+                size: U32::new(entry.size),
+                offset: U32::new(entry.offset),
+            };
+            self.write(raw.as_bytes());
         }
 
         finalize::finalize(

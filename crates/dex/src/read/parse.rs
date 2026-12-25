@@ -6,7 +6,8 @@ use crate::DexBytes;
 use crate::error::Result;
 use crate::file::{ClassTable, DexFile, FileTable, HiddenApiData, IdTable, StringPool};
 use crate::options::ParseOptions;
-use reseam_bytes::{read_u16, read_u32};
+use crate::wire::RawMapItem;
+use reseam_bytes::{read_u32, slice_at};
 use tracing::{debug, instrument};
 
 #[instrument(level = "debug", skip(buf), fields(buffer_len = buf.len(), classes = ?opts.classes))]
@@ -113,19 +114,22 @@ fn parse_single_with_raw(
     let map_off = header.map_off as usize;
     let map_size = read_u32(buf, map_off, "map list")? as usize;
 
-    crate::error::require_array(buf, map_off + 4, map_size, 12, "map list")?;
+    crate::error::require_array(
+        buf,
+        map_off + 4,
+        map_size,
+        size_of::<RawMapItem>(),
+        "map list",
+    )?;
 
     let mut call_site_off: Option<(u32, u32)> = None;
     let mut method_handle_off: Option<(u32, u32)> = None;
     let mut hidden_api_off: Option<(u32, u32)> = None;
 
-    for i in 0..map_size {
-        let entry = map_off + 4 + i * 12;
-        let type_code = read_u16(buf, entry, "map list")?;
-        let size = read_u32(buf, entry + 4, "map list")?;
-        let offset = read_u32(buf, entry + 8, "map list")?;
-
-        match type_code {
+    for item in slice_at::<RawMapItem>(buf, map_off + 4, map_size) {
+        let size = item.size.get();
+        let offset = item.offset.get();
+        match item.type_code.get() {
             0x0007 => call_site_off = Some((offset, size)),
             0x0008 => method_handle_off = Some((offset, size)),
             0xF000 => hidden_api_off = Some((offset, size)),

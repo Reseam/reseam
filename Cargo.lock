@@ -2226,6 +2226,7 @@ dependencies = [
  "tempfile",
  "thiserror",
  "tracing",
+ "zerocopy",
  "zlib-rs",
 ]
 

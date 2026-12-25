@@ -14,7 +14,9 @@ use crate::model::{TypeIdx, TypeList};
 use crate::read::class::{RECORD_SIZE, RawClassDef};
 use crate::read::type_list::{read_type_list, validate_type_list};
 use crate::search::index::ClassRefs;
+use crate::wire::RawClassDefItem;
 use by_type::TypeIndex;
+use reseam_bytes::{ref_at, slice_at};
 pub(crate) use undo::Undone;
 use undo::{ClassKey, ClassUndo, Prior};
 
@@ -68,10 +70,10 @@ impl ClassTable {
         let off = off as usize;
         let count = count as usize;
         crate::error::require_array(buf, off, count, RECORD_SIZE, "class definitions")?;
-        for i in 0..count {
-            let def = RawClassDef::read(buf, off + i * RECORD_SIZE);
-            if def.interfaces_off != 0 {
-                validate_type_list(buf, def.interfaces_off as usize)?;
+        for raw in slice_at::<RawClassDefItem>(buf, off, count) {
+            let interfaces_off = raw.interfaces_off.get();
+            if interfaces_off != 0 {
+                validate_type_list(buf, interfaces_off as usize)?;
             }
         }
         Ok(Self {
@@ -213,7 +215,10 @@ impl ClassTable {
     }
 
     fn record(&self, r: u32) -> RawClassDef {
-        record_at(self.raw_bytes(), self.off, r)
+        RawClassDef::from_wire(ref_at::<RawClassDefItem>(
+            self.raw_bytes(),
+            self.off + r as usize * RECORD_SIZE,
+        ))
     }
 
     pub(crate) fn raw_bytes(&self) -> &[u8] {
@@ -222,9 +227,4 @@ impl ClassTable {
             .expect("raw entries exist only while the buffer is retained")
             .as_bytes()
     }
-}
-
-/// File record `r` of a class table starting at `off` in `buf`.
-fn record_at(buf: &[u8], off: usize, r: u32) -> RawClassDef {
-    RawClassDef::read(buf, off + r as usize * RECORD_SIZE)
 }

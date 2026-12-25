@@ -8,7 +8,8 @@ use crate::instruction::stream::{index_operands, walk_instructions};
 use crate::options::ParseOptions;
 use crate::read::code::handlers::{HandlerEvent, handler_index, walk_handler_list};
 use crate::read::debug::walk_debug_info;
-use reseam_bytes::require_len;
+use crate::wire::{RawCodeItemHeader, RawTryItem};
+use reseam_bytes::{mut_slice_at, read_ref, require_len};
 
 /// How copying a file code item went: copied with its indices remapped in
 /// place, or not, because a remapped index outgrows its 16-bit operand.
@@ -25,10 +26,10 @@ pub(crate) fn copy_code_item(
     out: &mut Vec<u8>,
 ) -> Result<RawCopy> {
     let base = code_off as usize;
-    require_len(buf, base, 16, "code item")?;
-    let tries_size = u16::from_le_bytes([buf[base + 6], buf[base + 7]]) as usize;
-    let insns_size = reseam_bytes::u32_at(buf, base + 12) as usize;
-    let insns_start = base + 16;
+    let header: &RawCodeItemHeader = read_ref(buf, base, "code item")?;
+    let tries_size = header.tries_size.get() as usize;
+    let insns_size = header.insns_size.get() as usize;
+    let insns_start = base + size_of::<RawCodeItemHeader>();
     crate::error::require_array(buf, insns_start, insns_size, 2, "code item instructions")?;
 
     let start = out.len();
@@ -98,9 +99,8 @@ pub(crate) fn copy_code_item(
     if remap.is_none() {
         out.extend_from_slice(&buf[list_off..end]);
     }
-    for index in 0..tries_size {
-        let at = tries_start + index * 8 + 6;
-        let old = usize::from(u16::from_le_bytes([out[at], out[at + 1]]));
+    for raw_try in mut_slice_at::<RawTryItem>(out, tries_start, tries_size) {
+        let old = usize::from(raw_try.handler_off.get());
         let mapped = new_offsets[handler_index(&old_offsets, old)?];
         let mapped = u16::try_from(mapped).map_err(|_| {
             crate::error::invalid(
@@ -108,7 +108,7 @@ pub(crate) fn copy_code_item(
                 "referenced handler offset exceeds 65535 bytes",
             )
         })?;
-        out[at..at + 2].copy_from_slice(&mapped.to_le_bytes());
+        raw_try.handler_off.set(mapped);
     }
     Ok(RawCopy::Copied)
 }
