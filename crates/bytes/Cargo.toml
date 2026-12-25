@@ -7,6 +7,7 @@ description = "Little-endian fields of binary formats: bounds-checked reads and 
 
 [dependencies]
 thiserror = { workspace = true }
+zerocopy  = { workspace = true }
 
 [lints]
 workspace = true

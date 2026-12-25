@@ -2184,6 +2184,7 @@ name = "reseam-bytes"
 version = "1.0.1"
 dependencies = [
  "thiserror",
+ "zerocopy",
 ]
 
 [[package]]
