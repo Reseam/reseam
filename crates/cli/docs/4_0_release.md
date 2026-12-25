@@ -32,6 +32,8 @@ reseam release manager build/release --tag v1.0.0 --name "Reseam Manager" --auth
 
 Publishes every file in the folder and `manager.json`, the index of Reseam Manager releases. It takes `--name`, `--author`, `--download-url`, and an optional `--summary`. The version is the tag without its `v`.
 
+Another app with an update check releases the same way with its own index, named with `--index`, such as `--index gmscore.json`. The next release of that app reads it back and adds to it.
+
 ## `reseam release files`
 
 ```bash
@@ -42,7 +44,7 @@ Publishes every file in the folder, without an index.
 
 ## Targets
 
-`--to` picks where a release goes. The default, `forge`, creates the GitHub or Forgejo release of the tag with every file attached. Run it in a workflow: it reads the repository from the variables GitHub and Forgejo set, and the token from `RELEASE_TOKEN`, which you set to `${{ github.token }}`. The release stays a draft until every file is attached, and running it again for a tag replaces that tag's release. For bundles, the notes start with an Add to Reseam Manager link to the repository.
+`--to` picks where a release goes. The default, `forge`, creates the GitHub or Forgejo release of the tag with every file attached. Run it in a workflow: it reads the repository from the variables GitHub and Forgejo set, and the token from `RELEASE_TOKEN`, which you set to `${{ github.token }}`. The release stays a draft until every file is attached, and running it again for a tag replaces that tag's release. For bundles, the notes get an Add to Reseam Manager link to the repository, below the heading they start with, or first when they start with none.
 
 A draft release you create for the tag before pushing it becomes the release. Its text goes above the commit subjects, and the images and videos attached to it (`avif`, `gif`, `jpeg`, `jpg`, `mp4`, `png`, `webm`, `webp`) go first in the index's notes. Forgejo publishes the draft as soon as the tag is pushed, so for `patches` and `manager` a published release of a tag that the index does not list yet is still treated as your draft.
 
@@ -58,7 +60,7 @@ Every `reseam release` command takes these.
 | `--to <target>` | `forge`, `s3://<bucket>/<prefix>`, or a folder (default `forge`) |
 | `--public-url <url>` | where an S3 or folder target is served from; required for `patches`, whose index links the bundle |
 | `--forge-release` | for S3 and folder targets, also publish a GitHub or Forgejo release with the notes |
-| `--notes <path>` | release notes (default: the subjects of the commits since the previous tag) |
-| `--keep <n>` | for S3 and folder targets, keep only the newest `n` releases; folders that aren't version tags stay |
+| `--notes <path>` | release notes (default: the subjects of the commits since the previous tag, or since the previous stable release for a stable one) |
+| `--keep <n>` | for S3 and folder targets, keep only the newest `n` stable releases and the newest `n` prereleases; folders that aren't version tags stay |
 
-A release whose version has a prerelease part, such as `1.2.0-beta.1`, is published as a prerelease. The default notes come from `git`, so run it in a checkout that has your tags.
+A release whose version has a prerelease part, such as `1.2.0-beta.1`, is marked a prerelease in `patches.json`, and clients pick their channel from that. On a forge target, the forge release itself isn't flagged as a prerelease when it carries an index, so the forge's latest release always holds the newest index. A `release files` release has no index and keeps the flag. The default notes come from `git`, so run it in a checkout that has your tags.

@@ -36,7 +36,6 @@ impl PatchLog {
         }
     }
 
-    #[cfg(feature = "bridge")]
     pub(crate) fn patch(&self) -> &PatchRef {
         &self.patch
     }

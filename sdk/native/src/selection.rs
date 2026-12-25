@@ -5,8 +5,8 @@
 
 use boltffi::export;
 use reseam_model::{
-    ChangesRequest, OptionDeclaration, OptionProblem, OptionValue, PatchChange, PlanRequest,
-    SdkError, SelectionPlan,
+    AppVersion, ChangesRequest, OptionDeclaration, OptionProblem, OptionValue, PatchChange,
+    PlanRequest, SdkError, SelectionPlan, VersionChoice, VersionsRequest,
 };
 
 /// What a run of the request's selection would do for its target app, from
@@ -22,6 +22,20 @@ pub fn plan(request: PlanRequest) -> Result<SelectionPlan, SdkError> {
 #[export]
 pub fn changes(request: ChangesRequest) -> Result<Vec<PatchChange>, SdkError> {
     reseam_sdk::changes(&request).map_err(SdkError::from)
+}
+
+/// Recommended first: most patches of the preferred bundles, then most
+/// patches, then newest. Any version last.
+#[export]
+pub fn versions(request: VersionsRequest) -> Vec<VersionChoice> {
+    reseam_sdk::versions(&request)
+}
+
+/// Positive when `a` is newer, negative when older, zero when the same or
+/// unknown. Codes decide when both have one.
+#[export]
+pub fn compare_app_versions(a: AppVersion, b: AppVersion) -> i32 {
+    a.release_order(&b).map_or(0, |order| order as i32)
 }
 
 /// Reads `text` as a value of `option`, as a user types it: `true` or

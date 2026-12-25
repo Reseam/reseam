@@ -16,6 +16,10 @@
     <string name="engine">Engine <xliff:g id="engine">%1$s</xliff:g></string>
     <string name="engine_license">Engine <xliff:g id="engine">%1$s</xliff:g> · <xliff:g id="license">%2$s</xliff:g></string>
     <string name="clear_search">Clear search</string>
+    <string name="open">Open</string>
+    <string name="open_section">Open <xliff:g id="section">%1$s</xliff:g></string>
+    <string name="decrease">Decrease</string>
+    <string name="increase">Increase</string>
     <string name="back">Back</string>
     <string name="language">Language</string>
     <string name="language_same_as_app">Same as the app</string>
@@ -37,4 +41,11 @@
     <string name="import_unreadable">This file is not a settings export.</string>
     <string name="import_nothing_applies">None of the settings in this file belong to this app.</string>
     <string name="ok">OK</string>
+    <string name="no_app_for_link">No app can open this link</string>
+    <string name="color_opacity">Opacity</string>
+    <string name="color_code">Color code</string>
+    <string name="settings_as_text">Settings as text</string>
+    <string name="settings_as_text_summary">Copy your settings as text, or paste settings to import them.</string>
+    <string name="copy">Copy</string>
+    <string name="value_out_of_range">Enter a value from <xliff:g id="min">%1$s</xliff:g> to <xliff:g id="max">%2$s</xliff:g></string>
 </resources>

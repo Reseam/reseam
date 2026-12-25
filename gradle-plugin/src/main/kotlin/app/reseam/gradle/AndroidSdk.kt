@@ -8,7 +8,7 @@ import java.util.Properties
 import org.gradle.api.GradleException
 import org.gradle.api.Project
 
-internal const val MIN_API = 26
+internal const val MIN_API = 24
 
 internal val reseamVersion: String by lazy {
     val properties = Properties()
@@ -39,6 +39,9 @@ internal object AndroidSdk {
             .maxByOrNull { it.name.removePrefix("android-").toIntOrNull() ?: -1 }
             ?.resolve("android.jar")
             ?: throw GradleException("No platforms/android-*/android.jar under ${home()}")
+
+    fun testMockJar(): File? =
+        platformJar().resolveSibling("optional/android.test.mock.jar").takeIf { it.isFile }
 }
 
 /**

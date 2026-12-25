@@ -6,8 +6,12 @@ package app.reseam.runtime
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import android.widget.TextView
+import app.reseam.runtime.ui.Icons
 import app.reseam.runtime.ui.ListItem
+import app.reseam.runtime.ui.Tokens
 import app.reseam.runtime.ui.Ui
+import app.reseam.runtime.ui.VectorIcon
 import java.util.Locale
 
 internal class SearchResults(
@@ -15,6 +19,7 @@ internal class SearchResults(
     private val bundle: ReseamBundle,
     private val rows: SettingRows,
     private val page: View,
+    private val open: (section: SettingsSchema.Section, key: String) -> Unit,
 ) {
     val view: LinearLayout =
         LinearLayout(ui.context).apply {
@@ -22,7 +27,6 @@ internal class SearchResults(
             visibility = View.GONE
         }
     private val empty = settingsMessage(ui, RuntimeStrings.noSearchResults)
-    private val labels = mutableMapOf<SettingsSchema.Section, View>()
     private val items = mutableMapOf<String, ListItem>()
 
     fun show(query: String) {
@@ -36,8 +40,10 @@ internal class SearchResults(
         for (section in bundle.schema.sections) {
             val matches = section.settings.filter { matches(it, words) }
             if (matches.isEmpty()) continue
-            val group = ui.itemGroup()
-            view.addView(labels.getOrPut(section) { label(section) })
+            val label = label(section)
+            val group =
+                ui.itemGroup()
+                    .label(label, openButton(label) { open(section, matches.first().key) })
             view.addView(group)
             matches.forEach { setting ->
                 val item = items.getOrPut(setting.key) { rows.create(setting) }
@@ -46,19 +52,40 @@ internal class SearchResults(
                 group.add(item)
             }
         }
-        if (view.childCount == 0) view.addView(empty)
+        if ((0 until view.childCount).none { view.getChildAt(it).visibility == View.VISIBLE }) {
+            view.addView(empty)
+        }
     }
 
-    private fun label(section: SettingsSchema.Section): View {
-        val path = bundle.schema.path(section.page, bundle.name)
-        val title = section.title.resolve(bundle.name)
-        return ui.sectionLabel(if (path.isEmpty()) title else "$path › $title")
+    private fun openButton(label: String, onClick: View.OnClickListener): TextView =
+        ui.button(RuntimeStrings.open, onClick).apply {
+            contentDescription = RuntimeStrings.openSection(label)
+            setCompoundDrawablesRelativeWithIntrinsicBounds(
+                null,
+                null,
+                VectorIcon(Icons.CHEVRON_RIGHT, ui.px(Tokens.ICON_SM), ui.colors.primary),
+                null,
+            )
+            compoundDrawablePadding = ui.px(Tokens.SPACE_XS)
+            setPaddingRelative(ui.px(Tokens.SPACE_MD), 0, ui.px(Tokens.SPACE_SM), 0)
+        }
+
+    private fun label(section: SettingsSchema.Section): String {
+        val path = bundle.schema.path(section.page, bundle.name).ifEmpty { null }
+        val title = section.title?.resolve(bundle.name)
+        return listOfNotNull(path, title).joinToString(" › ")
     }
 
-    private fun matches(setting: SettingsSchema.Setting, words: List<String>): Boolean {
-        val title = setting.title.resolve(bundle.name)
-        val summary = setting.summary?.resolve(bundle.name)
-        val text = (if (summary == null) title else "$title\n$summary").lowercase(Locale.ROOT)
+    private fun matches(setting: SchemaSetting, words: List<String>): Boolean {
+        val text =
+            (listOfNotNull(setting.title, setting.summary) +
+                    if (setting is SchemaSetting.Toggle) {
+                        listOfNotNull(setting.summaryOn, setting.summaryOff)
+                    } else {
+                        emptyList()
+                    })
+                .joinToString("\n") { it.resolve(bundle.name) }
+                .lowercase(Locale.ROOT)
         return words.all { it in text }
     }
 }

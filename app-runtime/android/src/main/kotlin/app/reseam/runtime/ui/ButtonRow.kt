@@ -35,6 +35,8 @@ class ButtonRow internal constructor(ui: Ui, buttons: List<View>) : LinearLayout
             params.weight = if (fits) 1f else 0f
             params.marginStart = if (fits) between else 0
             params.topMargin = if (fits) 0 else between
+            // A margin changed in place leaves the resolved left and right margins stale.
+            params.resolveLayoutDirection(layoutDirection)
         }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }

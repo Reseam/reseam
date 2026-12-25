@@ -11,6 +11,7 @@ mod dex_slots;
 mod entries;
 mod entry_readers;
 mod fold;
+mod packages;
 mod presentation;
 mod savepoints;
 mod string_pool;

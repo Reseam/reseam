@@ -8,7 +8,7 @@ use reseam_model::{InstalledApp, InstalledSplit, MountRequest, PatchedSplit, Roo
 
 use crate::mount::{
     install_script, installed_app, is_mounted, mount_script, original_script, query_script,
-    status_script, unmount_script,
+    removed_build, status_script, unmount_script,
 };
 
 fn installed() -> InstalledApp {
@@ -105,4 +105,5 @@ fn every_script_is_valid_shell_and_takes_only_package_names() {
     }
     assert!(status_script("com.example; reboot").is_err());
     assert!(is_mounted("mounted\n") && !is_mounted("unmounted\n"));
+    assert!(removed_build("Success\nremoved\n") && !removed_build(""));
 }

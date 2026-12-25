@@ -31,6 +31,13 @@ class PatchRuntime internal constructor(internal val run: PatchRun) {
     val options: RuntimeOptions = RuntimeOptions()
     val log: PatchLogger = PatchLogger()
 
+    /**
+     * The phone the patch runs on, to ask what is installed there. Null when the engine runs
+     * elsewhere, such as the CLI on a computer or the web patcher.
+     */
+    val device: Device?
+        get() = run.device
+
     /** The bundle whose patch is running. */
     internal val bundle: RunningBundleInfo by lazy { runningBundle() }
 
@@ -58,7 +65,7 @@ class PatchRuntime internal constructor(internal val run: PatchRun) {
             successful.clear()
         }
 
-    internal val edits: MethodEdits = MethodEdits(run.entries)
+    internal val edits: MethodEdits = MethodEdits(run.entries, run.added)
 
     /** Why a target resolved the way it did. */
     fun explain(target: Target<*>): MatchReport = resolve(target).report
@@ -73,6 +80,8 @@ class PatchRuntime internal constructor(internal val run: PatchRun) {
         }
         val recording = run.recordsResolutions
         if (recording) TargetRegistry.reached(target)
+        log.debug("${target.label}: resolving")
+        val started = System.nanoTime()
         val resolution =
             try {
                 target.resolve(this)
@@ -90,7 +99,9 @@ class PatchRuntime internal constructor(internal val run: PatchRun) {
             }
         resolutions[target] = resolution
         if (recording && resolution.searched) report(target, target.inspection(resolution))
-        log.debug("${target.label}: ${resolution.report.winner}")
+        log.debug(
+            "${target.label}: ${resolution.report.winner} in ${(System.nanoTime() - started) / 1000} us"
+        )
         return resolution
     }
 

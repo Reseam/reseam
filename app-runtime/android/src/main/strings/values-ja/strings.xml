@@ -16,6 +16,10 @@
     <string name="engine">エンジン <xliff:g id="engine">%1$s</xliff:g></string>
     <string name="engine_license">エンジン <xliff:g id="engine">%1$s</xliff:g> · <xliff:g id="license">%2$s</xliff:g></string>
     <string name="clear_search">検索をクリア</string>
+    <string name="open">開く</string>
+    <string name="open_section"><xliff:g id="section">%1$s</xliff:g> を開く</string>
+    <string name="decrease">減らす</string>
+    <string name="increase">増やす</string>
     <string name="back">戻る</string>
     <string name="language">言語</string>
     <string name="language_same_as_app">アプリと同じ</string>
@@ -36,4 +40,11 @@
     <string name="import_unreadable">このファイルは設定のエクスポートではありません。</string>
     <string name="import_nothing_applies">このファイルには、このアプリの設定が含まれていません。</string>
     <string name="ok">OK</string>
+    <string name="no_app_for_link">このリンクを開けるアプリがありません</string>
+    <string name="color_opacity">不透明度</string>
+    <string name="color_code">カラーコード</string>
+    <string name="settings_as_text">テキストとしての設定</string>
+    <string name="settings_as_text_summary">設定をテキストとしてコピーするか、設定を貼り付けてインポートします。</string>
+    <string name="copy">コピー</string>
+    <string name="value_out_of_range"><xliff:g id="min">%1$s</xliff:g> から <xliff:g id="max">%2$s</xliff:g> までの値を入力してください</string>
 </resources>

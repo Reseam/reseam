@@ -3,29 +3,32 @@
 
 package app.reseam.runtime
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
-import android.net.Uri
 import android.view.View
 import app.reseam.runtime.ui.ListItem
 import app.reseam.runtime.ui.Ui
+import app.reseam.runtime.ui.activity
+import app.reseam.runtime.ui.show
 
 /** Keeps rows on pages and in search synchronized with values changed in either place. */
-internal class SettingRows(private val bundle: ReseamBundle, private val ui: Ui) :
-    Settings.OnChangeListener {
+internal class SettingRows(val bundle: ReseamBundle, val ui: Ui) : Settings.OnChangeListener {
     private val refreshes = mutableMapOf<String, MutableList<() -> Unit>>()
-    private val settings = bundle.settings
+
+    // Rows whose state patch code computes may depend on any setting.
+    private val everyChange = mutableListOf<() -> Unit>()
+    val settings = bundle.settings
+    private val refreshComputed = { everyChange.forEach { it() } }
 
     fun follow(screen: View) {
         screen.addOnAttachStateChangeListener(
             object : View.OnAttachStateChangeListener {
                 override fun onViewAttachedToWindow(v: View) {
                     settings.addOnChangeListener(this@SettingRows)
+                    bundle.screens.add(refreshComputed)
                 }
 
                 override fun onViewDetachedFromWindow(v: View) {
                     settings.removeOnChangeListener(this@SettingRows)
+                    bundle.screens.remove(refreshComputed)
                 }
             }
         )
@@ -33,103 +36,116 @@ internal class SettingRows(private val bundle: ReseamBundle, private val ui: Ui)
 
     override fun onChanged(key: String?) {
         refreshes[key]?.forEach { it() }
+        everyChange.forEach { it() }
     }
 
-    fun create(setting: SettingsSchema.Setting): ListItem {
-        val item = ui.listItem(setting.title.resolve(bundle.name)).icon(setting.icon)
+    fun create(setting: SchemaSetting): ListItem {
+        val item = ui.listItem(setting.title?.resolve(bundle.name)).icon(setting.icon)
         when (setting) {
-            is SettingsSchema.Toggle -> toggle(item, setting)
-            is SettingsSchema.Choice -> choice(item, setting)
-            is SettingsSchema.Folder -> folder(item, setting)
-            is SettingsSchema.Text -> text(item, setting)
-            is SettingsSchema.Action -> action(item, setting)
+            is SchemaSetting.Toggle -> toggle(item, setting)
+            is SchemaSetting.Choice -> choice(item, setting)
+            is SchemaSetting.Folder -> folder(item, setting)
+            is SchemaSetting.File -> file(item, setting)
+            is SchemaSetting.Text -> text(item, setting)
+            is SchemaSetting.Number -> number(item, setting)
+            is SchemaSetting.Range -> range(item, setting)
+            is SchemaSetting.Color -> color(item, setting)
+            is SchemaSetting.Action -> action(item, setting)
+            is SchemaSetting.Note -> item.supporting(summary(setting))
+        }
+        if (RowCode.VIEW in setting.code) {
+            Reseam.settingView(bundle.name, setting.key, ui.context)?.let { view ->
+                item.below(view)
+                onAnyChange { view.invalidate() }
+            }
+        }
+        if (RowCode.SUMMARY in setting.code) {
+            onAnyChange {
+                Reseam.settingSummary(bundle.name, setting.key, settings.text(setting), ui.context)
+                    ?.let(item::supporting)
+            }
+        }
+        val coverers =
+            if (setting is SchemaSetting.Toggle) settings.coverers(setting.key) else emptyList()
+        setting.follow(listOfNotNull(setting.enabledBy) + coverers, RowCode.ENABLED) {
+            item.isEnabled = editable(setting)
+        }
+        setting.follow(listOfNotNull(setting.shownBy), RowCode.SHOWN) {
+            item.show(shown(setting))
         }
         return item
     }
 
-    private fun onChange(key: String, refresh: () -> Unit) {
+    fun onChange(key: String, refresh: () -> Unit) {
         refresh()
         refreshes.getOrPut(key) { mutableListOf() }.add(refresh)
     }
 
-    private fun toggle(item: ListItem, toggle: SettingsSchema.Toggle) {
+    private fun onAnyChange(refresh: () -> Unit) {
+        refresh()
+        everyChange.add(refresh)
+    }
+
+    /**
+     * Runs [refresh] now, after [toggles] change, and after every change when the patch gives
+     * [code].
+     */
+    private fun SchemaSetting.follow(toggles: List<String>, code: RowCode, refresh: () -> Unit) {
+        toggles.forEach { onChange(it, refresh) }
+        if (code in this.code) onAnyChange(refresh) else refresh()
+    }
+
+    /**
+     * Whether [toggle] is on, when there is one, and the patch's [code] agrees, when it has any.
+     */
+    private fun SchemaSetting.allows(toggle: String?, code: RowCode, decide: () -> Boolean) =
+        toggle?.let { settings.getBoolean(it, false) } != false && (code !in this.code || decide())
+
+    private fun editable(setting: SchemaSetting): Boolean =
+        !(setting is SchemaSetting.Toggle && settings.isCovered(setting.key)) &&
+            setting.allows(setting.enabledBy, RowCode.ENABLED) {
+                Reseam.settingEnabled(bundle.name, setting.key, ui.context)
+            }
+
+    private fun shown(setting: SchemaSetting): Boolean =
+        setting.allows(setting.shownBy, RowCode.SHOWN) {
+            Reseam.settingShown(bundle.name, setting.key, ui.context)
+        }
+
+    fun store(setting: SchemaSetting, store: () -> Unit) {
+        val previous = settings.text(setting)
+        store()
+        changed(setting, previous)
+    }
+
+    fun changed(setting: SchemaSetting, previous: String) {
+        if (RowCode.CHANGE in setting.code && settings.text(setting) != previous) {
+            Reseam.settingChanged(bundle.name, setting.key, previous, activity(ui.context))
+        }
+    }
+
+    fun summary(setting: SchemaSetting): CharSequence? = setting.summary?.resolve(bundle.name)
+
+    fun chosen(choice: SchemaSetting.Choice): SchemaSetting.Choice.Option =
+        choice.options[choice.index(settings.getString(choice.key, choice.defaultValue))]
+
+    private fun toggle(item: ListItem, toggle: SchemaSetting.Toggle) {
         val view = ui.switchView()
-        view.setOnCheckedChangeListener { _, checked -> settings.setBoolean(toggle.key, checked) }
-        item.supporting(toggle.summary?.resolve(bundle.name)).trailing(view).onClick {
-            view.toggle()
+        view.setOnCheckedChangeListener { _, checked ->
+            store(toggle) { settings.setBoolean(toggle.key, checked) }
         }
-        val refresh = {
-            val covered = settings.isCovered(toggle.key)
-            view.setChecked(settings.getBoolean(toggle.key, toggle.defaultValue))
-            item.isEnabled = !covered
-            // The row already shows the disabled state, so the switch only stops taking taps.
-            view.isClickable = !covered
+        item.trailing(view).onClick { view.toggle() }
+        val showValue: () -> Unit = {
+            val on = settings.getBoolean(toggle.key, toggle.defaultValue)
+            view.setChecked(on)
+            item.supporting(toggle.summary(on)?.resolve(bundle.name))
         }
-        onChange(toggle.key, refresh)
-        settings.coverers(toggle.key).forEach { onChange(it, refresh) }
+        (listOf(toggle.key) + settings.coverers(toggle.key)).forEach { onChange(it, showValue) }
     }
 
-    private fun choice(item: ListItem, choice: SettingsSchema.Choice) {
-        onChange(choice.key) {
-            item.supporting(choice.options[selected(choice)].title.resolve(bundle.name))
-        }
-        item.onClick {
-            ui.dialog()
-                .title(choice.title.resolve(bundle.name))
-                .message(choice.summary?.resolve(bundle.name))
-                .choices(
-                    choice.options.map { it.title.resolve(bundle.name) }.toTypedArray(),
-                    selected(choice),
-                ) { index ->
-                    settings.setString(choice.key, choice.options[index].value)
-                }
-                .dismissAction(RuntimeStrings.cancel)
-                .show()
-        }
-    }
-
-    private fun selected(choice: SettingsSchema.Choice): Int =
-        choice.index(settings.getString(choice.key, choice.defaultValue))
-
-    private fun text(item: ListItem, text: SettingsSchema.Text) {
-        item.stringSummary(text, text.defaultValue)
-        item.onClick { editTextSetting(ui, bundle, text) }
-    }
-
-    private fun action(item: ListItem, action: SettingsSchema.Action) {
-        item.supporting(action.summary?.resolve(bundle.name)).onClick {
+    private fun action(item: ListItem, action: SchemaSetting.Action) {
+        item.supporting(summary(action)).onClick {
             Reseam.runAction(bundle.name, action.key, activity(ui.context))
         }
     }
-
-    private fun folder(item: ListItem, folder: SettingsSchema.Folder) {
-        item.stringSummary(folder, folder.defaultValue, ::displayFolder)
-        item.onClick { pickFolder(activity(ui.context), bundle.name, folder.key) }
-    }
-
-    private fun ListItem.stringSummary(
-        setting: SettingsSchema.Setting,
-        defaultValue: String,
-        display: (String) -> String = { it },
-    ) =
-        onChange(setting.key) {
-            val value = settings.getString(setting.key, defaultValue)
-            supporting(
-                if (value.isEmpty()) setting.summary?.resolve(bundle.name) else display(value)
-            )
-        }
 }
-
-/** Only the folder's name is recognizable to a user in a document tree URI. */
-private fun displayFolder(value: String): String {
-    if (!value.startsWith("content://")) return value
-    val last = Uri.parse(value).lastPathSegment ?: return value
-    return last.substringAfterLast(':').ifEmpty { value }
-}
-
-internal tailrec fun activity(context: Context): Activity =
-    when (context) {
-        is Activity -> context
-        is ContextWrapper -> activity(context.baseContext)
-        else -> error("The settings are not shown over an activity")
-    }

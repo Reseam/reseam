@@ -4,8 +4,12 @@
 use std::borrow::Cow;
 use std::fmt;
 
-use super::id::{EntryLocation, ResourceAddress};
+use rustc_hash::FxHashSet;
+
+use super::config::{config_for_qualifiers, same_config};
+use super::id::{EntryLocation, FRAMEWORK_PACKAGE, ResourceAddress};
 use super::{ResEntry, ResPackage, ResType, ResourceTable};
+use crate::axml::android_res_name;
 use crate::error::{Result, invalid};
 use crate::res_value::ResValue;
 use crate::string_pool::StringPool;
@@ -55,8 +59,36 @@ pub(crate) fn first_found<T>(
     first_error.map_or(Ok(None), Err)
 }
 
+pub(crate) fn resource_name_of(
+    table: Option<&ResourceTable>,
+    id: u32,
+) -> Result<Option<ResourceName>> {
+    match table {
+        _ if ResourceAddress::decode(id).package_id == FRAMEWORK_PACKAGE => {
+            Ok(android_res_name(id))
+        }
+        Some(table) => table.resource_name(id),
+        None => Ok(None),
+    }
+}
+
+pub(crate) fn reference_text(
+    table: Option<&ResourceTable>,
+    sigil: char,
+    id: u32,
+) -> Result<String> {
+    Ok(resource_name_of(table, id)?.map_or_else(
+        || format!("{sigil}0x{id:08x}"),
+        |name| name.reference(sigil),
+    ))
+}
+
 impl ResourceTable {
-    /// Find a resource ID by type and name.
+    pub fn reference_name(&self, res_id: u32) -> Result<Option<ResourceName>> {
+        resource_name_of(Some(self), res_id)
+    }
+
+    /// Find a resource ID by type and name. A name several packages define is the app's own.
     ///
     /// Returns `None` when the name is absent. A malformed possible match is
     /// reported as an error; an entry with a different readable key is skipped.
@@ -148,6 +180,46 @@ impl ResourceTable {
         )
     }
 
+    /// The name of every `type_name` resource in any package, once each, in id order.
+    pub fn resource_names(&self, type_name: &str) -> Result<Vec<String>> {
+        let mut packages: Vec<_> = self.packages.iter().collect();
+        packages.sort_by_key(|package| package.id);
+        let mut names = Vec::new();
+        for package in packages {
+            names.extend(package.entry_names(type_name)?);
+        }
+        let mut seen = FxHashSet::default();
+        names.retain(|name| seen.insert(name.clone()));
+        Ok(names)
+    }
+
+    pub fn has_entry_in(
+        &self,
+        type_name: &str,
+        entry_name: &str,
+        qualifiers: &str,
+    ) -> Result<bool> {
+        Ok(self.entry_in(type_name, entry_name, qualifiers)?.is_some())
+    }
+
+    pub(super) fn entry_in(
+        &self,
+        type_name: &str,
+        entry_name: &str,
+        qualifiers: &str,
+    ) -> Result<Option<ResEntry>> {
+        let Some(location) = self.find_entry(type_name, entry_name)? else {
+            return Ok(None);
+        };
+        for (package, res_type) in self.configs(location.res_id()) {
+            let config = config_for_qualifiers(qualifiers, package.config_len())?;
+            if same_config(res_type.config(), &config) {
+                return res_type.entry(location.entry_index);
+            }
+        }
+        Ok(None)
+    }
+
     /// The type and entry name of `res_id`, from whichever configuration
     /// defines it; `None` when no configuration does.
     pub fn resource_name(&self, res_id: u32) -> Result<Option<ResourceName>> {
@@ -179,26 +251,23 @@ impl ResourceTable {
         entry_name: &str,
     ) -> Result<Option<EntryLocation>> {
         first_found(
-            self.packages
-                .iter()
+            self.packages_by_precedence()
                 .map(|package| find_entry_in(package, type_name, entry_name)),
         )
     }
 }
 
-fn find_entry_in(
+pub(super) fn find_entry_in(
     package: &ResPackage,
     type_name: &str,
     entry_name: &str,
 ) -> Result<Option<EntryLocation>> {
-    let Some(type_index) = package.type_strings.find(type_name)? else {
+    let Some(local_type) = package.local_type(type_name)? else {
         return Ok(None);
     };
     let Some(key) = package.key_strings.find(entry_name)? else {
         return Ok(None);
     };
-    let local_type = u8::try_from(type_index + 1)
-        .map_err(|_| invalid("resource type", "type ID exceeds 255"))?;
     let type_id = package.resource_type_id(local_type)?;
     first_found(
         package

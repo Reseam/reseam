@@ -16,6 +16,10 @@
     <string name="engine">Engine <xliff:g id="engine">%1$s</xliff:g></string>
     <string name="engine_license">Engine <xliff:g id="engine">%1$s</xliff:g> · <xliff:g id="license">%2$s</xliff:g></string>
     <string name="clear_search">Xóa nội dung tìm kiếm</string>
+    <string name="open">Mở</string>
+    <string name="open_section">Mở <xliff:g id="section">%1$s</xliff:g></string>
+    <string name="decrease">Giảm</string>
+    <string name="increase">Tăng</string>
     <string name="back">Quay lại</string>
     <string name="language">Ngôn ngữ</string>
     <string name="language_same_as_app">Giống với ứng dụng</string>
@@ -36,4 +40,11 @@
     <string name="import_unreadable">Tệp này không phải là tệp xuất cài đặt.</string>
     <string name="import_nothing_applies">Không có cài đặt nào trong tệp này thuộc về ứng dụng này.</string>
     <string name="ok">OK</string>
+    <string name="no_app_for_link">Không có ứng dụng nào mở được liên kết này</string>
+    <string name="color_opacity">Độ mờ đục</string>
+    <string name="color_code">Mã màu</string>
+    <string name="settings_as_text">Cài đặt dạng văn bản</string>
+    <string name="settings_as_text_summary">Sao chép cài đặt dưới dạng văn bản hoặc dán cài đặt để nhập.</string>
+    <string name="copy">Sao chép</string>
+    <string name="value_out_of_range">Nhập giá trị từ <xliff:g id="min">%1$s</xliff:g> đến <xliff:g id="max">%2$s</xliff:g></string>
 </resources>

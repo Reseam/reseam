@@ -19,6 +19,8 @@ The types come from [`crates/model`](../crates/model/). Bundle authoring (the si
 | `patch(PatchRequest, onEvent)` | Runs the patches and writes the signed output. Progress arrives as `RunEvent`s, including `PhaseStarted` as each phase begins. The outcome's `record` says what the build was made from. |
 | `plan(PlanRequest)` | What a selection would run for an app, from patch metadata alone: each patch's compatibility, presets, whether it runs and why not, what requires it, and its option problems. Selection entries that name no patch are listed in `unknown` instead of failing, and options set on patches the plan does not run are ignored. |
 | `changes(ChangesRequest)` | Compares a build's `record` with the patches available now: patches that changed, were added, or would be dropped. Empty when patching again would make the same build. |
+| `versions(VersionsRequest)` | The versions of an app its patches are for, with how many patches take each and from which bundles. The first is the one to recommend: the version most patches of `preferredBundles` (the bundles the app is patched with) take, then the one most patches take, then the newest. Any version comes last. |
+| `compareAppVersions(a, b)` | Positive when `a` came out after `b`, negative when before, zero when they are the same or nothing tells. Compares version codes when both are known, since names need not grow with releases, otherwise the numbers a name starts with, so `357.17 - Stable` reads as 357.17. |
 | `parseOption(option, text)`, `optionText(value)` | Read option text as users type it (one list item per line) and print a value back the same way. Problems are typed `OptionProblem`s. |
 | `ApkInspection(apkPath, splitPaths)` | Opens an APK, APKM, XAPK, or APKS and exposes its metadata, component files, and icon. |
 | `abiNamed(name)`, `abiName(abi)` | Read and write the ABI names Android uses, such as the entries of a device's `Build.SUPPORTED_ABIS`, for `PatchRequest.deviceAbis`. |
@@ -30,7 +32,7 @@ The types come from [`crates/model`](../crates/model/). Bundle authoring (the si
 | `encodeSelection`, `encodePatchMetadata`, `encodeBuildRecord` | Store a selection, patch list, or build record as JSON, with matching `decode` functions. |
 
 - **Trust.** A request lists the bundle signers it accepts in `trust.keys`. The SDK trusts no one on its own. `inspect` reads bundles from any signer and marks each one `trusted` or not; `patch` refuses untrusted ones.
-- **Mount builds.** `installMethod = MOUNT` builds output to mount over the installed app. A patch that edits the manifest finishes `Unmountable`, and the run undoes it as it undoes a patch that fails: the output is what the run would have made without it. A patch that rewrites the written APK (`afterWrite`) is `Unmountable` before it runs. When undoing reaches patches already reported finished, the SDK sends `RunEvent.PatchesReverted` with them, and they run again.
+- **Mount builds.** `installMethod = MOUNT` builds output to mount over the installed app. A patch that edits the manifest, or native code of an app that loads the native libraries it extracted at install, finishes `Unmountable`, and the run undoes it as it undoes a patch that fails: the output is what the run would have made without it. A patch that rewrites the written APK (`afterWrite`) is `Unmountable` before it runs. When undoing reaches patches already reported finished, the SDK sends `RunEvent.PatchesReverted` with them, and they run again.
 - **Builds for one device.** `deviceAbis` lists a device's ABIs, most preferred first. The output then keeps only the native libraries that device loads, and from split input only its ABI split. The outcome's `nativeAbi` names the ABI it kept. Leave it empty for an APK to share.
 - **Failed patches.** By default a patch that fails fails the run with `PatchesFailed`. With `leaveOutFailed`, the SDK writes the output anyway: the run undoes each failed patch and leaves out the patches that need it, so the output is what it would have made had they not been selected. Their results say why.
 - **Errors.** Failures are `SdkError` with a typed `Problem`, such as `UntrustedBundle`, `EngineTooOld`, or `PatchesFailed`.
@@ -43,7 +45,15 @@ Android apps must install a class loader that can see the SDK and patch classes 
 ReseamAndroidHost.setClassLoader(classLoader)
 ```
 
-Desktop apps need nothing: the engine attaches to the JVM it was loaded into.
+To let patches ask through `PatchRuntime.device` which apps are installed, they also install an implementation of `app.reseam.patch.Device`. Without one, patches see no device:
+
+```kotlin
+ReseamAndroidHost.setDevice(device)
+```
+
+Desktop apps need nothing: the engine attaches to the JVM it was loaded into, and patches see no device.
+
+A patched app opens none of its web links on Android 12 and later until the user approves them, since it isn't verified for them. `context.appLinks(packageName)` says which domains it declares, which open in it and which it is verified for (null before Android 12), and `AppLinks.settings` is the page where the user picks them. With root, `appLinksScript(packageName, replacing)` turns them all on, first turning off the links of `replacing`, an installed original whose verified links would keep them.
 
 How the BoltFFI bindings are set up is in [`docs/internals/boltffi.md`](../docs/internals/boltffi.md).
 

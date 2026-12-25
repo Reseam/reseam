@@ -7,6 +7,7 @@ members = [
     "crates/journal",
     "crates/dex",
     "crates/hermes",
+    "crates/elf",
     "crates/model",
     "crates/apk",
     "crates/sign",
@@ -22,7 +23,7 @@ members = [
 ]
 
 [workspace.package]
-version = "1.0.1"
+version = "1.7.0"
 edition = "2024"
 rust-version = "1.98"
 
@@ -70,6 +71,7 @@ reseam-journal = { path = "crates/journal" }
 reseam-model = { path = "crates/model" }
 reseam-dex     = { path = "crates/dex" }
 reseam-hermes  = { path = "crates/hermes" }
+reseam-elf     = { path = "crates/elf" }
 reseam-apk     = { path = "crates/apk" }
 reseam-sign    = { path = "crates/sign" }
 reseam-fixtures = { path = "crates/fixtures" }
@@ -82,10 +84,11 @@ bitflags    = "2"
 smallvec    = "1"
 fixedbitset = "0.5"
 rustc-hash  = "2"
+memchr      = "2"
 rayon       = "1.10"
-memmap2    = "0.9"
+memmap2     = "0.9"
 zerocopy    = { version = "0.8", features = ["derive"] }
-zip         = { version = "8", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+zip         = { version = "8", default-features = false, features = ["deflate-flate2-zlib-rs", "deflate-zopfli"] }
 flate2      = { version = "1", default-features = false, features = ["zlib-rs"] }
 zlib-rs     = "0.6"
 quick-xml   = "0.42"

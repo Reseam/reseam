@@ -11,9 +11,10 @@ package app.reseam.patch.run
 internal class Memos(private val synchronize: () -> Unit) {
     private val all = mutableListOf<Memo<*, *>>()
 
-    inner class Memo<K, V>(private val onEdit: MutableMap<K, V>.(UIntArray) -> Unit) {
-        private val entries = HashMap<K, V>()
-
+    inner class Memo<K, V>(
+        private val entries: MutableMap<K, V>,
+        private val onEdit: MutableMap<K, V>.(UIntArray) -> Unit,
+    ) {
         init {
             all += this
         }
@@ -43,13 +44,17 @@ internal class Memos(private val synchronize: () -> Unit) {
     }
 
     /** A memo of what method edits cannot change, such as declarations. */
-    fun <K, V> keptOnEdit() = Memo<K, V> {}
+    fun <K, V> keptOnEdit() = Memo<K, V>(HashMap()) {}
 
     /** A memo of what any method edit may change, such as which methods hold a string. */
-    fun <K, V> clearedOnEdit() = Memo<K, V> { clear() }
+    fun <K, V> clearedOnEdit() = Memo<K, V>(HashMap()) { clear() }
 
     /** A memo of each method's own code, which only an edit of that method changes. */
-    fun <V> perMethod() = Memo<UInt, V> { it.forEach(::remove) }
+    fun <V> perMethod() = Memo<UInt, V>(HashMap()) { it.forEach(::remove) }
+
+    /** A [perMethod] memo of at most [capacity], counted by [weight]. */
+    fun <V> perMethod(capacity: Int, weight: (V) -> Int) =
+        Memo<UInt, V>(LeastRecentlyRead(capacity, weight)) { it.forEach(::remove) }
 
     fun clear() = all.forEach { it.clear() }
 

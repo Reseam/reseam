@@ -5,6 +5,7 @@ package app.reseam.gradle
 
 import org.gradle.api.Project
 import org.gradle.api.artifacts.ProjectDependency
+import org.gradle.api.file.FileCollection
 import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.bundling.Jar
 
@@ -13,10 +14,13 @@ private const val GLOBALS_MODULE = "d8-globals"
 
 /**
  * The modules of the bundle this root project builds: each patch, extension and settings project,
- * the shared Kotlin stdlib and d8 globals, and the root's `resources/`. A module uses the projects
- * it depends on; DEX modules also use the stdlib and globals, patch modules the root's resources.
+ * the shared Kotlin stdlib and d8 globals, and [resources] under `resources/`. A module uses the
+ * projects it depends on; DEX modules also use the stdlib and globals, patch modules the resources.
  */
-internal fun Project.bundleModules(dex: BundleDex): Provider<List<StagedModule>> = provider {
+internal fun Project.bundleModules(
+    dex: BundleDex,
+    resources: FileCollection,
+): Provider<List<StagedModule>> = provider {
     val patches = subprojects.filter { it.plugins.hasPlugin(ReseamPatchesPlugin::class.java) }
     val javascript = subprojects.filter { it.plugins.hasPlugin(ReseamJavascriptPlugin::class.java) }
     val devices = dex.modules.get().map { it.get().project }
@@ -116,6 +120,6 @@ internal fun Project.bundleModules(dex: BundleDex): Provider<List<StagedModule>>
         module(
             path,
             emptyList(),
-            files(layout.projectDirectory.dir("resources")) { into.set("resources") },
+            files(resources) { into.set("resources") },
         )
 }

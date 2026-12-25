@@ -7,6 +7,7 @@ import app.reseam.patch.Type
 import app.reseam.patch.after
 import app.reseam.patch.alwaysReturn
 import app.reseam.patch.before
+import app.reseam.patch.dex.Opcode
 import app.reseam.patch.invoke
 import app.reseam.patch.klass
 import app.reseam.patch.method
@@ -68,35 +69,24 @@ val afterEntryValues =
         }
     }
 
-val skipWhenCall =
-    fixturePatch(TestStrings.skipWhen, TestStrings.skipWhenDescription) {
-        skipHost
-            .method("straight")
-            .point { literal(2) }
-            .next { invokeStatic { name("mark") } }
-            .skipWhen { bool(true) }
-        skipHost
-            .method("joined")
-            .point { literal(2) }
-            .next { invokeStatic { name("mark") } }
-            .next { invokeStatic { name("mark") } }
-            .skipWhen { bool(true) }
-        skipHost
-            .method("joinedKept")
-            .point { literal(2) }
-            .next { invokeStatic { name("mark") } }
-            .next { invokeStatic { name("mark") } }
-            .skipWhen { bool(false) }
-    }
-
-val beforeJoin =
-    fixturePatch(TestStrings.beforeJoin, TestStrings.beforeJoinDescription) {
-        skipHost
-            .method("joinedBefore")
-            .point { literal(2) }
-            .next { invokeStatic { name("mark") } }
-            .next { invokeStatic { name("mark") } }
-            .before { mark(9) }
+val pointEntryValues =
+    fixturePatch(TestStrings.pointEntryValues, TestStrings.pointEntryValuesDescription) {
+        val reused =
+            klass("com.example.HookTarget").method("getFeatureSwitchValue").point {
+                opcode(Opcode.RETURN_OBJECT)
+            }
+        for (point in listOf(reused, reused.next { opcode(Opcode.RETURN_OBJECT) })) {
+            point.captureArgumentAs("returned", 0).before {
+                callStatic(
+                    "com.example.Observer",
+                    "point",
+                    "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;)V",
+                    param(0),
+                    lastParam,
+                    capture("returned"),
+                )
+            }
+        }
     }
 
 val pointAnchors =
@@ -168,6 +158,108 @@ val capturedArguments =
         check(notInvoke.isFailure)
         val outOfRange = runCatching { greetCall.captureArgumentAs("x", 3).index }
         check(outOfRange.isFailure)
+    }
+
+val heldCaptures =
+    fixturePatch(TestStrings.heldCaptures, TestStrings.heldCapturesDescription) {
+        fun capturedFour(method: String) =
+            writerHost
+                .method(method)
+                .point { literal(4) }
+                .captureAs("four", Type.Int)
+                .next { invokeStatic { name("take") } }
+        capturedFour("single").before {
+            callStatic("com.example.Observer", "take", "(I)V", capture("four"))
+        }
+        val replaced = runCatching {
+            capturedFour("merged").before {
+                callStatic("com.example.Observer", "take", "(I)V", capture("four"))
+            }
+        }
+        files.write("assets/held-captures.txt", replaced.isFailure.toString().encodeToByteArray())
+    }
+
+val hookWrittenCaptures =
+    fixturePatch(TestStrings.hookWrittenCaptures, TestStrings.hookWrittenCapturesDescription) {
+        val four = writerHost.method("single").point { literal(4) }
+        four.captureAs("four", Type.Int).after { capture("four").assign(int(9)) }
+        four
+            .captureAs("four", Type.Int)
+            .next { invokeStatic { name("take") } }
+            .before {
+                callStatic("com.example.Observer", "take", "(I)V", capture("four"))
+            }
+    }
+
+val capturesBeforeMerges =
+    fixturePatch(TestStrings.capturesBeforeMerges, TestStrings.capturesBeforeMergesDescription) {
+        writerHost
+            .method("merged")
+            .point { literal(5) }
+            .captureAs("five", Type.Int)
+            .after {
+                callStatic("com.example.Observer", "take", "(I)V", capture("five"))
+            }
+    }
+
+val unreadCaptures =
+    fixturePatch(TestStrings.unreadCaptures, TestStrings.unreadCapturesDescription) {
+        writerHost
+            .method("merged")
+            .point { literal(4) }
+            .captureAs("four", Type.Int)
+            .next { invokeStatic { name("take") } }
+            .before { callStatic("com.example.Observer", "take", "(I)V", int(7)) }
+    }
+
+val capturesReadByBlocks =
+    fixturePatch(TestStrings.capturesReadByBlocks, TestStrings.capturesReadByBlocksDescription) {
+        fun four(method: String) =
+            writerHost.method(method).point { literal(4) }.captureAs("four", Type.Int)
+        // merged's flag is never written, while four is overwritten on the other branch.
+        fun flagAndFour() =
+            writerHost
+                .method("merged")
+                .point { opcode(Opcode.IF_EQZ) }
+                .captureArgumentAs("flag", 0, Type.Int)
+                .next { literal(4) }
+                .captureAs("four", Type.Int)
+        fun overwritten(attempt: Result<Unit>) =
+            attempt.exceptionOrNull()?.message?.contains("capture 'four' in v1 is overwritten") ==
+                true
+        val after = runCatching {
+            four("merged")
+                .next { literal(5) }
+                .after {
+                    callStatic("com.example.Observer", "take", "(I)V", capture("four"))
+                }
+        }
+        val skipped = runCatching {
+            four("merged")
+                .next { invokeStatic { name("take") } }
+                .skipWhen {
+                    callStatic("com.example.Observer", "skip", "(I)Z", capture("four"))
+                }
+        }
+        four("single")
+            .next { invokeStatic { name("take") } }
+            .skipWhen {
+                callStatic("com.example.Observer", "skip", "(I)Z", capture("four"))
+            }
+        flagAndFour()
+            .next { invokeStatic { name("take") } }
+            .skipWhen {
+                callStatic("com.example.Observer", "skip", "(I)Z", capture("flag"))
+            }
+        flagAndFour()
+            .next { literal(5) }
+            .after {
+                callStatic("com.example.Observer", "take", "(I)V", capture("flag"))
+            }
+        files.write(
+            "assets/captures-read-by-blocks.txt",
+            listOf(overwritten(after), overwritten(skipped)).joinToString("\n").encodeToByteArray(),
+        )
     }
 
 val registerWriters =

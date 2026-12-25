@@ -6,12 +6,14 @@ package app.reseam.patch.settings
 import app.reseam.patch.CodeScope
 import app.reseam.patch.ExtClass
 import app.reseam.patch.ExtJsModule
+import app.reseam.patch.ExtMethod
 import app.reseam.patch.JsCodeScope
 import app.reseam.patch.JsValue
 import app.reseam.patch.Type
 import app.reseam.patch.ValueRef
 import app.reseam.patch.XmlElement
 import app.reseam.patch.dex.AccessFlags
+import app.reseam.patch.klass
 import app.reseam.patch.method
 import app.reseam.patch.run.ActiveRuntime
 import app.reseam.patch.types.HermesModule
@@ -35,6 +37,18 @@ object Reseam : ExtClass("app.reseam.runtime.Reseam") {
     internal val getChoice by static(Type.String, Type.String, Type.String, returns = Type.String)
     internal val openSettings by static(Type.String)
     internal val runAction by static(Type.String, Type.String, Type.Activity)
+    internal val settingSummary by
+        static(Type.String, Type.String, Type.String, Type.Context, returns = Type.CharSequence)
+    internal val validateSetting by
+        static(Type.String, Type.String, Type.String, returns = Type.CharSequence)
+    internal val settingChanged by static(Type.String, Type.String, Type.String, Type.Activity)
+    internal val settingEnabled by
+        static(Type.String, Type.String, Type.Context, returns = Type.Boolean)
+    internal val settingShown by
+        static(Type.String, Type.String, Type.Context, returns = Type.Boolean)
+    internal val settingView by static(Type.String, Type.String, Type.Context, returns = Type.View)
+    internal val settingOptionImage by
+        static(Type.String, Type.String, Type.String, Type.Context, returns = DRAWABLE)
 }
 
 internal object ReseamReactPackage : ExtClass("app.reseam.runtime.react.ReseamReactPackage") {
@@ -44,14 +58,24 @@ internal object ReseamReactPackage : ExtClass("app.reseam.runtime.react.ReseamRe
 /**
  * Adds the app runtime's React Native package, which gives the app's JavaScript the settings the
  * Hermes gates read, to [packages], the app's list of React Native packages. It adds it once
- * however many bundles call this, and makes it implement the app's package interface, which apps
- * built with R8 rename.
+ * however many bundles call this.
  */
-fun CodeScope.addReactPackage(packages: ValueRef): ValueRef {
-    val runtimePackage = ReseamReactPackage.target.classDef
+fun CodeScope.addReactPackage(packages: ValueRef): ValueRef =
+    addReactPackage(packages, ReseamReactPackage.addTo)
+
+/**
+ * Adds a React Native package the bundle ships to [packages], the app's list of React Native
+ * packages, by calling [addTo], a static method of the package's class that adds the package to the
+ * list it is given. The class names no React Native package type, since apps built with R8 rename
+ * them: this makes it implement the app's package interface, whose `createNativeModules` and
+ * `createViewManagers` it declares.
+ */
+fun CodeScope.addReactPackage(packages: ValueRef, addTo: ExtMethod): ValueRef {
+    require(addTo.isStatic) { "addReactPackage needs a static method; $addTo is not" }
+    val packageClass = klass(addTo.owner).classDef
     val reactPackage = createViewManagers.owner
-    if (reactPackage !in runtimePackage.interfaces) runtimePackage.addInterface(reactPackage)
-    return call(ReseamReactPackage.addTo, packages)
+    if (reactPackage !in packageClass.interfaces) packageClass.addInterface(reactPackage)
+    return call(addTo, packages)
 }
 
 /**
@@ -97,6 +121,7 @@ fun CodeScope.valueOf(setting: ChoiceSetting): ValueRef =
 /** Opens the running bundle's settings over the app's current screen. */
 fun CodeScope.openSettings(): ValueRef = call(Reseam.openSettings, string(bundle.name))
 
+private const val DRAWABLE = "Landroid/graphics/drawable/Drawable;"
 private const val OPEN_ACTION = "app.reseam.settings.OPEN"
 private const val SCHEME = "reseam-settings"
 

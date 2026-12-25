@@ -10,7 +10,7 @@ The package holds the bindings generated from `sdk/native`, the native libraries
 
 ## Platforms
 
-- **Android**: API 24 and later. The library loads `libreseam-sdk-native.so` from the APK. Call `ReseamAndroidHost.setClassLoader(classLoader)` before loading bundles.
+- **Android**: API 24 and later. The library loads `libreseam-sdk-native.so` from the APK. Call `ReseamAndroidHost.setClassLoader(classLoader)` before loading bundles. `ReseamAndroidHost.setDevice(device)` lets patches ask about the phone.
 - **Desktop**: a 64-bit JVM, Java 17 or newer, on Linux x86-64 or Windows x86-64. The JVM artifact carries both native libraries and extracts the right one to `java.io.tmpdir` on first use. No `java.library.path` setup is needed.
 
 ## Build

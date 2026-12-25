@@ -14,17 +14,22 @@ import app.reseam.patch.types.CodeEdit
 import app.reseam.patch.types.CodePlacement
 import app.reseam.patch.types.CodeStep
 
-/** Writes [block] at [placement]; [captures] are the point values it can read. */
+/**
+ * Writes [block] at [placement]; [captures] are the point values it can read, each passed to
+ * [requireHeld] when the block reads it.
+ */
 internal fun Method.insertCode(
     placement: CodePlacement,
     block: CodeScope.() -> Unit,
     captures: List<Capture> = emptyList(),
+    requireHeld: (Capture) -> Unit = {},
 ): List<CodeEdit> {
-    val emitter = CodeEmitter(this, placement, captures)
+    val emitter = CodeEmitter(this, placement, captures, requireHeld)
     emitter.code.block()
     if (placement == CodePlacement.Body) emitter.requireReturn() else emitter.endInsideBlock()
     val held = if (placement == CodePlacement.Body) null else edits?.held(this)
-    val applied = emitCode(handle, placement, emitter.steps, held ?: UShortArray(0))
+    val added = edits?.added(this) ?: UIntArray(0)
+    val applied = emitCode(handle, placement, emitter.steps, held ?: UShortArray(0), added)
     for (edit in applied) {
         when (edit) {
             is CodeEdit.Grow -> edits?.grew(handle, edit.field0)

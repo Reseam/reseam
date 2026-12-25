@@ -6,18 +6,26 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use reseam_apk::ApkFile;
 use reseam_model::PatchArtifact;
+use reseam_sign::PreservedPairs;
 use tempfile::TempDir;
 use tracing::info;
 
 use crate::error::{HostError, Result, file_error};
 
-/// A written APK component at the path it is staged and signed at.
+/// An app component at the path it is written, staged and signed at.
 pub(crate) struct StagedComponent {
+    /// The name patches address it by.
     name: String,
+    /// The name its APK is published under.
+    file_name: String,
     staged: PathBuf,
     /// The output that holds it, which errors name.
     output: PathBuf,
+    /// The signing block pairs its source carried, which its new signature
+    /// keeps.
+    preserved: PreservedPairs,
 }
 
 /// A staged file and the destination it replaces when published.
@@ -61,6 +69,10 @@ impl StagedComponent {
     pub(crate) fn output(&self) -> &Path {
         &self.output
     }
+
+    pub(crate) fn preserved(&self) -> &PreservedPairs {
+        &self.preserved
+    }
 }
 
 impl Artifact {
@@ -70,25 +82,38 @@ impl Artifact {
 }
 
 impl Publication {
-    pub(crate) fn new(staging: TempDir, names: &[String], output: &PatchArtifact) -> Result<Self> {
+    /// Plans where the components of `apk` are staged and published.
+    pub(crate) fn new(staging: TempDir, apk: &ApkFile, output: &PatchArtifact) -> Result<Self> {
         let packing = match output {
             PatchArtifact::SingleFile { .. } | PatchArtifact::SplitDir { .. } => Packing::Files,
             PatchArtifact::SplitArchive { .. } => Packing::Archive,
         };
-        let components: Vec<StagedComponent> = names
-            .iter()
-            .enumerate()
-            .map(|(index, name)| StagedComponent {
-                name: name.clone(),
-                staged: staging.path().join(format!("{index}.apk")),
-                output: match output {
-                    PatchArtifact::SplitDir { path } => Path::new(path).join(name),
-                    PatchArtifact::SingleFile { .. } | PatchArtifact::SplitArchive { .. } => {
-                        output.path().to_owned()
-                    }
-                },
-            })
-            .collect();
+        let components =
+            apk.outputs()
+                .map_err(|source| HostError::WriteApk {
+                    path: output.path().to_owned(),
+                    source,
+                })?
+                .into_iter()
+                .enumerate()
+                .map(|(index, (component, file_name))| {
+                    let source = component.source().map_err(|source| HostError::Apk {
+                        path: component.path().to_owned(),
+                        source,
+                    })?;
+                    Ok(StagedComponent {
+                        name: component.name().to_owned(),
+                        file_name: file_name.to_owned(),
+                        staged: staging.path().join(format!("{index}.apk")),
+                        output: match output {
+                            PatchArtifact::SplitDir { path } => Path::new(path).join(file_name),
+                            PatchArtifact::SingleFile { .. }
+                            | PatchArtifact::SplitArchive { .. } => output.path().to_owned(),
+                        },
+                        preserved: PreservedPairs::from_apk(&source)?,
+                    })
+                })
+                .collect::<Result<Vec<_>>>()?;
         let placements: Vec<(PathBuf, PathBuf)> = match packing {
             Packing::Files => components
                 .iter()
@@ -164,7 +189,7 @@ impl Publication {
             let apks: Vec<(&str, &Path)> = self
                 .components
                 .iter()
-                .map(|component| (component.name.as_str(), component.staged.as_path()))
+                .map(|component| (component.file_name.as_str(), component.staged.as_path()))
                 .collect();
             reseam_apk::write_split_archive(&apks, &archive.staged).map_err(|source| {
                 HostError::WriteApk {

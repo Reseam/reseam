@@ -16,6 +16,10 @@
     <string name="engine">المحرك <xliff:g id="engine">%1$s</xliff:g></string>
     <string name="engine_license">المحرك <xliff:g id="engine">%1$s</xliff:g> · <xliff:g id="license">%2$s</xliff:g></string>
     <string name="clear_search">مسح البحث</string>
+    <string name="open">فتح</string>
+    <string name="open_section">فتح <xliff:g id="section">%1$s</xliff:g></string>
+    <string name="decrease">تقليل</string>
+    <string name="increase">زيادة</string>
     <string name="back">رجوع</string>
     <string name="language">اللغة</string>
     <string name="language_same_as_app">حسب لغة التطبيق</string>
@@ -38,4 +42,11 @@
     <string name="import_unreadable">هذا الملف ليس ملف إعدادات مُصدَّرًا.</string>
     <string name="import_nothing_applies">لا ينتمي أي من الإعدادات في هذا الملف إلى هذا التطبيق.</string>
     <string name="ok">حسنًا</string>
+    <string name="no_app_for_link">لا يوجد تطبيق يمكنه فتح هذا الرابط</string>
+    <string name="color_opacity">العتامة</string>
+    <string name="color_code">رمز اللون</string>
+    <string name="settings_as_text">الإعدادات كنص</string>
+    <string name="settings_as_text_summary">انسخ إعداداتك كنص، أو الصق إعدادات لاستيرادها.</string>
+    <string name="copy">نسخ</string>
+    <string name="value_out_of_range">أدخل قيمة من <xliff:g id="min">%1$s</xliff:g> إلى <xliff:g id="max">%2$s</xliff:g></string>
 </resources>

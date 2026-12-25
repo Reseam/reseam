@@ -5,7 +5,7 @@ description: Declaring patches, options, and what a patch sees while it runs.
 
 # API: Patches
 
-Everything here is in `app.reseam.patch`. The other API pages cover [targets and points](reference_targets.md), [code blocks](reference_code.md), [the manifest, resources, and files](reference_files.md), [settings](reference_settings.md), [Hermes](reference_hermes.md), [raw bytecode](reference_dex.md), the [app runtime](reference_runtime.md) your extensions call, and the [Gradle plugin](reference_gradle.md).
+Everything here is in `app.reseam.patch`. The other API pages cover [targets and points](reference_targets.md), [code blocks](reference_code.md), [the manifest, resources, and files](reference_files.md), [settings](reference_settings.md), [Hermes](reference_hermes.md), [native libraries](reference_native.md), [raw bytecode](reference_dex.md), the [app runtime](reference_runtime.md) your extensions call, and the [Gradle plugin](reference_gradle.md).
 
 Wherever a parameter is a type written as a `String`, you can pass a descriptor (`Ljava/lang/String;`), a dotted name (`java.lang.String`), or a [`Type`](#type) constant.
 
@@ -41,14 +41,14 @@ The receiver of `patch { }`.
 | `description(text: StringRef)` | The text users see under the name, from the module's string table. |
 | `enabledByDefault(value: Boolean)` | Whether the patch starts selected. A patch for specific apps defaults to `true`, a patch for any app to `false`. |
 | `hidden()` | Keeps a named patch off the lists users see. It still runs when selected or needed as a dependency. |
-| `stringOption(key, title: StringRef, description: StringRef? = null, default: String? = null, validValues: List<String>? = null, required = false): StringOption` | Declares a text option. With `validValues`, the user picks one of them. |
+| `stringOption(key, title: StringRef, description: StringRef? = null, default: String? = null, validValues: List<String>? = null, required = false, presets: List<OptionPreset<String>> = emptyList(), allowCustom = true): StringOption` | Declares a text option. Users pick a preset or, unless `allowCustom` is false, enter any text. With `validValues`, an older form, they pick one of those. |
 | `boolOption(key, title: StringRef, description: StringRef? = null, default: Boolean? = null, required = false): BoolOption` | Declares an on/off option. |
-| `intOption(key, title: StringRef, description: StringRef? = null, default: Long? = null, required = false): IntOption` | Declares a whole-number option. |
-| `floatOption(key, title: StringRef, description: StringRef? = null, default: Double? = null, required = false): FloatOption` | Declares a decimal option. |
-| `stringListOption(key, title: StringRef, description: StringRef? = null, default: List<String>? = null, required = false): StringListOption` | Declares a list-of-text option. |
+| `intOption(key, title: StringRef, description: StringRef? = null, default: Long? = null, required = false, presets: List<OptionPreset<Long>> = emptyList(), allowCustom = true): IntOption` | Declares a whole-number option. |
+| `floatOption(key, title: StringRef, description: StringRef? = null, default: Double? = null, required = false, presets: List<OptionPreset<Double>> = emptyList(), allowCustom = true): FloatOption` | Declares a decimal option. |
+| `stringListOption(key, title: StringRef, description: StringRef? = null, default: List<String>? = null, required = false, presets: List<OptionPreset<List<String>>> = emptyList(), allowCustom = true): StringListOption` | Declares a list-of-text option. A preset is a whole list. |
 | `pathOption(key, title: StringRef, description: StringRef? = null, required = false): PathOption` | Declares a folder the user picks. It has no default. |
-| `settings(host: SettingsHost, vararg sections: SettingsSection)` | Adds these sections to the app's settings screen. `host` becomes a dependency. |
-| `settings(host: SettingsHost, sections: PatchRuntime.() -> List<SettingsSection>)` | The same, with sections computed after `execute`, so they can depend on options. |
+| `settings(host: SettingsHost, vararg contributions: SettingsContribution)` | Adds these sections, and any [`stored`](reference_settings.md#section) settings, to the app's settings screen. `host` becomes a dependency. |
+| `settings(host: SettingsHost, sections: PatchRuntime.() -> List<SettingsContribution>)` | The same, with settings computed after `execute`, so they can depend on options. The block can also return [`stored`](reference_settings.md#section) settings. |
 | `execute(block: PatchRuntime.() -> Unit)` | The change itself. It runs once all dependencies have run. |
 | `afterDependents(block: PatchRuntime.() -> Unit)` | Runs after every patch that depends on this one has finished. |
 | `afterWrite(block: OutputRuntime.() -> Unit)` | Runs on the written APK files, before they are signed. |
@@ -119,8 +119,14 @@ The base of every option type. `options[option]` reads its value.
 | `kind: OptionKind` | The value's type. |
 | `default: T?` | The value when the user sets none. |
 | `validValues: List<String>?` | The values a text option allows, or null for any. |
+| `presets: List<OptionPreset<T>>` | Values users pick by label, in the order they see them. |
+| `allowsCustom: Boolean` | Whether a value outside the presets is accepted. |
 
 The subclasses fix the value type: `StringOption` (`String`), `BoolOption` (`Boolean`), `IntOption` (`Long`), `FloatOption` (`Double`), `StringListOption` (`List<String>`), and `PathOption` (`OptionPath`). The `PatchBuilder` functions above create them.
+
+### `OptionPreset`
+
+`OptionPreset(label: StringRef, value: T)`: a value an option offers under `label`, a string from the module's string table.
 
 ### `StringOption`
 
@@ -158,7 +164,7 @@ The folder a user picked for a `PathOption`.
 |---|---|
 | `path: String` | The folder's path on the device or computer doing the patching. |
 | `listContents(): List<String>` | The names of the files in the folder, sorted. |
-| `readFile(relativePath: String): ByteArray?` | A file inside the folder. A path that leads outside the folder fails. |
+| `readFile(relativePath: String): ByteArray?` | A file inside the folder, or null when it isn't there. A path that leads outside the folder fails. |
 
 ### `RuntimeOptions`
 
@@ -186,6 +192,7 @@ The receiver of `execute { }` and `afterDependents { }`.
 | `hermes: HermesScope` | The app's [Hermes bundle](reference_hermes.md#hermesscope). |
 | `options: RuntimeOptions` | This patch's option values. |
 | `log: PatchLogger` | Messages in the patch log. |
+| `device: Device?` | The [phone](#device) the patch runs on, when the engine runs on one, as in Reseam Manager on Android. Null on a computer, such as the CLI, and in the web patcher. |
 | `explain(target: Target<*>): MatchReport` | Why a target resolved the way it did. |
 
 ### `OutputRuntime`
@@ -218,6 +225,35 @@ One written APK, unsigned.
 | `info(message: String)` | A message users see in the patch log. |
 | `warn(message: String)` | A warning in the patch log. |
 | `debug(message: String)` | A message shown only when debug logging is on. |
+
+### `Device`
+
+The phone a patch runs on. The engine knows it only when it runs on that phone, as it does in Reseam Manager, so `device` is null elsewhere: there, nothing can be said about the phone the app will be installed on.
+
+| Member | Description |
+|---|---|
+| `installedPackage(packageName: String): InstalledPackage?` | The installed app with this package name. Null when the phone has none, or none it lets the host see. |
+
+```kotlin
+execute {
+    val installed = device?.installedPackage("app.example.helper")
+    when {
+        device == null -> log.info("Not patching on a phone; using the default helper.")
+        installed == null -> log.info("The helper is not installed.")
+        else -> log.info("Helper ${installed.versionName} is installed.")
+    }
+}
+```
+
+### `InstalledPackage`
+
+An app installed on the [`Device`](#device).
+
+| Member | Description |
+|---|---|
+| `versionCode: Long`, `versionName: String?` | Its version. |
+| `firstInstallTime: Long`, `lastUpdateTime: Long` | When it was first installed, and last installed or updated, in milliseconds since the epoch. |
+| `metaData: Map<String, String>` | The `<meta-data>` of its `<application>` that hold text. Entries with other values are left out. |
 
 ### `RunList`
 

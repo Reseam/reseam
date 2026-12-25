@@ -83,6 +83,18 @@ fn a_plan_shows_what_the_selection_runs_for_the_target() {
         patches["old_version"].incompatibility,
         Some(Incompatibility::Version { .. })
     ));
+    assert_eq!(patches["old_version"].run, PlannedRun::Off);
+    assert!(!patches["old_version"].selected);
+
+    let (patches, _) = planned(
+        vec![spec("old_version", Some(&["1.0"]))],
+        PatchSelection {
+            enable: vec!["old_version".to_owned()],
+            ..Default::default()
+        },
+        InstallMethod::Install,
+    );
+    assert!(patches["old_version"].selected);
     assert!(matches!(
         patches["old_version"].run,
         PlannedRun::Skipped { .. }
@@ -100,6 +112,8 @@ fn a_plan_reports_what_a_run_would_reject_per_patch() {
         default_value: None,
         valid_values: None,
         required: true,
+        presets: Vec::new(),
+        allows_custom: true,
     }];
     let mut rewrites = spec("rewrites", Some(&[]));
     rewrites.rewrites_output = true;

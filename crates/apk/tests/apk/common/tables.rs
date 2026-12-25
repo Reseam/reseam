@@ -54,7 +54,18 @@ pub fn package(
     keys: &[&str],
     types: impl IntoIterator<Item = ResType>,
 ) -> ResPackage {
-    let mut package = ResPackage::new(0x7f, name, strings(type_names), strings(keys));
+    package_at(0x7f, name, type_names, keys, types)
+}
+
+/// [`package`] with another id, as a feature module's package has.
+pub fn package_at(
+    id: u32,
+    name: &str,
+    type_names: &[&str],
+    keys: &[&str],
+    types: impl IntoIterator<Item = ResType>,
+) -> ResPackage {
+    let mut package = ResPackage::new(id, name, strings(type_names), strings(keys));
     let mut specified = Vec::new();
     for res_type in types {
         if !specified.contains(&res_type.id()) {

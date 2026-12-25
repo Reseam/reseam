@@ -62,6 +62,12 @@ class SearchBar internal constructor(ui: Ui, hint: CharSequence?) : LinearLayout
             .hideSoftInputFromWindow(field.windowToken, 0)
     }
 
+    /** Replaces the query, running the listeners as typing would. */
+    internal fun setQuery(query: String) {
+        field.setText(query)
+        field.setSelection(query.length)
+    }
+
     fun interface OnQueryChangeListener {
         fun onQueryChanged(query: String)
     }

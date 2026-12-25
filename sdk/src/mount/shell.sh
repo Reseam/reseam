@@ -10,6 +10,14 @@ mounted() {
         same_file "$app/${file##*/}" "$file" || return 1
     done
 }
+bound() {
+    local app file
+    app=$(app_dir "$1")
+    for file in "$2"/apk/*; do
+        same_file "$app/${file##*/}" "$file" && return 0
+    done
+    return 1
+}
 unmount() {
     local app file
     app=$(app_dir "$1")

@@ -54,6 +54,9 @@ impl ResValue {
         raw.data.set(self.data);
     }
 
+    pub const NULL: u8 = 0x00;
+    /// The data of a [`Self::NULL`] value that `@empty` writes.
+    pub const NULL_EMPTY: u32 = 1;
     pub const REFERENCE: u8 = 0x01;
     pub const ATTRIBUTE: u8 = 0x02;
     pub const STRING: u8 = 0x03;

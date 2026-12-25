@@ -47,18 +47,17 @@ pub(super) fn parse_start_element(
         .map(|i| {
             let at = attrs_offset + i * attr_size;
             let raw: &RawAxmlAttribute = ref_at(body, at);
-            let mut attr = AxmlAttribute::new(
-                optional(raw.namespace.get()),
-                raw.name.get(),
-                ResValue::new(raw.value.data_type, raw.value.data.get()),
-            );
-            attr.raw_value = optional(raw.raw_value.get());
-            attr.encoded = body[at..at + attr_size].to_vec();
-            attr.roles = roles
-                .iter()
-                .filter(|&&(_, index)| usize::from(index) == i + 1)
-                .fold(AttributeRoles::empty(), |roles, &(role, _)| roles | role);
-            attr
+            AxmlAttribute {
+                namespace: optional(raw.namespace.get()),
+                name: raw.name.get(),
+                raw_value: optional(raw.raw_value.get()),
+                value: ResValue::new(raw.value.data_type, raw.value.data.get()),
+                encoded: body[at..at + attr_size].to_vec(),
+                roles: roles
+                    .iter()
+                    .filter(|&&(_, index)| usize::from(index) == i + 1)
+                    .fold(AttributeRoles::empty(), |roles, &(role, _)| roles | role),
+            }
         })
         .collect();
     Ok(AxmlEvent::StartElement {

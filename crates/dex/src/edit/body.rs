@@ -2,11 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use std::collections::BTreeMap;
+use std::ops::Range;
 
 use super::relocate::{BoundaryTarget, InstructionMap};
 use crate::error::{Result, invalid};
 use crate::instruction::Instruction;
-use crate::model::code::CodeItem;
+use crate::instruction::branch::Addresses;
+use crate::model::code::{CodeItem, TryItem};
 
 /// Where a branch to an instruction goes once code is inserted before it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -136,6 +138,40 @@ impl CodeItem {
             entries[end - 1].after.push(Instruction::Nop);
         }
         self.relocate_entries(entries, Vec::new(), &BTreeMap::new())
+    }
+
+    /// Takes the instructions in `range` out of the try ranges `exclude` picks, splitting those
+    /// that span them.
+    pub(super) fn exclude_from_tries_where(
+        &mut self,
+        range: Range<usize>,
+        exclude: impl Fn(&TryItem) -> bool,
+    ) {
+        if range.is_empty() || self.tries.is_empty() {
+            return;
+        }
+        let addresses = Addresses::of(&self.instructions);
+        let (start, end) = (addresses[range.start], addresses[range.end]);
+        let mut tries = Vec::with_capacity(self.tries.len() + 1);
+        for item in &self.tries {
+            let item_end = item.start_addr + u32::from(item.insn_count);
+            if item_end <= start || item.start_addr >= end || !exclude(item) {
+                tries.push(item.clone());
+                continue;
+            }
+            let part = |from: u32, to: u32| TryItem {
+                start_addr: from,
+                insn_count: u16::try_from(to - from).expect("a part of a try range fits its count"),
+                handler_idx: item.handler_idx,
+            };
+            if item.start_addr < start {
+                tries.push(part(item.start_addr, start));
+            }
+            if item_end > end {
+                tries.push(part(end, item_end));
+            }
+        }
+        self.tries = tries;
     }
 
     pub fn set_instructions(&mut self, insns: Vec<Instruction>) {

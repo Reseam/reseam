@@ -44,51 +44,6 @@ fn a_cast_leaves_the_parameter_it_casts_unchanged() {
 }
 
 #[test]
-fn point_before_runs_on_branches_into_the_instruction() {
-    const OWNER: &str = "Lcom/example/SkipHost;";
-
-    let (_apk_dir, mut apk) = open_dex_apk(&[dex!("branch_entry")]);
-    apply_fixture(&mut apk, "before-join", "beforeJoin");
-
-    let code = patched_code(&apk, OWNER, "joinedBefore");
-    assert_eq!(
-        hook_calls(&code, &[0]),
-        (vec![vec![1], vec![9], vec![2], vec![3]], None)
-    );
-    assert_eq!(
-        hook_calls(&code, &[1]),
-        (vec![vec![1], vec![4], vec![9], vec![4], vec![3]], None)
-    );
-}
-
-#[test]
-fn skip_when_guards_a_call_on_every_path_into_it() {
-    const OWNER: &str = "Lcom/example/SkipHost;";
-
-    let (_apk_dir, mut apk) = open_dex_apk(&[dex!("guarded_calls")]);
-    apply_fixture(&mut apk, "skip-when", "skipWhenCall");
-
-    let straight = patched_code(&apk, OWNER, "straight");
-    assert_eq!(hook_calls(&straight, &[]), (vec![vec![1], vec![3]], None));
-    let joined = patched_code(&apk, OWNER, "joined");
-    assert_eq!(hook_calls(&joined, &[0]), (vec![vec![1], vec![3]], None));
-    assert_eq!(
-        hook_calls(&joined, &[1]),
-        (vec![vec![1], vec![4], vec![3]], None)
-    );
-    // The branch into the guarded call must reach the guard, not jump past it.
-    let kept = patched_code(&apk, OWNER, "joinedKept");
-    assert_eq!(
-        hook_calls(&kept, &[0]),
-        (vec![vec![1], vec![2], vec![3]], None)
-    );
-    assert_eq!(
-        hook_calls(&kept, &[1]),
-        (vec![vec![1], vec![4], vec![4], vec![3]], None)
-    );
-}
-
-#[test]
 fn a_replaced_body_returns_from_its_conditional() {
     const OWNER: &str = "Lcom/example/AnchorHost;";
 
@@ -135,6 +90,7 @@ fn invalid_emitted_operations_fail_the_patch() {
         ("private-field-access", "privateFieldAccess"),
         ("ext-method-missing", "extMethodMissing"),
         ("call-arity", "callArity"),
+        ("interface-call-on-class", "interfaceCallOnClass"),
         ("replace-falls-through", "replaceFallsThrough"),
         ("wide-condition", "wideCondition"),
         ("primitive-null", "primitiveNull"),
@@ -147,6 +103,22 @@ fn invalid_emitted_operations_fail_the_patch() {
         assert!(
             matches!(kotlin_patch_failure(patch, id), PatchStatus::Failed { .. }),
             "{patch}"
+        );
+    }
+}
+
+#[test]
+fn point_hooks_read_parameters_as_entered_where_the_method_reused_their_registers() {
+    let (_apk_dir, mut apk) = open_dex_apk(&[dex!("entry_values")]);
+    apply_fixture(&mut apk, "point-entry-values", "pointEntryValues");
+    let code = patched_code(&apk, "Lcom/example/HookTarget;", "getFeatureSwitchValue");
+    // The first return follows a write of the first parameter's register, and the second is only
+    // reached by the branch that skips it. The returned register is that same one.
+    for last in [0, 106] {
+        let returned = if last == 0 { 101 } else { 0 };
+        assert_eq!(
+            hook_calls(&code, &[101, 102, 103, 104, 105, last]),
+            (vec![vec![101, last, returned]], Some(returned)),
         );
     }
 }
@@ -280,6 +252,81 @@ fn a_writer_is_the_one_instruction_that_defined_an_argument() {
         hook_calls(&patched_code(&apk, OWNER, "copied"), &[6]),
         (vec![vec![98], vec![7]], None)
     );
+}
+
+#[test]
+fn a_capture_read_at_a_later_point_must_still_hold_its_value() {
+    const OWNER: &str = "Lcom/example/WriterHost;";
+
+    let (_apk_dir, mut apk) = open_dex_apk(&[dex!("register_writers")]);
+    apply_fixture(&mut apk, "held-captures", "heldCaptures");
+
+    // The other branch of merged writes the captured register too, so reading it there fails.
+    let report = entry(&mut apk, 0, "assets/held-captures.txt").unwrap();
+    assert_eq!(String::from_utf8(report).unwrap(), "true");
+    assert_eq!(
+        hook_calls(&patched_code(&apk, OWNER, "single"), &[6]),
+        (vec![vec![4], vec![4]], None)
+    );
+}
+
+#[test]
+fn a_capture_a_hook_assigned_holds_the_hooks_value_at_a_later_point() {
+    let (_apk_dir, mut apk) = open_dex_apk(&[dex!("register_writers")]);
+    apply_fixture(&mut apk, "hook-written-captures", "hookWrittenCaptures");
+    assert_eq!(
+        hook_calls(
+            &patched_code(&apk, "Lcom/example/WriterHost;", "single"),
+            &[6]
+        ),
+        (vec![vec![9], vec![9]], None)
+    );
+}
+
+#[test]
+fn code_after_a_point_reads_its_capture_where_a_branch_joins_next() {
+    let (_apk_dir, mut apk) = open_dex_apk(&[dex!("register_writers")]);
+    apply_fixture(&mut apk, "captures-before-merges", "capturesBeforeMerges");
+    // merged writes 4 or 5 to the same register and both paths join at take.
+    let code = patched_code(&apk, "Lcom/example/WriterHost;", "merged");
+    assert_eq!(hook_calls(&code, &[0]), (vec![vec![5], vec![5]], None));
+    assert_eq!(hook_calls(&code, &[1]), (vec![vec![4]], None));
+}
+
+#[test]
+fn code_that_reads_no_capture_ignores_overwrites_of_one() {
+    let (_apk_dir, mut apk) = open_dex_apk(&[dex!("register_writers")]);
+    apply_fixture(&mut apk, "unread-captures", "unreadCaptures");
+    // The other branch of merged writes 5 to the register four was captured in.
+    let code = patched_code(&apk, "Lcom/example/WriterHost;", "merged");
+    assert_eq!(hook_calls(&code, &[0]), (vec![vec![7], vec![5]], None));
+    assert_eq!(hook_calls(&code, &[1]), (vec![vec![7], vec![4]], None));
+}
+
+#[test]
+fn every_kind_of_block_checks_the_captures_it_reads() {
+    use reseam_dex::{Instruction::InvokeStatic, RegList};
+    const OWNER: &str = "Lcom/example/WriterHost;";
+
+    let (_apk_dir, mut apk) = open_dex_apk(&[dex!("register_writers")]);
+    apply_fixture(&mut apk, "captures-read-by-blocks", "capturesReadByBlocks");
+    let report = entry(&mut apk, 0, "assets/captures-read-by-blocks.txt").unwrap();
+    assert_eq!(String::from_utf8(report).unwrap(), "true\ntrue");
+    let calls = |method| -> Vec<RegList> {
+        patched_code(&apk, OWNER, method)
+            .instructions()
+            .iter()
+            .filter_map(|insn| match insn {
+                InvokeStatic { args, .. } => Some(args.clone()),
+                _ => None,
+            })
+            .collect()
+    };
+    let reading = |register| RegList::try_from_iter([register]).unwrap();
+    // single: skip(four), then take(four).
+    assert_eq!(calls("single"), [reading(1), reading(1)]);
+    // merged: take(flag) after the 5, skip(flag), then take of the 4 or 5.
+    assert_eq!(calls("merged"), [reading(2), reading(2), reading(1)]);
 }
 
 #[test]

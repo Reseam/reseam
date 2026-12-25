@@ -21,12 +21,38 @@ mod storage;
 #[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_app_reseam_sdk_ReseamAndroidHost_setClassLoader(
-    mut env: jni::EnvUnowned<'_>,
+    env: jni::EnvUnowned<'_>,
     _class: jni::objects::JClass<'_>,
     loader: jni::objects::JObject<'_>,
 ) {
+    install(env, loader, reseam_sdk::install_class_loader);
+}
+
+/// Android apps install the device that patches ask what is installed on
+/// the phone; null removes it.
+#[cfg(target_os = "android")]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_reseam_sdk_ReseamAndroidHost_setDevice(
+    env: jni::EnvUnowned<'_>,
+    _class: jni::objects::JClass<'_>,
+    device: jni::objects::JObject<'_>,
+) {
+    install(env, device, reseam_sdk::install_device);
+}
+
+/// Hands `object` to the engine, throwing `IllegalStateException` in Java
+/// when the engine refuses it.
+#[cfg(target_os = "android")]
+fn install(
+    mut env: jni::EnvUnowned<'_>,
+    object: jni::objects::JObject<'_>,
+    into: impl FnOnce(
+        &mut jni::Env<'_>,
+        jni::objects::JObject<'_>,
+    ) -> Result<(), reseam_sdk::PatcherError>,
+) {
     env.with_env(|env| -> jni::errors::Result<()> {
-        if let Err(error) = reseam_sdk::install_class_loader(env, loader) {
+        if let Err(error) = into(env, object) {
             env.throw_new(
                 jni::jni_str!("java/lang/IllegalStateException"),
                 jni::strings::JNIString::new(error.to_string()),

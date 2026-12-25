@@ -112,10 +112,14 @@ fn selection_presets_and_compatibility() {
     for (selection, (package, expected)) in [
         (
             PatchSelection::default(),
-            (
-                "com.example",
-                &[("own", A), ("pinned", S), ("opted-in", A)][..],
-            ),
+            ("com.example", &[("own", A), ("opted-in", A)][..]),
+        ),
+        (
+            PatchSelection {
+                enable: vec!["pinned".into()],
+                ..Default::default()
+            },
+            ("com.example", &[("own", A), ("pinned", S), ("opted-in", A)]),
         ),
         (
             PatchSelection {
@@ -131,7 +135,7 @@ fn selection_presets_and_compatibility() {
             },
             (
                 "com.example",
-                &[("own", A), ("pinned", S), ("universal", A), ("opted-in", A)],
+                &[("own", A), ("universal", A), ("opted-in", A)],
             ),
         ),
         (
@@ -140,10 +144,7 @@ fn selection_presets_and_compatibility() {
                 disable: vec!["own".into()],
                 ..Default::default()
             },
-            (
-                "com.example",
-                &[("pinned", S), ("optional", A), ("opted-in", A)],
-            ),
+            ("com.example", &[("optional", A), ("opted-in", A)]),
         ),
         (
             PatchSelection {
@@ -226,6 +227,41 @@ fn dependency_selection_stops_at_unavailable_or_incompatible_nodes() {
             "2.0"
         ),
         covered(&[("middle", S), ("root", S)])
+    );
+}
+
+#[test]
+fn a_preset_patch_for_another_version_runs_only_when_needed() {
+    let mut pinned = declared("bundle", "pinned", &[]);
+    pinned.compatibility = [CompatiblePackage {
+        package: "com.example".into(),
+        versions: vec!["1.0".into()],
+        version_codes: Vec::new(),
+    }]
+    .into_iter()
+    .collect();
+    let mut dependent = declared("bundle", "dependent", &["bundle/pinned"]);
+    dependent.enabled_by_default = false;
+    let selection = PatchSelection {
+        enable: vec!["dependent".into()],
+        ..Default::default()
+    };
+    let results = validate(
+        &[&pinned, &dependent],
+        &selection,
+        Some("com.example"),
+        Some("2.0"),
+    )
+    .unwrap();
+    assert_eq!(
+        results
+            .iter()
+            .map(|r| (r.patch.to_string(), Status::from(&r.status), r.chosen()))
+            .collect::<Vec<_>>(),
+        [
+            ("bundle/pinned".to_owned(), S, false),
+            ("bundle/dependent".to_owned(), S, true),
+        ]
     );
 }
 

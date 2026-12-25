@@ -84,7 +84,7 @@ impl AxmlDocument {
     /// An `android:` attribute named `name` with framework id `res_id`.
     pub fn make_attribute(&mut self, name: &str, res_id: u32, value: ResValue) -> AxmlAttribute {
         let name_index = self.intern_attribute_name(name, res_id);
-        AxmlAttribute::new(self.android_ns(), name_index, value)
+        self.new_attribute(self.android_ns(), name_index, value)
     }
 
     pub fn make_string_attribute(&mut self, name: &str, res_id: u32, value: &str) -> AxmlAttribute {

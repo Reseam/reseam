@@ -2139,7 +2139,7 @@ checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
 
 [[package]]
 name = "reseam-apk"
-version = "1.0.1"
+version = "1.7.0"
 dependencies = [
  "bitflags 2.13.1",
  "flate2",
@@ -2165,14 +2165,14 @@ dependencies = [
 
 [[package]]
 name = "reseam-browser-compression"
-version = "1.0.1"
+version = "1.7.0"
 dependencies = [
  "reseam-apk",
 ]
 
 [[package]]
 name = "reseam-browser-tools"
-version = "1.0.1"
+version = "1.7.0"
 dependencies = [
  "reseam-model",
  "reseam-sdk",
@@ -2182,7 +2182,7 @@ dependencies = [
 
 [[package]]
 name = "reseam-bytes"
-version = "1.0.1"
+version = "1.7.0"
 dependencies = [
  "thiserror",
  "zerocopy",
@@ -2190,7 +2190,7 @@ dependencies = [
 
 [[package]]
 name = "reseam-cli"
-version = "1.0.1"
+version = "1.7.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -2212,7 +2212,7 @@ dependencies = [
 
 [[package]]
 name = "reseam-dex"
-version = "1.0.1"
+version = "1.7.0"
 dependencies = [
  "bitflags 2.13.1",
  "fixedbitset",
@@ -2232,15 +2232,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "reseam-elf"
+version = "1.7.0"
+dependencies = [
+ "fixedbitset",
+ "memchr",
+ "pretty_assertions",
+ "reseam-bytes",
+ "reseam-journal",
+ "reseam-storage",
+ "rustc-hash",
+ "thiserror",
+]
+
+[[package]]
 name = "reseam-fixtures"
-version = "1.0.1"
+version = "1.7.0"
 dependencies = [
  "zip",
 ]
 
 [[package]]
 name = "reseam-hermes"
-version = "1.0.1"
+version = "1.7.0"
 dependencies = [
  "rayon",
  "reseam-bytes",
@@ -2253,14 +2267,14 @@ dependencies = [
 
 [[package]]
 name = "reseam-journal"
-version = "1.0.1"
+version = "1.7.0"
 dependencies = [
  "rustc-hash",
 ]
 
 [[package]]
 name = "reseam-model"
-version = "1.0.1"
+version = "1.7.0"
 dependencies = [
  "boltffi",
  "icu_locale",
@@ -2273,7 +2287,7 @@ dependencies = [
 
 [[package]]
 name = "reseam-patcher"
-version = "1.0.1"
+version = "1.7.0"
 dependencies = [
  "boltffi",
  "cc",
@@ -2284,6 +2298,7 @@ dependencies = [
  "rayon",
  "reseam-apk",
  "reseam-dex",
+ "reseam-elf",
  "reseam-fixtures",
  "reseam-hermes",
  "reseam-journal",
@@ -2304,7 +2319,7 @@ dependencies = [
 
 [[package]]
 name = "reseam-sdk"
-version = "1.0.1"
+version = "1.7.0"
 dependencies = [
  "ed25519-dalek",
  "hex",
@@ -2327,7 +2342,7 @@ dependencies = [
 
 [[package]]
 name = "reseam-sdk-browser"
-version = "1.0.1"
+version = "1.7.0"
 dependencies = [
  "reseam-model",
  "reseam-sdk",
@@ -2337,7 +2352,7 @@ dependencies = [
 
 [[package]]
 name = "reseam-sdk-native"
-version = "1.0.1"
+version = "1.7.0"
 dependencies = [
  "boltffi",
  "jni",
@@ -2350,7 +2365,7 @@ dependencies = [
 
 [[package]]
 name = "reseam-sign"
-version = "1.0.1"
+version = "1.7.0"
 dependencies = [
  "der",
  "flate2",
@@ -2372,7 +2387,7 @@ dependencies = [
 
 [[package]]
 name = "reseam-storage"
-version = "1.0.1"
+version = "1.7.0"
 dependencies = [
  "libc",
  "memmap2",
@@ -3743,6 +3758,7 @@ dependencies = [
  "indexmap",
  "memchr",
  "typed-path",
+ "zopfli",
 ]
 
 [[package]]
@@ -3756,3 +3772,15 @@ name = "zmij"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
+
+[[package]]
+name = "zopfli"
+version = "0.8.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f05cd8797d63865425ff89b5c4a48804f35ba0ce8d125800027ad6017d2b5249"
+dependencies = [
+ "bumpalo",
+ "crc32fast",
+ "log",
+ "simd-adler32",
+]

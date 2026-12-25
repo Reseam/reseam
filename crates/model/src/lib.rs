@@ -23,6 +23,7 @@ mod release;
 mod request;
 mod signing;
 mod translation;
+mod versions;
 
 pub use abi::Abi;
 pub use compatibility::{ApkVersion, Compatibility, CompatiblePackage, Incompatibility};
@@ -40,7 +41,9 @@ pub use metrics::{
 pub use mount::{
     InstalledApp, InstalledSplit, MountNamespace, MountRequest, PatchedSplit, RootScript,
 };
-pub use options::{OptionDeclaration, OptionProblem, OptionType, OptionValue, ParsedOption};
+pub use options::{
+    OptionDeclaration, OptionPreset, OptionProblem, OptionType, OptionValue, ParsedOption,
+};
 pub use outcome::{PatchArtifact, PatchOutcome, PatchResult, PatchStatus, RunEvent};
 pub use patch::{PatchPreset, PatchRef, PatchSpec};
 pub use plan::{OptionIssue, PlanRequest, PlannedPatch, PlannedRun, SelectionPlan};
@@ -51,3 +54,4 @@ pub use request::{
 };
 pub use signing::SigningKeyMaterial;
 pub use translation::{OptionText, OptionTranslation, PatchText, PatchTranslation};
+pub use versions::{AppVersion, VersionChoice, VersionsRequest};

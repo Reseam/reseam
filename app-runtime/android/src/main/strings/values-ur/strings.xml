@@ -16,6 +16,10 @@
     <string name="engine">انجن <xliff:g id="engine">%1$s</xliff:g></string>
     <string name="engine_license">انجن <xliff:g id="engine">%1$s</xliff:g> · <xliff:g id="license">%2$s</xliff:g></string>
     <string name="clear_search">تلاش صاف کریں</string>
+    <string name="open">کھولیں</string>
+    <string name="open_section"><xliff:g id="section">%1$s</xliff:g> کھولیں</string>
+    <string name="decrease">کم کریں</string>
+    <string name="increase">بڑھائیں</string>
     <string name="back">واپس</string>
     <string name="language">زبان</string>
     <string name="language_same_as_app">ایپ کے مطابق</string>
@@ -37,4 +41,11 @@
     <string name="import_unreadable">یہ ترتیبات کی ایکسپورٹ فائل نہیں ہے۔</string>
     <string name="import_nothing_applies">اس فائل کی کوئی بھی ترتیب اس ایپ سے متعلق نہیں ہے۔</string>
     <string name="ok">ٹھیک ہے</string>
+    <string name="no_app_for_link">کوئی ایپ یہ لنک نہیں کھول سکتی</string>
+    <string name="color_opacity">دھندلاپن</string>
+    <string name="color_code">رنگ کوڈ</string>
+    <string name="settings_as_text">ترتیبات بطور متن</string>
+    <string name="settings_as_text_summary">اپنی ترتیبات بطور متن کاپی کریں، یا درآمد کرنے کے لیے ترتیبات پیسٹ کریں۔</string>
+    <string name="copy">کاپی کریں</string>
+    <string name="value_out_of_range"><xliff:g id="min">%1$s</xliff:g> سے <xliff:g id="max">%2$s</xliff:g> تک کی قدر درج کریں</string>
 </resources>

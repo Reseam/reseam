@@ -26,6 +26,7 @@ pub use installed::installed_app;
 
 const HELPERS: &str = include_str!("shell.sh");
 const MOUNTED: &str = "mounted";
+const REMOVED: &str = "removed";
 
 /// Prints what [`installed_app`] reads: the installed app's version and the
 /// files in its folder. Prints nothing when the app is not installed.
@@ -119,13 +120,34 @@ mounted {package} "$dir" && recompile {package}
     Ok(global(script))
 }
 
-/// Takes the patched build off the installed app and removes its module.
+/// Removes the patched build's module, taking the build off the installed
+/// app first when it is mounted. A module the store's update left unmounted
+/// goes too, or it would mount again once the app is back on its version.
+/// Prints what [`removed_build`] reads.
 pub fn unmount_script(package: &str) -> Result<RootScript> {
     let package = package_name(package)?;
     let dir = module_dir(package);
     Ok(global(format!(
-        "set -e\n{HELPERS}\ndir={dir}\nunmount {package} \"$dir\"\nrm -rf \"$dir\"\nrecompile {package}\nam force-stop {package}\n"
+        r#"set -e
+{HELPERS}
+dir={dir}
+[ -d "$dir" ] || exit 0
+if bound {package} "$dir"; then
+    unmount {package} "$dir"
+    rm -rf "$dir"
+    recompile {package}
+    am force-stop {package}
+else
+    rm -rf "$dir"
+fi
+echo {REMOVED}
+"#
     )))
+}
+
+/// Whether the output of [`unmount_script`] says it removed a build.
+pub fn removed_build(output: &str) -> bool {
+    output.lines().any(|line| line.trim() == REMOVED)
 }
 
 /// Prints whether the patched build covers the installed app, which

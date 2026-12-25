@@ -142,7 +142,9 @@ fun PointTarget.before(block: CodeScope.() -> Unit) {
         CodePlacement.OnEveryPath(point.anchor.head.toUInt()),
         block,
         point.captures,
-    )
+    ) {
+        it.requireHeldAt(point.method, point.anchor.head, label)
+    }
 }
 
 /**
@@ -158,7 +160,9 @@ fun PointTarget.after(block: CodeScope.() -> Unit) {
         CodePlacement.Before(minOf(point.anchor.tail, point.method.instructionCount).toUInt()),
         block,
         point.captures,
-    )
+    ) {
+        it.requireHeldAfter(point.method, point.anchor.tail - 1, label)
+    }
 }
 
 /**
@@ -200,6 +204,8 @@ fun PointTarget.skipWhen(condition: CodeScope.() -> ValueRef) {
             }
         },
         point.captures + arguments,
-    )
+    ) {
+        it.requireHeldAt(method, point.anchor.head, label)
+    }
     method.removeInstructions(point.anchor.head, point.anchor.tail - point.anchor.head)
 }

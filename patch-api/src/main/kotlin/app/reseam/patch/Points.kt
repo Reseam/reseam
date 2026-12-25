@@ -4,11 +4,15 @@
 package app.reseam.patch
 
 import app.reseam.patch.dex.Method
+import app.reseam.patch.dex.RegisterWriters
 import app.reseam.patch.dex.descriptor
+import app.reseam.patch.dex.writers
+import app.reseam.patch.dex.writesOnFallThrough
 import app.reseam.patch.points.PointMatchSpec
 import app.reseam.patch.points.findSequence
 import app.reseam.patch.run.InstructionAnchor
 import app.reseam.patch.run.Resolution
+import app.reseam.patch.run.edits
 import app.reseam.patch.types.Instruction
 
 /** The instruction in the method matching the block; a sequence resolves to its last step. */
@@ -145,7 +149,14 @@ internal constructor(
         ResolvedPoint(method, runtime.edits.anchor(method, index, label), captures)
 }
 
-class Capture internal constructor(val name: String, val type: String, register: Int) {
+class Capture
+internal constructor(
+    val name: String,
+    val type: String,
+    register: Int,
+    /** The point a [PointTarget] took the value at, so a later point can check it still holds. */
+    internal val origin: CaptureOrigin? = null,
+) {
     /** Growing a method's frame renumbers its registers, so a capture follows its own. */
     var register: Int = register
         private set
@@ -153,4 +164,56 @@ class Capture internal constructor(val name: String, val type: String, register:
     internal fun relocate(base: Int, additional: Int) {
         if (register >= base) register += additional
     }
+
+    /**
+     * Fails unless the register still holds the captured value at instruction [at], where code
+     * reading the capture runs: the method may have reused it after the capture's point. A write by
+     * code a patch added is a hook's value for it, which the reader sees. Control flow the analysis
+     * cannot follow passes unchecked.
+     */
+    internal fun requireHeldAt(method: Method, at: Int, label: String) {
+        if (at >= method.instructionCount) return
+        requireHeld(method, at, label, method.writers(at, register))
+    }
+
+    /**
+     * [requireHeldAt] for code that runs only where instruction [last] falls through, as code added
+     * after a point does: branches into the next instruction skip it.
+     */
+    internal fun requireHeldAfter(method: Method, last: Int, label: String) {
+        val reaching =
+            if (method.writesOnFallThrough(last, register)) {
+                RegisterWriters(listOf(last), fromEntry = false)
+            } else {
+                method.writers(last, register)
+            }
+        requireHeld(method, last + 1, label, reaching)
+    }
+
+    private fun requireHeld(method: Method, at: Int, label: String, reaching: RegisterWriters?) {
+        val origin = origin ?: return
+        val captured = origin.writers(method, register) ?: return
+        reaching ?: return
+        val added = method.edits?.added(method)?.map { it.toInt() }?.toSet().orEmpty()
+        val capturedIndices = captured.indices.toSet()
+        require(
+            reaching.indices.all { it in capturedIndices || it in added } &&
+                (!reaching.fromEntry || captured.fromEntry)
+        ) {
+            "$label: capture '$name' in v$register is overwritten between " +
+                "${method.descriptor}[${origin.anchor.instruction}] and [$at]; " +
+                "pass the value through reserveLocal instead"
+        }
+    }
+}
+
+/**
+ * Where a capture took its value: the anchor of its point, and whether the instruction there writes
+ * the register, as a result does, or only reads it, as a store, an argument or a branch does.
+ */
+internal class CaptureOrigin(val anchor: InstructionAnchor, private val written: Boolean) {
+    /** The writes of [register] the captured value comes from. */
+    fun writers(method: Method, register: Int): RegisterWriters? =
+        if (written) RegisterWriters(listOf(anchor.instruction), fromEntry = false)
+        else method.writers(anchor.head, register)
 }

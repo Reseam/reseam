@@ -4,13 +4,14 @@
 mod reader;
 mod writer;
 
+use std::borrow::Cow;
 use std::ops::Range;
 
 use reseam_storage::Bytes;
 
 use super::config::{config_for_qualifiers, same_config};
 use super::id::res_id;
-use super::{ResType, TypeSpec, first_found};
+use super::{ResType, TypeSpec};
 use crate::error::Result;
 use crate::string_pool::StringPool;
 
@@ -138,9 +139,19 @@ impl ResPackage {
         units
     }
 
+    pub(crate) fn local_type(&self, type_name: &str) -> Result<Option<u8>> {
+        self.type_strings
+            .find(type_name)?
+            .map(|index| {
+                u8::try_from(index + 1)
+                    .map_err(|_| crate::error::invalid("resource type", "type ID exceeds 255"))
+            })
+            .transpose()
+    }
+
     pub(crate) fn ensure_type(&mut self, type_name: &str) -> Result<Option<u8>> {
-        if let Some(index) = self.type_strings.find(type_name)? {
-            return Ok(u8::try_from(index + 1).ok());
+        if let Some(type_id) = self.local_type(type_name)? {
+            return Ok(Some(type_id));
         }
         if self.type_strings.len() >= u8::MAX as usize {
             return Ok(None);
@@ -173,19 +184,32 @@ impl ResPackage {
             .unwrap_or(0)
     }
 
-    pub(crate) fn entry_index(&self, type_id: u8, key: u32) -> Result<Option<usize>> {
-        first_found(
-            self.types
-                .iter()
-                .filter(|res_type| res_type.id == type_id)
-                .flat_map(|res_type| {
-                    (0..res_type.len()).map(|i| {
-                        res_type
-                            .entry_key(i)
-                            .map(|entry_key| (entry_key == Some(key)).then_some(i))
+    /// The name of every entry of type `type_name`, in id order.
+    pub(super) fn entry_names(&self, type_name: &str) -> Result<Vec<String>> {
+        let Some(type_id) = self.local_type(type_name)? else {
+            return Ok(Vec::new());
+        };
+        (0..self.entry_count(type_id))
+            .filter_map(|index| self.entry_key(type_id, index).transpose())
+            .map(|key| {
+                let key = key?;
+                self.key_strings
+                    .get(key)?
+                    .map(Cow::into_owned)
+                    .ok_or_else(|| {
+                        crate::error::invalid("resource key", format!("invalid index {key}"))
                     })
-                }),
-        )
+            })
+            .collect()
+    }
+
+    pub(crate) fn entry_key(&self, type_id: u8, index: usize) -> Result<Option<u32>> {
+        for res_type in self.types.iter().filter(|res_type| res_type.id == type_id) {
+            if let Some(key) = res_type.entry_key(index)? {
+                return Ok(Some(key));
+            }
+        }
+        Ok(None)
     }
 
     pub(crate) fn config_type(&mut self, type_id: u8, config: Vec<u8>) -> &mut ResType {

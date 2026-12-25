@@ -67,7 +67,7 @@ internal abstract class DexTask @Inject constructor(private val exec: ExecOperat
         if (files.isEmpty() && allowEmpty.get()) return
         check(files.isNotEmpty()) { "nothing to dex in ${project.path}" }
         if (globalsDir == null) {
-            exec.d8(compiler, libraries, outDir, files)
+            exec.d8(compiler, libraries, outDir, files, temporaryDir)
             return
         }
         // d8 finalizes an intermediate compile's references to its global synthetics; the
@@ -78,6 +78,7 @@ internal abstract class DexTask @Inject constructor(private val exec: ExecOperat
             libraries,
             intermediate,
             files,
+            temporaryDir,
             "--intermediate",
             "--globals-output",
             globalsDir.absolutePath,
@@ -87,6 +88,7 @@ internal abstract class DexTask @Inject constructor(private val exec: ExecOperat
             libraries,
             outDir,
             intermediate.listFiles().orEmpty().filter { it.extension == "dex" },
+            temporaryDir,
         )
     }
 }

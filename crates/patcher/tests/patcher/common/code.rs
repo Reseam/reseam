@@ -69,17 +69,19 @@ pub fn hook_calls(code: &reseam_dex::CodeItem, incoming: &[i64]) -> (Vec<Vec<i64
                     pc = target(pc, i32::from(*offset));
                     continue;
                 }
-                Goto { offset } => {
-                    pc = target(pc, i32::from(*offset));
+                Goto { .. } | Goto16 { .. } | Goto32 { .. } => {
+                    pc = target(pc, insn.branch_offset().expect("a goto branches"));
                     continue;
                 }
-                Goto16 { offset } => {
-                    pc = target(pc, i32::from(*offset));
-                    continue;
+                // A call's result is 1000 plus how many calls ran so far.
+                MoveResult { dest } | MoveResultObject { dest } => {
+                    registers[usize::from(*dest)] = 1000 + calls.len() as i64;
                 }
-                Goto32 { offset } => {
-                    pc = target(pc, *offset);
-                    continue;
+                NewArray { dest, size, .. } => {
+                    registers[usize::from(*dest)] = registers[usize::from(*size)];
+                }
+                ArrayLength { dest, array } => {
+                    registers[usize::from(*dest)] = registers[usize::from(*array)];
                 }
                 Nop | IfEqz { .. } | IfNez { .. } | IfEq { .. } | IfNe { .. } => {}
                 Return { src } | ReturnObject { src } => {

@@ -3,37 +3,35 @@
 
 package app.reseam.runtime
 
-import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import app.reseam.runtime.ui.Icons
+import app.reseam.runtime.ui.ListItem
+import app.reseam.runtime.ui.PageLayout
 import app.reseam.runtime.ui.Tokens
 import app.reseam.runtime.ui.Ui
+import app.reseam.runtime.ui.activity
 import app.reseam.runtime.ui.alignToScreen
 import java.text.Collator
-
-/** A built settings page: the view to show, and the part of it that scrolls. */
-internal class BuiltPage(val view: View, val scroll: ScrollView)
 
 internal fun settingsPage(
     bundle: ReseamBundle,
     ui: Ui,
-    pageId: String,
+    page: OpenPage,
     back: () -> Unit,
-    open: (String) -> Unit,
+    open: (OpenPage) -> Unit,
     toggleTheme: () -> Unit,
     setLanguage: (String?) -> Unit,
     restartApp: () -> Unit,
 ): BuiltPage {
     val schema = bundle.schema
+    val pageId = page.id
     val root = pageId.isEmpty()
     val container =
-        SettingsPageLayout(ui).apply {
+        PageLayout(ui).apply {
             setBackgroundColor(ui.colors.surface)
-            // Hosts targeting API 35 draw edge to edge; keep the bar below the status bar.
-            fitsSystemWindows = true
             val topBar =
                 ui.topBar(
                     if (root) RuntimeStrings.settings
@@ -69,37 +67,40 @@ internal fun settingsPage(
         scroll,
         LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f),
     )
+    val settingRows = mutableMapOf<String, ListItem>()
     val rows = SettingRows(bundle, ui)
     rows.follow(container)
     val content = vertical(ui)
     if (root) content.addView(aboutCard(ui, bundle), matchWidth())
-    val pages = ui.itemGroup()
-    schema.pages
-        .filter { it.parent == pageId }
-        .forEach { page ->
-            pages.add(
-                ui.listItem(page.title.resolve(bundle.name))
-                    .icon(page.icon)
-                    .supporting(page.summary?.resolve(bundle.name))
-                    .chevron()
-                    .onClick { open(page.id) }
+    val groups = pageContents(schema, pageId)
+    for (group in groups) {
+        val title = group.title
+        val items = ui.itemGroup()
+        title?.let { items.label(it.resolve(bundle.name)) }
+        group.rows.forEach { row ->
+            items.add(
+                when (row) {
+                    is PageRow.Setting ->
+                        rows.create(row.setting).also { settingRows[row.setting.key] = it }
+                    is PageRow.Link ->
+                        ui.listItem(row.page.title.resolve(bundle.name))
+                            .icon(row.page.icon)
+                            .supporting(row.page.summary?.resolve(bundle.name))
+                            .chevron()
+                            .onClick { open(OpenPage(row.page.id)) }
+                }
             )
         }
-    if (pages.childCount > 0)
-        content.addView(pages, matchWidth().apply { topMargin = ui.px(Tokens.SPACE_LG) })
-    val sections = schema.sections.filter { it.page == pageId && it.settings.isNotEmpty() }
-    sections.forEach { section ->
-        content.addView(ui.sectionLabel(section.title.resolve(bundle.name)))
-        val group = ui.itemGroup()
-        section.settings.forEach { group.add(rows.create(it)) }
-        content.addView(group, matchWidth())
+        content.addView(
+            items,
+            matchWidth().apply { if (title == null) topMargin = ui.px(Tokens.SPACE_LG) },
+        )
     }
-    if (pages.childCount == 0 && sections.isEmpty())
-        content.addView(settingsMessage(ui, RuntimeStrings.noSettings))
-    if (root && schema.settings.any { it !is SettingsSchema.Action }) {
-        content.addView(ui.sectionLabel(RuntimeStrings.backup))
+    if (groups.isEmpty()) content.addView(settingsMessage(ui, RuntimeStrings.noSettings))
+    if (root && schema.storesValues) {
         content.addView(
             ui.itemGroup()
+                .label(RuntimeStrings.backup)
                 .add(
                     ui.listItem(RuntimeStrings.exportSettings)
                         .icon(Icons.UPLOAD)
@@ -111,17 +112,35 @@ internal fun settingsPage(
                         .icon(Icons.DOWNLOAD)
                         .supporting(RuntimeStrings.importSettingsSummary)
                         .onClick { importSettings(activity(ui.context), bundle) }
+                )
+                .add(
+                    ui.listItem(RuntimeStrings.settingsAsText)
+                        .icon(Icons.CLIPBOARD)
+                        .supporting(RuntimeStrings.settingsAsTextSummary)
+                        .onClick { settingsAsText(activity(ui.context), bundle) }
                 ),
             matchWidth(),
         )
     }
+    val built = BuiltPage(container, scroll, settingRows)
     if (root) {
-        val results = SearchResults(ui, bundle, rows, content)
         val search = ui.searchBar(RuntimeStrings.searchSettings)
+        val results =
+            SearchResults(ui, bundle, rows, content) { section, key ->
+                search.dismiss()
+                if (section.page == pageId) {
+                    search.setQuery("")
+                    built.reveal(key)
+                } else {
+                    open(OpenPage(section.page, reveal = key))
+                }
+            }
         search.onQueryChange {
+            page.query = it
             results.show(it)
             scroll.scrollTo(0, 0)
         }
+        search.setQuery(page.query)
         body.addView(
             search,
             matchWidth().apply {
@@ -132,7 +151,7 @@ internal fun settingsPage(
         body.addView(results.view, matchWidth())
     }
     body.addView(content, matchWidth())
-    return BuiltPage(container, scroll)
+    return built
 }
 
 /** Lists each language by its own name, after the choice to follow the app's language. */

@@ -15,6 +15,7 @@ Besides code, a patch can change everything else in the APK. Inside `execute { }
 | `hermes` | the app's [Hermes JavaScript bundle](14_hermes.md) |
 | `options` | the patch's [options](4_patches.md#options) |
 | `log` | messages in the patch log: `info`, `warn`, `debug` |
+| `device` | the [phone](reference.md#device) the patch runs on, when the engine runs on one, as in Reseam Manager |
 
 ## Manifest
 
@@ -40,6 +41,8 @@ manifest.edit {
 On a rooted phone, a build can be *mounted* over the app installed from the store, instead of installed as an app of its own. The app keeps its signature, its data, and Google sign-in.
 
 Android keeps reading the installed app's manifest, so a mount build leaves out every patch that edits the manifest, and the patches that depend on it. Code, resources, and other files apply as usual. A patch that [rewrites the written APK](#after-the-apk-is-written) is left out too.
+
+An app that extracts its native libraries at install loads those copies, not the ones in the APK. For such an app, a mount build also leaves out every patch that [edits native code](15_native.md).
 
 Where code and resource changes can do the job, use them instead of manifest changes, so your patch works both ways. A patch whose whole purpose is the manifest, such as a package rename, is left out of mount builds.
 
@@ -71,14 +74,17 @@ resources.addFile("drawable", "reseam_icon", "res/reseam_icon.png", bytes)
 resources.addFile("mipmap", "reseam_launcher", "res/mipmap-xxhdpi/reseam_launcher.png", png, "xxhdpi")
 ```
 
-The last argument is the configuration: empty for the default, a density, `night` or `notnight`, or `vN`. XML passed this way is compiled.
+The last argument is the configuration, empty for the default. It is written as a `res/` folder name is, in aapt's order: a language and region such as `pt-rBR`, a screen size such as `xlarge`, `night` or `notnight`, a density, and `vN`. XML passed this way is compiled.
 
 ### Styles and arrays
 
 ```kotlin
 resources.style("Theme.App.Light") { this["headerIcon"] = "@drawable/reseam_icon" }
+resources.styleIn("Theme.App.Light", "night") { this["android:windowBackground"] = "@color/black" }
 resources.setStringArray("speed_values", resources.getArray("speed_values") + "3.0")
 ```
+
+`style` edits every configuration of a style. `styleIn` edits one, such as the dark theme's `night`. The app reads a whole style from the configuration that matches, so a configuration that didn't have the style starts from the default one's items.
 
 [`ResourceScope`](reference_files.md#resourcescope) lists the rest, including the string pool functions for changing one string everywhere it is used.
 
@@ -110,7 +116,9 @@ files.copy("resources/logo.png", "assets/logo.png")
 files.delete("assets/tracking.json")
 ```
 
-`files.copy` takes a file from your bundle's `resources/` folder, which [Bundle projects](15_bundles.md#layout) describes.
+`files.copy` takes a file from your bundle's `resources/` folder, which [Bundle projects](16_bundles.md#layout) describes. `files.copyStored` copies it uncompressed, for a native library an app maps straight from the APK.
+
+A file your build makes, such as a native library compiled from source, ships with the root project's [`reseamBundle`](reference_gradle.md#reseambundle) instead of being committed to `resources/`.
 
 ### Large files
 

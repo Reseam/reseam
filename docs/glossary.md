@@ -8,7 +8,7 @@ description: The words used across these docs.
 
 **APK**: the file an Android app is installed from. Apps from stores often come as split APKs, or bundled into one **APKM** or **XAPK** file.
 
-**App runtime**: code the engine adds to a patched app the first time a patch uses it. It holds the settings screen, the settings storage, and the branded components extensions build with. Bundles share one copy.
+**App runtime**: code the engine adds to a patched app. It holds the settings screen, the settings storage, and the branded components extensions build with. Bundles share one copy.
 
 **Binding**: a path through obfuscated objects, such as `post.attributes.videos[0].getUrl()`, described by structure so code blocks can read it. See [Reading obfuscated objects](12_bindings.md).
 
@@ -34,7 +34,7 @@ description: The words used across these docs.
 
 **Internal patch**: a patch with no name. It only runs as a dependency of another patch.
 
-**Mount build**: output that is mounted over the app installed from the store on a rooted phone, instead of installed as its own app. It leaves out patches that edit the manifest.
+**Mount build**: output that is mounted over the app installed from the store on a rooted phone, instead of installed as its own app. It leaves out patches that edit the manifest, and patches that edit native code the app loads from libraries it extracted at install.
 
 **Obfuscation**: renaming an app's classes and methods to short, meaningless names. The names change with every release, which is why patches use targets.
 
@@ -44,13 +44,13 @@ description: The words used across these docs.
 
 **Point**: one instruction inside a method, found by matching.
 
-**Preset**: the starting selection of patches. `recommended` is the patches for the app that are on by default.
+**Preset**: the starting selection of patches. `recommended` is the patches for this version of the app that are on by default.
 
 **Reference**: a patch's full identifier, `<bundle>/<id>`.
 
 **Reseam Manager**: the Reseam app for Android, Windows, and Linux.
 
-**Setting**: a value the user can change inside the patched app: a toggle, text, a folder, or a choice.
+**Setting**: a value the user can change inside the patched app: a toggle, text, a number, a range, a color, a folder, a file, or a choice.
 
 **Settings host**: the internal patch that adds a bundle's settings screen to one app.
 
@@ -59,6 +59,8 @@ description: The words used across these docs.
 **Split APK**: one part of an app that ships as several APK files.
 
 **String table**: the strings of a module's `src/main/strings`, with their translations. A patch module's table names its patches, and a settings module's table ships in the app. See [Names in every language](4_patches.md#names-in-every-language).
+
+**Styled string**: a string with bold, italic or other styling tags, which the settings screen shows styled. See [Styled strings](11_settings.md#styled-strings).
 
 **Target**: a description of a method, class, field, or function that Reseam searches the app for.
 

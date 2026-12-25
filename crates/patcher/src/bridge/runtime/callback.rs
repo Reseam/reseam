@@ -93,7 +93,15 @@ pub(in crate::bridge) fn new_runtime<'a>(
     let run = crate::bridge::run_state::kotlin_run(|| {
         let class = load_class(env, loader, "app.reseam.patch.PatchRun")?;
         let class = JClass::cast_local(env, class)?;
-        let object = env.new_object(class, jni_sig!("()V"), &[])?;
+        #[cfg(target_os = "android")]
+        let device = super::android_host::device(env)?;
+        #[cfg(not(target_os = "android"))]
+        let device = JObject::null();
+        let object = env.new_object(
+            class,
+            jni_sig!("(Lapp/reseam/patch/Device;)V"),
+            &[JValue::Object(&device)],
+        )?;
         for savepoint in crate::bridge::savepoints::open_savepoints() {
             call_savepoint(env, &object, SavepointAction::Open, savepoint)?;
         }

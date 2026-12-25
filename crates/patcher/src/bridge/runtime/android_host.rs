@@ -15,6 +15,7 @@ struct AndroidHost {
 }
 
 static HOST: OnceLock<AndroidHost> = OnceLock::new();
+static DEVICE: RwLock<Option<Global<JObject<'static>>>> = RwLock::new(None);
 
 fn host() -> Result<&'static AndroidHost> {
     HOST.get().ok_or_else(|| {
@@ -62,4 +63,29 @@ pub fn install_class_loader(env: &mut Env<'_>, loader: JObject<'_>) -> Result<()
             .map_err(|error| jvm_err(format!("Android class loader lock: {error}")))? = loader;
         Ok(())
     })
+}
+
+/// Installs the `app.reseam.patch.Device` that patch runs ask about this
+/// phone; null removes it. Runs that start afterwards see the change.
+pub fn install_device(env: &mut Env<'_>, device: JObject<'_>) -> Result<()> {
+    let device = if device.is_null() {
+        None
+    } else {
+        Some(env.new_global_ref(device)?)
+    };
+    *DEVICE
+        .write()
+        .map_err(|error| jvm_err(format!("Android device lock: {error}")))? = device;
+    Ok(())
+}
+
+/// The installed device, or null when the app installed none.
+pub(in crate::bridge) fn device<'a>(env: &mut Env<'a>) -> Result<JObject<'a>> {
+    let device = DEVICE
+        .read()
+        .map_err(|error| jvm_err(format!("Android device lock: {error}")))?;
+    match device.as_ref() {
+        Some(device) => env.new_local_ref(device.as_ref()).map_err(jvm_err),
+        None => Ok(JObject::null()),
+    }
 }

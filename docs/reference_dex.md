@@ -50,6 +50,17 @@ Each returns an instruction index, or null when nothing matches.
 | `indexOfFirstInstructionReversed(start: Int? = null, predicate: Instruction.() -> Boolean): Int?` | The last one, searching back from `start` or the end. |
 | `findFreeRegister(atIndex: Int, exclude: List<Int> = emptyList()): Int` | A register that holds nothing live at `atIndex`, other than those in `exclude`. |
 
+**Following data and control**
+
+Each returns null when the method's control flow cannot be followed. Indexes are of `instructions`.
+
+| Member | Description |
+|---|---|
+| `writers(index: Int, register: Int): RegisterWriters?` | The instructions whose write of `register` reaches instruction `index`, along exception paths too. A wide write to the register below also writes it. |
+| `jumps(index: Int): Jumps?` | Where instruction `index` continues: the next instruction, a branch's target, and a switch's targets by key. |
+
+`RegisterWriters` has `indices: List<Int>`, and `fromEntry: Boolean`, set when the value the method was entered with, such as a parameter, reaches `index` too. `Jumps` has `fallsThrough: Int?`, the next instruction when the instruction can fall into it, `branch: Int?`, where a branch goes when taken, and `cases: Map<Int, Int>`, a switch's target for each key.
+
 **Changing**
 
 Indexes you saved go stale when you insert or remove instructions before them. [Points](6_points.md) don't have that problem.
@@ -99,7 +110,7 @@ A class in the app.
 | `setAccessFlags(flags: Int)` | Sets its access flags. |
 | `definal()` | Removes `final`, so other classes can extend it. |
 | `setSuperclass(superclass: String)` | Changes its superclass. |
-| `addInterface(descriptor: String)` | Makes it implement an interface. |
+| `addInterface(descriptor: String)` | Makes it implement an interface. A class that already implements it is left as it is. |
 | `addMethod(method: NewMethod): Method` | Adds a method from a [`NewMethod`](#newmethod). For most uses, [`ClassTarget.addMethod`](reference_targets.md#method-target-functions) with a code block is simpler. |
 | `addField(field: NewField)` | Adds a field. |
 | `removeField(name: String)` | Removes a field. |
@@ -116,7 +127,7 @@ Extension properties that read an [`Instruction`](#instruction) without unpackin
 | Property | Description |
 |---|---|
 | `opcode: Opcode?` | The opcode. |
-| `regA: Int?`, `regB: Int?`, `regC: Int?` | The first, second, and third register operands. |
+| `regA: Int?`, `regB: Int?`, `regC: Int?` | The first, second, and third register operands. Each is null when the instruction's format has no such register: `regB` of `const` or `sget` is null. |
 | `referencedRegisters: List<Int>` | Every register the instruction names. |
 | `invokeRegisters: List<Int>?` | The registers a call passes. |
 | `invokeArgumentTypes: List<String>?` | The types a call passes, the object first for an instance call. |
@@ -242,6 +253,8 @@ Every record has `opcode`, the opcode's byte, except the three data payloads.
 | `PackedSwitchInsn` | `firstKey`, `targets`: a switch table over consecutive keys |
 | `SparseSwitchInsn` | `keys`, `targets`: a switch table over listed keys |
 | `FillArrayInsn` | `elementWidth`, `data`: the data of a `fill-array-data` |
+
+`RegLiteralInsn`, `RegTypeInsn` and `RegFieldInsn` also hold formats with one register, such as `const`, `new-instance` and `sget`. Their `regB` is then 0. Read it through `Instruction.regB`, which is null for them.
 
 ### `MethodRef`
 

@@ -12,6 +12,7 @@ import android.util.Log
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import app.reseam.runtime.ui.Theme
+import app.reseam.runtime.ui.fullScreenDialog
 import java.lang.ref.WeakReference
 
 /**
@@ -23,9 +24,9 @@ internal class SettingsPanel : Application.ActivityLifecycleCallbacks, Component
     private val visible: PanelState.Visible
         get() = checkNotNull(state as? PanelState.Visible) { "Settings are not open" }
 
-    private fun push(pageId: String) {
+    private fun push(page: OpenPage) {
         val current = visible.session
-        current.pages.add(OpenPage(pageId))
+        current.pages.add(page)
         current.display(SettingsSession.Direction.FORWARD)
     }
 
@@ -51,7 +52,7 @@ internal class SettingsPanel : Application.ActivityLifecycleCallbacks, Component
             return
         }
         val before = opened ?: bundle.restartState()
-        val dialog = settingsDialog(activity, ::back, ::closed)
+        val dialog = fullScreenDialog(activity, ::back, ::closed)
         val frame = FrameLayout(dialog.context)
         dialog.setContentView(frame)
         checkNotNull(dialog.window) { "A dialog always owns a window" }
@@ -75,6 +76,7 @@ internal class SettingsPanel : Application.ActivityLifecycleCallbacks, Component
         val current = visible
         current.session.release()
         state = PanelState.Hidden(current.restore?.copy(opened = null))
+        reportSettings(current.session.host.applicationContext)
         offerRestart(current.session.host, current.session.bundle, current.opened)
     }
 
@@ -82,7 +84,7 @@ internal class SettingsPanel : Application.ActivityLifecycleCallbacks, Component
         val current = (state as? PanelState.Visible)?.session ?: return
         val darkChanged =
             current.ui.theme.dark != Theme.of(current.bundle.brand, current.dialog.context).dark
-        if (darkChanged || current.locales != Reseam.context.resources.configuration.locales) {
+        if (darkChanged || current.locales != Reseam.locales) {
             current.theme()
         }
     }
@@ -91,6 +93,11 @@ internal class SettingsPanel : Application.ActivityLifecycleCallbacks, Component
 
     override fun onActivityResumed(activity: Activity) {
         resumed = WeakReference(activity)
+        val showing = state as? PanelState.Visible
+        // Some apps handle a configuration change by finishing the host and starting it again.
+        if (showing != null && showing.session.host.replacedBy(activity)) {
+            setAside(showing, showing.reopening())
+        }
         val restore = state.restore ?: return
         if (activity.javaClass != restore.host) return
         state = (state as? PanelState.Visible)?.copy(restore = null) ?: PanelState.Hidden()
@@ -99,23 +106,27 @@ internal class SettingsPanel : Application.ActivityLifecycleCallbacks, Component
 
     override fun onActivityDestroyed(activity: Activity) {
         val showing = state as? PanelState.Visible ?: return
+        if (activity !== showing.session.host) return
+        setAside(
+            showing,
+            if (activity.isChangingConfigurations) showing.reopening()
+            else showing.restore?.copy(opened = null),
+        )
+    }
+
+    private fun setAside(showing: PanelState.Visible, restore: PanelRestore?) {
         val current = showing.session
-        if (activity !== current.host) return
         // Dismiss listeners run later, after a recreated host has already resumed.
         current.dialog.setOnDismissListener(null)
         current.dialog.dismiss()
-        val restore =
-            if (activity.isChangingConfigurations)
-                PanelRestore(
-                    current.bundle,
-                    showing.opened,
-                    current.openPages(),
-                    activity.javaClass,
-                )
-            else showing.restore?.copy(opened = null)
         current.release()
         state = PanelState.Hidden(restore)
     }
+
+    private fun PanelState.Visible.reopening() =
+        PanelRestore(session.bundle, opened, session.openPages(), session.host.javaClass)
+
+    private fun Activity.replacedBy(next: Activity) = isFinishing && next.javaClass == javaClass
 
     override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
 

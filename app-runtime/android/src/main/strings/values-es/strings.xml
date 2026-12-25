@@ -16,6 +16,10 @@
     <string name="engine">Motor <xliff:g id="engine">%1$s</xliff:g></string>
     <string name="engine_license">Motor <xliff:g id="engine">%1$s</xliff:g> · <xliff:g id="license">%2$s</xliff:g></string>
     <string name="clear_search">Borrar búsqueda</string>
+    <string name="open">Abrir</string>
+    <string name="open_section">Abrir <xliff:g id="section">%1$s</xliff:g></string>
+    <string name="decrease">Disminuir</string>
+    <string name="increase">Aumentar</string>
     <string name="back">Atrás</string>
     <string name="language">Idioma</string>
     <string name="language_same_as_app">El de la app</string>
@@ -37,4 +41,11 @@
     <string name="import_unreadable">Este archivo no es una exportación de ajustes.</string>
     <string name="import_nothing_applies">Ninguno de los ajustes de este archivo pertenece a esta app.</string>
     <string name="ok">Aceptar</string>
+    <string name="no_app_for_link">Ninguna aplicación puede abrir este enlace</string>
+    <string name="color_opacity">Opacidad</string>
+    <string name="color_code">Código de color</string>
+    <string name="settings_as_text">Ajustes como texto</string>
+    <string name="settings_as_text_summary">Copia tus ajustes como texto o pega ajustes para importarlos.</string>
+    <string name="copy">Copiar</string>
+    <string name="value_out_of_range">Introduce un valor de <xliff:g id="min">%1$s</xliff:g> a <xliff:g id="max">%2$s</xliff:g></string>
 </resources>

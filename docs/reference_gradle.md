@@ -5,7 +5,7 @@ description: The plugins that build a bundle, their settings, and the properties
 
 # API: Gradle plugin
 
-The Gradle plugin builds your bundle. The guide page is [Bundle projects](15_bundles.md).
+The Gradle plugin builds your bundle. The guide page is [Bundle projects](16_bundles.md).
 
 ## Plugins
 
@@ -48,6 +48,27 @@ reseam {
 }
 ```
 
+### `reseamBundle`
+
+In the root project's `build.gradle.kts`: what the bundle ships besides its modules.
+
+| Member | Description |
+|---|---|
+| `resources: ConfigurableFileCollection` | The files under `resources/` in the bundle. It holds the project's `resources/` folder; add files, folders or tasks with `from`. A folder, or a task's output folder, ships its contents. |
+
+```kotlin
+val lame by tasks.registering(Exec::class) {
+    outputs.dir(layout.buildDirectory.dir("lame"))
+    commandLine("./build-lame.sh", layout.buildDirectory.dir("lame").get().asFile)
+}
+
+reseamBundle {
+    resources.from(lame)
+}
+```
+
+A file the task writes to `build/lame/lib/arm64-v8a/libmp3lame.so` is `resources/lib/arm64-v8a/libmp3lame.so` in the bundle, and the build runs the task first.
+
 ### `reseamStrings`
 
 In a patch, settings, or extension module with `src/main/strings`: the string table the build generates. A patch module's table holds its patch names, descriptions and option text, which packing copies into the catalog in every language. A settings module's table ships in the app.
@@ -80,10 +101,12 @@ A patch module uses a settings module with the usual `api(project(":settings"))`
 
 | Task | Description |
 |---|---|
-| `bundle` | Builds, packs, and signs the bundle into `build/reseam/<name>.reseam`. Packing loads every patch once to record its metadata, so a patch that fails to load fails the build. The build lists which module made each file, which sets every patch's [fingerprint](15_bundles.md#fingerprints). |
+| `bundle` | Builds, packs, and signs the bundle into `build/reseam/<name>.reseam`. Packing loads every patch once to record its metadata, so a patch that fails to load fails the build. The build lists which module made each file, which sets every patch's [fingerprint](16_bundles.md#fingerprints). |
 | `unsignedBundle` | Builds and packs the bundle without a key into `build/reseam/unsigned/<name>.reseam`, for [`reseam bundle sign`](/docs/cli/bundle/#reseam-bundle-sign) to sign on another machine. |
 | `generateStrings` | Compiles `src/main/strings` into JSON tables and the patch-side object. Fails on a translation of an unknown string, one marked `translatable="false"`, or one whose arguments differ from the default. |
 | `generateDeviceStrings` | Generates the extension-side object of a settings or extension module. |
+| `mockableAndroidJar` | Writes the Android classes an extension's tests run against: the platform's, with each method returning its type's default value. |
+| `generateTestSettings` | Writes the schema of every setting of the bundle's settings modules, which the app runtime reads in an extension's tests. |
 | `typecheck-<app>` | Type checks an app folder's JavaScript extensions, for a folder with a `package.json`. `bundle` runs it. |
 
 ## Properties

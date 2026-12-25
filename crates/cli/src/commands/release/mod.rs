@@ -29,7 +29,6 @@ use self::store::Store;
 use crate::app::{ReleaseFilesCommand, ReleaseManagerCommand, ReleasePatchesCommand};
 
 const PATCHES_INDEX: &str = "patches.json";
-const MANAGER_INDEX: &str = "manager.json";
 
 pub fn run_release_patches(command: &ReleasePatchesCommand) -> Result<()> {
     let InspectResponse {
@@ -90,11 +89,13 @@ pub fn run_release_patches(command: &ReleasePatchesCommand) -> Result<()> {
     };
     let staged = Staged::index(PATCHES_INDEX, &add(previous, publisher, entry)?)?;
     let body = match &release.store {
-        Store::Forge(forge) => format!(
-            "[Add to Reseam Manager](https://reseam.app/add/?url={})\n\n{}",
-            url::form_urlencoded::byte_serialize(forge.page().as_str().as_bytes())
-                .collect::<String>(),
-            release.notes
+        Store::Forge(forge) => notes::below_title(
+            &format!(
+                "[Add to Reseam Manager](https://reseam.app/add/?url={})",
+                url::form_urlencoded::byte_serialize(forge.page().as_str().as_bytes())
+                    .collect::<String>()
+            ),
+            &release.notes,
         ),
         Store::Files(_) => release.notes.clone(),
     };
@@ -107,11 +108,12 @@ pub fn run_release_manager(command: &ReleaseManagerCommand) -> Result<()> {
     ensure!(
         files
             .iter()
-            .all(|path| path.file_name() != Some(MANAGER_INDEX.as_ref())),
-        "{} already holds a {MANAGER_INDEX}",
-        command.dir.display()
+            .all(|path| path.file_name() != Some(command.index.as_ref())),
+        "{} already holds a {}",
+        command.dir.display(),
+        command.index
     );
-    let mut release = Release::open(&command.release, Some(MANAGER_INDEX))?;
+    let mut release = Release::open(&command.release, Some(&command.index))?;
     let version = release.args.tag.trim_start_matches('v').to_owned();
     let prerelease = is_prerelease(&version);
     let publisher = Publisher {
@@ -130,7 +132,7 @@ pub fn run_release_manager(command: &ReleaseManagerCommand) -> Result<()> {
         patches: None,
     };
     let previous = release.previous.take();
-    let staged = Staged::index(MANAGER_INDEX, &add(previous, publisher, entry)?)?;
+    let staged = Staged::index(&command.index, &add(previous, publisher, entry)?)?;
     let files: Vec<_> = files.iter().map(PathBuf::as_path).collect();
     release.publish(&release.notes, prerelease, &files, Some(&staged.path))
 }

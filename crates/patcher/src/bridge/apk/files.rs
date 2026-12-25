@@ -149,10 +149,15 @@ pub fn file_delete(component_name: Option<String>, apk_path: String) {
 }
 
 #[export]
-pub fn file_copy(component_name: Option<String>, bundle_relative: String, apk_path: String) {
+pub fn file_copy(
+    component_name: Option<String>,
+    bundle_relative: String,
+    apk_path: String,
+    compression: FileCompression,
+) {
     let source = bundle_path(&bundle_relative);
     match std::fs::read(&source) {
-        Ok(data) => inject(component_name, &apk_path, data, Compression::Deflated),
+        Ok(data) => inject(component_name, &apk_path, data, compression.into()),
         Err(error) => record_failure(format!("read bundle file {}: {error}", source.display())),
     }
 }

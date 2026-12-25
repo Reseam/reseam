@@ -3,6 +3,7 @@
 
 use super::types::{CallSiteRef, EncodedVal, FieldRef, HandleRef, Instruction, MethodRef};
 use crate::bridge::phase::with_ctx;
+use crate::bridge::run_state::checked;
 
 pub(in crate::bridge) fn proto_types(proto: &str) -> Vec<&str> {
     let Some((parameters, returns)) = reseam_dex::parse_method_descriptor(proto) else {
@@ -91,7 +92,7 @@ pub(in crate::bridge) fn link_method(method: &MethodRef) {
 pub(in crate::bridge) fn link_descriptors<'a>(descriptors: impl IntoIterator<Item = &'a str>) {
     with_ctx(|ctx| {
         let before = ctx.dex().len();
-        ctx.link_types(descriptors);
+        checked(ctx.link_types(descriptors));
         if ctx.dex().len() != before {
             crate::bridge::changes::changed();
         }

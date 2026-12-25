@@ -75,7 +75,12 @@ class FileScope internal constructor(private val componentName: String? = null) 
     fun delete(path: String) = fileDelete(componentName, path)
 
     /** Copies a file shipped in the bundle into the APK. */
-    fun copy(bundlePath: String, apkPath: String) = fileCopy(componentName, bundlePath, apkPath)
+    fun copy(bundlePath: String, apkPath: String) =
+        fileCopy(componentName, bundlePath, apkPath, FileCompression.DEFLATED)
+
+    /** [copy] for a file Android needs uncompressed, such as a native library it maps. */
+    fun copyStored(bundlePath: String, apkPath: String) =
+        fileCopy(componentName, bundlePath, apkPath, FileCompression.STORED)
 
     fun xml(path: String): XmlDocument =
         XmlDocument(xmlOpen(componentName, path) ?: error("failed to open XML document: $path"))

@@ -16,6 +16,10 @@
     <string name="engine">Рушій <xliff:g id="engine">%1$s</xliff:g></string>
     <string name="engine_license">Рушій <xliff:g id="engine">%1$s</xliff:g> · <xliff:g id="license">%2$s</xliff:g></string>
     <string name="clear_search">Очистити пошук</string>
+    <string name="open">Відкрити</string>
+    <string name="open_section">Відкрити <xliff:g id="section">%1$s</xliff:g></string>
+    <string name="decrease">Зменшити</string>
+    <string name="increase">Збільшити</string>
     <string name="back">Назад</string>
     <string name="language">Мова</string>
     <string name="language_same_as_app">Як у застосунку</string>
@@ -39,4 +43,11 @@
     <string name="import_unreadable">Цей файл не є експортом налаштувань.</string>
     <string name="import_nothing_applies">Жодне з налаштувань у цьому файлі не належить цьому застосунку.</string>
     <string name="ok">OK</string>
+    <string name="no_app_for_link">Немає застосунку, який може відкрити це посилання</string>
+    <string name="color_opacity">Непрозорість</string>
+    <string name="color_code">Код кольору</string>
+    <string name="settings_as_text">Налаштування як текст</string>
+    <string name="settings_as_text_summary">Скопіюйте налаштування як текст або вставте налаштування, щоб імпортувати їх.</string>
+    <string name="copy">Копіювати</string>
+    <string name="value_out_of_range">Введіть значення від <xliff:g id="min">%1$s</xliff:g> до <xliff:g id="max">%2$s</xliff:g></string>
 </resources>

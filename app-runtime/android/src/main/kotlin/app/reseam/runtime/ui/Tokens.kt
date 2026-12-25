@@ -23,7 +23,8 @@ object Tokens {
     const val TOP_BAR = 64
     const val SEARCH_BAR = 56
     const val LIST_ITEM = 64
-    const val LOGO = 40
+    const val LOGO = 48
+    const val BRAND_NAME_SP = 36f
     const val DIALOG_MIN_WIDTH = 280
     const val DIALOG_MAX_WIDTH = 560
     const val DISABLED = 0.38f

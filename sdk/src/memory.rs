@@ -19,12 +19,15 @@ fn purge_native_heap() {
 #[cfg(target_os = "android")]
 fn purge_native_heap() {
     const M_PURGE: libc::c_int = -101;
-    unsafe extern "C" {
-        fn mallopt(param: libc::c_int, value: libc::c_int) -> libc::c_int;
-    }
-    // SAFETY: M_PURGE asks scudo to release cached free pages; it touches no live allocation.
+    type Mallopt = unsafe extern "C" fn(libc::c_int, libc::c_int) -> libc::c_int;
+    // Linking mallopt would keep the library from loading before API 26.
+    // SAFETY: the symbol, where libc has it, has this signature. M_PURGE asks the allocator to
+    // release cached free pages; it touches no live allocation.
     unsafe {
-        mallopt(M_PURGE, 0);
+        let symbol = libc::dlsym(libc::RTLD_DEFAULT, c"mallopt".as_ptr());
+        if let Some(mallopt) = std::mem::transmute::<*mut libc::c_void, Option<Mallopt>>(symbol) {
+            mallopt(M_PURGE, 0);
+        }
     }
 }
 

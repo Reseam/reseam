@@ -176,7 +176,7 @@ fn attributes(
             AttributeValue::Value(value) => value,
             AttributeValue::Text => ResValue::string(doc.intern_string(text)),
         };
-        attributes.push(AxmlAttribute::new(namespace, name, value));
+        attributes.push(doc.new_attribute(namespace, name, value));
     }
     doc.sort_attributes(&mut attributes);
     Ok(attributes)

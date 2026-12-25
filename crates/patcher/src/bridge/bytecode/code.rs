@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Reseam contributors <https://reseam.app>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use boltffi::export;
@@ -10,6 +9,7 @@ use reseam_dex::{
     IncomingBranches, Instruction as DexInsn, RegisterKind, TypeIdx,
 };
 
+mod entry;
 mod returns;
 
 use super::logged;
@@ -26,18 +26,20 @@ use crate::context::{Moved, method_mut};
 
 /// Places code written over temporaries into method `m` and returns the edits that made, in
 /// order. `protected` names registers the code must leave alone although nothing reads them yet.
+/// `added` lists, sorted, the instructions earlier patches added to the method.
 #[export]
 pub fn emit_code(
     m: u32,
     placement: CodePlacement,
     steps: Vec<CodeStep>,
     protected: Vec<u16>,
+    added: Vec<u32>,
 ) -> Result<Vec<CodeEdit>, String> {
     let templates: Vec<Instruction> = steps
         .iter()
         .filter_map(|step| match step {
             CodeStep::Instruction(instruction) => Some(instruction.template.clone()),
-            CodeStep::Label(_) => None,
+            CodeStep::Label(_) | CodeStep::Jump(_) => None,
         })
         .collect();
     link_instructions(&templates);
@@ -62,6 +64,7 @@ pub fn emit_code(
             flags,
             incoming: dex.incoming_types(id, flags),
             protected,
+            added: &added,
         };
         let edits = code.apply(&mut body, placement);
         let method = logged("restore method", method_mut(dex, loc))?
@@ -93,6 +96,7 @@ struct Code<'a> {
     flags: AccessFlags,
     incoming: Vec<TypeIdx>,
     protected: Vec<u16>,
+    added: &'a [u32],
 }
 
 /// Where the parameters and the returned value an operand names are for one placement.
@@ -101,7 +105,7 @@ enum Frame<'a> {
         base: u16,
     },
     Copies {
-        copies: &'a BTreeMap<u16, u16>,
+        copies: &'a entry::EntryCopies,
         returned: Option<u16>,
     },
 }
@@ -110,9 +114,10 @@ impl Frame<'_> {
     fn register(&self, register: CodeRegister) -> Result<BlockRegister, String> {
         Ok(BlockRegister::Fixed(match (register, self) {
             (CodeRegister::Temporary(id), _) => return Ok(BlockRegister::Temporary(id)),
-            (CodeRegister::Fixed(register), _) => register,
+            (CodeRegister::Fixed(register), Self::Incoming { .. }) => register,
+            (CodeRegister::Fixed(register), Self::Copies { copies, .. }) => copies.moved(register),
             (CodeRegister::Parameter(offset), Self::Incoming { base }) => base + offset,
-            (CodeRegister::Parameter(offset), Self::Copies { copies, .. }) => copies[&offset],
+            (CodeRegister::Parameter(offset), Self::Copies { copies, .. }) => copies.copy(offset),
             (CodeRegister::Returned, Self::Copies { returned, .. }) => {
                 returned.ok_or("the return here returns no value")?
             }
@@ -130,6 +135,16 @@ impl Code<'_> {
         body: &mut Option<CodeItem>,
         placement: CodePlacement,
     ) -> Result<Vec<CodeEdit>, String> {
+        if matches!(
+            placement,
+            CodePlacement::BeforeReturns | CodePlacement::Body
+        ) && self
+            .steps
+            .iter()
+            .any(|step| matches!(step, CodeStep::Jump(_)))
+        {
+            return Err("a jump to an instruction needs code placed before one instruction".into());
+        }
         match placement {
             CodePlacement::Before(index) => {
                 self.insert(existing(body)?, index, IncomingBranches::Skip)
@@ -157,15 +172,32 @@ impl Code<'_> {
         }
     }
 
+    /// Code at one instruction reads the live parameter registers, unless the method's own code may
+    /// have reused one by then: the parameters are then read as the method was entered. A write by
+    /// code a patch added is a hook's, which code added after it sees.
     fn insert(
         &self,
         body: &mut CodeItem,
         index: u32,
         branches: IncomingBranches,
     ) -> Result<Vec<CodeEdit>, String> {
+        let at = index as usize;
         let base = body.registers_size() - body.ins_size();
-        let block = self.block(&Frame::Incoming { base })?;
-        self.place(body, index as usize, branches, &block, &self.protected)
+        let parameters = self.parameters();
+        if !parameters
+            .iter()
+            .any(|(&offset, &kind)| entry::overwritten(body, at, base + offset, kind, self.added))
+        {
+            let block = self.block(&Frame::Incoming { base })?;
+            return self.place(body, at, branches, &block, &self.protected);
+        }
+        self.with_entry_copies(body, &parameters, |body, copies, protected, moved| {
+            let block = self.block(&Frame::Copies {
+                copies,
+                returned: None,
+            })?;
+            self.place(body, moved.starts()[at], branches, &block, protected)
+        })
     }
 
     /// Inserts `block` into the method's body before `at`.
@@ -179,6 +211,7 @@ impl Code<'_> {
     ) -> Result<Vec<CodeEdit>, String> {
         let base = body.registers_size() - body.ins_size();
         let inserted = self.insert_block(body, at, branches, block, protected)?;
+        body.exclude_from_released_locks(inserted.start..inserted.end);
         let mut edits = Vec::new();
         if let Some(growth) = inserted.growth {
             trace::moved(self.handle, &growth.map, Moved::Rewrite);
@@ -227,6 +260,7 @@ impl Code<'_> {
             .iter()
             .map(|step| match step {
                 CodeStep::Label(label) => Ok(BlockStep::Label(*label)),
+                CodeStep::Jump(index) => Ok(BlockStep::Jump(*index as usize)),
                 CodeStep::Instruction(instruction) => Ok(BlockStep::Instruction {
                     instruction: templates
                         .next()
@@ -254,7 +288,7 @@ impl Code<'_> {
             .iter()
             .filter_map(|step| match step {
                 CodeStep::Instruction(instruction) => Some(&instruction.operands),
-                CodeStep::Label(_) => None,
+                CodeStep::Label(_) | CodeStep::Jump(_) => None,
             })
             .flatten()
     }

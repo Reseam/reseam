@@ -27,6 +27,7 @@ internal class CodeEmitter(
     internal val method: Method,
     internal val placement: CodePlacement,
     internal val captures: List<Capture>,
+    internal val requireHeld: (Capture) -> Unit,
 ) {
     internal val steps = mutableListOf<CodeStep>()
     private var temporaries = 0u
@@ -79,4 +80,9 @@ internal fun template(build: InstructionBuilder.() -> Unit): Instruction =
     buildInstructions(build).single()
 
 internal val CodeStep.fallsThrough: Boolean
-    get() = this !is CodeStep.Instruction || field0.template.opcode?.endsFlow != true
+    get() =
+        when (this) {
+            is CodeStep.Label -> true
+            is CodeStep.Jump -> false
+            is CodeStep.Instruction -> field0.template.opcode?.endsFlow != true
+        }

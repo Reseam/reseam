@@ -27,7 +27,7 @@ pub enum Commands {
     Install(InstallCommand),
     /// Mount a `--mount` build over the app installed on a rooted device, over adb.
     Mount(MountCommand),
-    /// Take a mounted build off the app installed on a rooted device, over adb.
+    /// Take a patched build off the app installed on a rooted device, over adb, mounted or waiting for its version.
     Unmount(UnmountCommand),
     Bundle {
         #[command(subcommand)]
@@ -268,7 +268,7 @@ pub struct BundleFetchCommand {
 pub enum ReleaseCommands {
     /// A signed bundle, added to the published patches.json.
     Patches(ReleasePatchesCommand),
-    /// The Reseam Manager builds in a folder, added to the published manager.json.
+    /// An app's builds in a folder, such as Reseam Manager's, added to its published index.
     Manager(ReleaseManagerCommand),
     /// The files in a folder.
     Files(ReleaseFilesCommand),
@@ -289,10 +289,12 @@ pub struct ReleaseArgs {
     /// Also publish a GitHub or Forgejo release with the notes, for s3 and folder targets.
     #[arg(long)]
     pub forge_release: bool,
-    /// The release notes; the subjects of the commits since the previous tag by default.
+    /// The release notes; by default the subjects of the commits since the previous tag, or since
+    /// the previous stable release for a stable one.
     #[arg(long)]
     pub notes: Option<PathBuf>,
-    /// Keep only the newest releases in an s3 or folder target.
+    /// Keep only this many of the newest stable releases, and as many prereleases, in an s3 or
+    /// folder target.
     #[arg(long)]
     pub keep: Option<NonZeroUsize>,
 }
@@ -349,6 +351,9 @@ pub struct ReleaseManagerCommand {
     /// Where users download this release.
     #[arg(long)]
     pub download_url: Url,
+    /// The index's file name, which the next release reads back.
+    #[arg(long, default_value = "manager.json")]
+    pub index: String,
 }
 
 #[derive(Args)]

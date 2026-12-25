@@ -16,6 +16,10 @@
     <string name="engine">موتور <xliff:g id="engine">%1$s</xliff:g></string>
     <string name="engine_license">موتور <xliff:g id="engine">%1$s</xliff:g> · <xliff:g id="license">%2$s</xliff:g></string>
     <string name="clear_search">پاک کردن جستجو</string>
+    <string name="open">باز کردن</string>
+    <string name="open_section">باز کردن <xliff:g id="section">%1$s</xliff:g></string>
+    <string name="decrease">کاهش</string>
+    <string name="increase">افزایش</string>
     <string name="back">بازگشت</string>
     <string name="language">زبان</string>
     <string name="language_same_as_app">مانند برنامه</string>
@@ -37,4 +41,11 @@
     <string name="import_unreadable">این فایل خروجی تنظیمات نیست.</string>
     <string name="import_nothing_applies">هیچ‌یک از تنظیمات این فایل مربوط به این برنامه نیست.</string>
     <string name="ok">تأیید</string>
+    <string name="no_app_for_link">هیچ برنامه‌ای نمی‌تواند این پیوند را باز کند</string>
+    <string name="color_opacity">کدری</string>
+    <string name="color_code">کد رنگ</string>
+    <string name="settings_as_text">تنظیمات به صورت متن</string>
+    <string name="settings_as_text_summary">تنظیماتتان را به صورت متن کپی کنید یا تنظیماتی را برای وارد کردن جای‌گذاری کنید.</string>
+    <string name="copy">کپی</string>
+    <string name="value_out_of_range">مقداری از <xliff:g id="min">%1$s</xliff:g> تا <xliff:g id="max">%2$s</xliff:g> وارد کنید</string>
 </resources>
