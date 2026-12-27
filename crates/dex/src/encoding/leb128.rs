@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::error::{Result, buffer_exhausted, invalid_leb128};
-use crate::options::ParseOptions;
+use crate::options::{ParseOptions, Validation};
 
 pub fn read_uleb128(buf: &[u8], pos: usize, opts: ParseOptions) -> Result<(u32, usize)> {
     let mut value: u32 = 0;
@@ -13,11 +13,9 @@ pub fn read_uleb128(buf: &[u8], pos: usize, opts: ParseOptions) -> Result<(u32, 
         let byte = *buf.get(at).ok_or_else(|| buffer_exhausted("leb128", at))?;
         value |= u32::from(byte & 0x7F) << (i * 7);
         if byte & 0x80 == 0 {
-            if i == 4 && byte & 0x70 != 0 {
-                return Err(invalid_leb128(pos));
-            }
-            if !(opts.leb128 == crate::options::Validation::Permissive)
-                && i + 1 != minimal_uleb128_len(value)
+            // ART keeps the low four bits of a fifth byte and ignores the rest.
+            if opts.leb128 != Validation::Permissive
+                && (i == 4 && byte & 0x70 != 0 || i + 1 != minimal_uleb128_len(value))
             {
                 return Err(invalid_leb128(pos));
             }
@@ -37,15 +35,12 @@ pub fn read_sleb128(buf: &[u8], pos: usize, opts: ParseOptions) -> Result<(i32, 
         let shift = (i + 1) * 7;
         value |= u32::from(byte & 0x7F) << (i * 7);
         if byte & 0x80 == 0 {
-            if i == 4 && byte > 0x07 && byte < 0x78 {
-                return Err(invalid_leb128(pos));
-            }
             if shift < 32 && (byte & 0x40) != 0 {
                 value |= !0u32 << shift;
             }
             let value = value as i32;
-            if !(opts.leb128 == crate::options::Validation::Permissive)
-                && i + 1 != minimal_sleb128_len(value)
+            if opts.leb128 != Validation::Permissive
+                && (i == 4 && (0x08..0x78).contains(&byte) || i + 1 != minimal_sleb128_len(value))
             {
                 return Err(invalid_leb128(pos));
             }
@@ -169,17 +164,19 @@ mod tests {
         }
         assert!(write_uleb128p1(&mut Vec::new(), Some(u32::MAX)).is_err());
         let strict = ParseOptions {
-            leb128: crate::options::Validation::Strict,
+            leb128: Validation::Strict,
             ..ParseOptions::default()
         };
         let permissive = ParseOptions {
-            leb128: crate::options::Validation::Permissive,
+            leb128: Validation::Permissive,
             ..ParseOptions::default()
         };
-        assert!(read_uleb128(&[0x80, 0x80, 0x80, 0x80, 0x18], 0, strict).is_err());
-        assert!(read_uleb128(&[0x80, 0x80, 0x80, 0x80, 0x18], 0, permissive).is_err());
-        assert!(read_sleb128(&[0x80, 0x80, 0x80, 0x80, 0x08], 0, strict).is_err());
-        assert!(read_sleb128(&[0x80, 0x80, 0x80, 0x80, 0x08], 0, permissive).is_err());
+        let wide = [0x80, 0x80, 0x80, 0x80, 0x18];
+        assert!(read_uleb128(&wide, 0, strict).is_err());
+        assert_eq!(read_uleb128(&wide, 0, permissive).unwrap(), (1 << 31, 5));
+        let wide = [0x80, 0x80, 0x80, 0x80, 0x08];
+        assert!(read_sleb128(&wide, 0, strict).is_err());
+        assert_eq!(read_sleb128(&wide, 0, permissive).unwrap(), (i32::MIN, 5));
         assert!(read_sleb128(&[0x80, 0x80, 0x80, 0x80, 0x77], 0, strict).is_err());
         for (bytes, value) in [
             (&[0x80, 0][..], 0),
