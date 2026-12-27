@@ -41,16 +41,18 @@ impl AnnotationInterner {
         let class = (!dir.class.is_empty())
             .then(|| self.set(w, &dir.class))
             .transpose()?;
-        let fields = dir
+        let mut fields: Vec<_> = dir
             .fields
             .iter()
             .map(|(field, items)| Ok((field.0, self.set(w, items)?)))
             .collect::<Result<_>>()?;
-        let methods = dir
+        fields.sort_by_key(|&(id, _)| id);
+        let mut methods: Vec<_> = dir
             .methods
             .iter()
             .map(|(method, items)| Ok((method.0, self.set(w, items)?)))
             .collect::<Result<_>>()?;
+        methods.sort_by_key(|&(id, _)| id);
         let mut parameters = Vec::with_capacity(dir.parameters.len());
         for (method, params) in &dir.parameters {
             let list = params
@@ -60,6 +62,7 @@ impl AnnotationInterner {
             parameters.push((method.0, self.ref_lists.len()));
             self.ref_lists.push(list);
         }
+        parameters.sort_by_key(|&(id, _)| id);
         Ok(Directory {
             class,
             fields,
@@ -77,7 +80,7 @@ impl AnnotationInterner {
             write_uleb128(&mut self.encoded, item.elements.len() as u32);
             for element in &item.elements {
                 write_uleb128(&mut self.encoded, element.name.0);
-                write_encoded_value(&mut self.encoded, &element.value);
+                write_encoded_value(&mut self.encoded, &element.value)?;
             }
             let offset = self.items.intern(&mut w.sink, &self.encoded)?;
             key.extend_from_slice(&offset.to_le_bytes());

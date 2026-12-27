@@ -31,7 +31,7 @@ pub(crate) fn write_encoded_arrays<S: DexSink>(
             let off = w.pos();
             static_values_offsets.push(off);
             array.clear();
-            write_encoded_array(&mut array, &static_values[..last_non_default]);
+            write_encoded_array(&mut array, &static_values[..last_non_default])?;
             w.write(&array);
             encoded_array_count += 1;
         }
@@ -48,7 +48,7 @@ pub(crate) fn write_encoded_arrays<S: DexSink>(
         ];
         values.extend(cs.into_owned().extra_arguments);
         array.clear();
-        write_encoded_array(&mut array, &values);
+        write_encoded_array(&mut array, &values)?;
         w.write(&array);
         encoded_array_count += 1;
     }

@@ -32,7 +32,7 @@ impl StringPool {
             .or_else(|| {
                 self.index
                     .appended(hash_str(s))
-                    .find(|&i| mutf8_units(&self.mutf8(i)).eq(s.encode_utf16()))
+                    .find(|&i| mutf8_units(self.mutf8(i)).eq(s.encode_utf16()))
             })
             .map(|i| StringIdx(i as u32))
     }
@@ -50,7 +50,7 @@ impl StringPool {
             ),
             _ => {
                 let entry = self.mutf8(i);
-                (mutf8_compare(&entry, &encoded), entry.starts_with(&encoded))
+                (mutf8_compare(entry, &encoded), entry.starts_with(&encoded))
             }
         };
         let start = self

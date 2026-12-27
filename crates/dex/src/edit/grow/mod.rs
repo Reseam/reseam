@@ -120,7 +120,7 @@ fn apply_expansions(
     let size = arguments.start;
     let base = code.registers_size - code.ins_size;
     let mut rewritten = code.clone();
-    rewritten.debug_info = None;
+    shift_debug_registers(&mut rewritten, base, additional)?;
     let mut indices =
         rewritten.rewrite_instructions(expansions, &std::collections::BTreeMap::new())?;
     rewritten.registers_size = if arguments.words == 0 {
@@ -156,6 +156,33 @@ fn apply_expansions(
     rewritten.outs_size = rewritten.compute_outs_size();
     *code = rewritten;
     Ok(indices)
+}
+
+fn shift_debug_registers(code: &mut CodeItem, base: u16, additional: u16) -> Result<()> {
+    use crate::model::debug::DebugBytecode;
+    let Some(debug) = code.debug_info.as_ref() else {
+        return Ok(());
+    };
+    let mut info = debug.read()?.into_owned();
+    let shift = |reg: &mut u32| -> Result<()> {
+        if *reg >= u32::from(base) {
+            *reg = reg
+                .checked_add(u32::from(additional))
+                .ok_or_else(|| invalid("register growth", "debug register overflow"))?;
+        }
+        Ok(())
+    };
+    for bc in &mut info.bytecodes {
+        match bc {
+            DebugBytecode::StartLocal { register, .. }
+            | DebugBytecode::StartLocalExtended { register, .. }
+            | DebugBytecode::EndLocal { register }
+            | DebugBytecode::RestartLocal { register } => shift(register)?,
+            _ => {}
+        }
+    }
+    code.debug_info = Some(crate::model::metadata::Metadata::new(info));
+    Ok(())
 }
 
 fn displaced_queries(code: &CodeItem, base: u16, additional: u16) -> Result<Vec<(usize, u16)>> {

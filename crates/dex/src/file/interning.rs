@@ -18,6 +18,14 @@ impl DexFile {
         self.strings.push(s)
     }
 
+    pub(crate) fn intern_mutf8(&mut self, payload: &[u8]) -> StringIdx {
+        if let Some(idx) = self.strings.find_mutf8(payload) {
+            return idx;
+        }
+        self.touch();
+        self.strings.push_mutf8(payload)
+    }
+
     /// Interns a complete type descriptor, including `V` for prototype returns.
     /// Invalid descriptors fail before changing the pools.
     pub fn intern_type(&mut self, descriptor: &str) -> Result<TypeIdx> {

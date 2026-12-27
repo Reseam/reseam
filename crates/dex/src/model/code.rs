@@ -85,6 +85,15 @@ impl CodeItem {
                 "try refers to a missing catch handler",
             ));
         }
+        if handlers
+            .iter()
+            .any(|h| h.typed_catches.is_empty() && h.catch_all_addr.is_none())
+        {
+            return Err(invalid(
+                "catch handler",
+                "empty catch handler is invalid in DEX format",
+            ));
+        }
         self.tries = tries;
         self.catch_handlers = handlers;
         Ok(())
@@ -119,10 +128,40 @@ impl CodeItem {
     pub fn compute_outs_size(&self) -> u16 {
         self.instructions
             .iter()
+            .filter(|insn| insn.is_invoke())
             .map(Instruction::argument_words)
             .max()
             .unwrap_or(0)
             .max(self.outs_size)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::{MethodIdx, TypeIdx};
+
+    #[test]
+    fn filled_new_array_does_not_inflate_outs_size() {
+        let code = CodeItem::new(
+            12,
+            0,
+            0,
+            vec![
+                Instruction::InvokeStatic {
+                    method: MethodIdx(0),
+                    args: crate::instruction::RegList::new([0, 1, 0, 0, 0], 2),
+                },
+                Instruction::FilledNewArrayRange {
+                    type_: TypeIdx(0),
+                    first_reg: 0,
+                    count: 10,
+                },
+                Instruction::ReturnVoid,
+            ],
+        )
+        .unwrap();
+        assert_eq!(code.compute_outs_size(), 2);
     }
 }
 

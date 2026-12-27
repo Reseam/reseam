@@ -11,11 +11,29 @@ use crate::model::{FieldIdx, MethodIdx, ProtoIdx, StringIdx, TypeIdx};
 use crate::options::ParseOptions;
 use reseam_bytes::{read_u8, slice};
 
+const MAX_ENCODED_VALUE_DEPTH: usize = 32;
+
 pub fn read_encoded_value_with_opts(
     buf: &[u8],
     pos: usize,
     opts: ParseOptions,
 ) -> Result<(EncodedValue, usize)> {
+    read_encoded_value_depth(buf, pos, opts, 0)
+}
+
+fn read_encoded_value_depth(
+    buf: &[u8],
+    pos: usize,
+    opts: ParseOptions,
+    depth: usize,
+) -> Result<(EncodedValue, usize)> {
+    if depth >= MAX_ENCODED_VALUE_DEPTH {
+        return Err(malformed(
+            "encoded value",
+            pos,
+            "nesting depth exceeds limit",
+        ));
+    }
     let header = read_u8(buf, pos, "encoded value")?;
     let kind =
         ValueKind::from_tag(header & 0x1f).ok_or_else(|| invalid_encoded_value_type(header))?;
@@ -56,11 +74,12 @@ pub fn read_encoded_value_with_opts(
         ValueKind::Method => EncodedValue::Method(MethodIdx(index()?)),
         ValueKind::Enum => EncodedValue::Enum(FieldIdx(index()?)),
         ValueKind::Array => {
-            let (values, consumed) = read_encoded_array_with_opts(buf, offset, opts)?;
+            let (values, consumed) = read_encoded_array_depth(buf, offset, opts, depth + 1)?;
             return Ok((EncodedValue::Array(values), consumed + 1));
         }
         ValueKind::Annotation => {
-            let (annotation, consumed) = read_encoded_annotation_with_opts(buf, offset, opts)?;
+            let (annotation, consumed) =
+                read_encoded_annotation_depth(buf, offset, opts, depth + 1)?;
             return Ok((EncodedValue::Annotation(annotation), consumed + 1));
         }
         ValueKind::Null => return Ok((EncodedValue::Null, 1)),
@@ -74,11 +93,27 @@ pub fn read_encoded_array_with_opts(
     pos: usize,
     opts: ParseOptions,
 ) -> Result<(Vec<EncodedValue>, usize)> {
+    read_encoded_array_depth(buf, pos, opts, 0)
+}
+
+fn read_encoded_array_depth(
+    buf: &[u8],
+    pos: usize,
+    opts: ParseOptions,
+    depth: usize,
+) -> Result<(Vec<EncodedValue>, usize)> {
+    if depth >= MAX_ENCODED_VALUE_DEPTH {
+        return Err(malformed(
+            "encoded array",
+            pos,
+            "nesting depth exceeds limit",
+        ));
+    }
     let (size, mut consumed) = read_uleb128(buf, pos, opts)?;
     let mut values =
         Vec::with_capacity((size as usize).min(buf.len().saturating_sub(pos + consumed)));
     for _ in 0..size {
-        let (val, n) = read_encoded_value_with_opts(buf, pos + consumed, opts)?;
+        let (val, n) = read_encoded_value_depth(buf, pos + consumed, opts, depth)?;
         consumed += n;
         values.push(val);
     }
@@ -90,6 +125,22 @@ pub fn read_encoded_annotation_with_opts(
     pos: usize,
     opts: ParseOptions,
 ) -> Result<(EncodedAnnotation, usize)> {
+    read_encoded_annotation_depth(buf, pos, opts, 0)
+}
+
+fn read_encoded_annotation_depth(
+    buf: &[u8],
+    pos: usize,
+    opts: ParseOptions,
+    depth: usize,
+) -> Result<(EncodedAnnotation, usize)> {
+    if depth >= MAX_ENCODED_VALUE_DEPTH {
+        return Err(malformed(
+            "encoded annotation",
+            pos,
+            "nesting depth exceeds limit",
+        ));
+    }
     let (type_idx, mut consumed) = read_uleb128(buf, pos, opts)?;
     let (size, n) = read_uleb128(buf, pos + consumed, opts)?;
     consumed += n;
@@ -99,7 +150,7 @@ pub fn read_encoded_annotation_with_opts(
     for _ in 0..size {
         let (name_idx, n) = read_uleb128(buf, pos + consumed, opts)?;
         consumed += n;
-        let (value, n) = read_encoded_value_with_opts(buf, pos + consumed, opts)?;
+        let (value, n) = read_encoded_value_depth(buf, pos + consumed, opts, depth)?;
         consumed += n;
         elements.push(EncodedAnnotationElement {
             name: StringIdx(name_idx),

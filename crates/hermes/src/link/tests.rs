@@ -126,3 +126,10 @@ fn linked_literals_read_back_the_values_and_keys_of_the_module() {
         "the fixture shares a literal sequence inside another run"
     );
 }
+
+#[test]
+fn oversized_literal_count_fails_without_overallocating() {
+    let module = image(LITERALS);
+    let file = module.file();
+    assert!(read_literals(&file, Section::Keys, 0, usize::MAX / 2).is_err());
+}

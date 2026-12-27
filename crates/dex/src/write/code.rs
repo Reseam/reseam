@@ -170,19 +170,21 @@ impl CodeEmitter {
         mut methods: [Vec<Member<'_>>; 2],
         remap: Option<&Remap>,
     ) -> Result<ClassSkeleton> {
-        if let Some(remap) = remap {
-            for fields in &mut fields {
+        for fields in &mut fields {
+            if let Some(remap) = remap {
                 for field in fields.iter_mut() {
                     field.field = remap.remap_field(field.field);
                 }
-                fields.sort_by_key(|field| field.field);
             }
-            for methods in &mut methods {
+            fields.sort_by_key(|field| field.field);
+        }
+        for methods in &mut methods {
+            if let Some(remap) = remap {
                 for member in methods.iter_mut() {
                     member.method = remap.remap_method(member.method);
                 }
-                methods.sort_by_key(|member| member.method);
             }
+            methods.sort_by_key(|member| member.method);
         }
         let [static_fields, instance_fields] = fields;
         let [direct, virtual_] = methods;
@@ -206,7 +208,18 @@ impl CodeEmitter {
             .map(|member| {
                 let code_off = match member.body {
                     Body::None => 0,
-                    Body::Resident(code) if remap.is_none() => self.write_code(w, code)?,
+                    Body::Resident(code)
+                        if remap.is_none()
+                            && !code.instructions.iter().any(|insn| {
+                                matches!(
+                                    insn,
+                                    crate::instruction::Instruction::ConstString { string, .. }
+                                        if string.0 > u32::from(u16::MAX)
+                                )
+                            }) =>
+                    {
+                        self.write_code(w, code)?
+                    }
                     Body::Resident(code) => self.write_owned(w, code.clone(), remap)?,
                     Body::File(code_off) => self.write_file_code(w, plan, code_off, remap)?,
                 };
@@ -265,8 +278,8 @@ impl CodeEmitter {
         }
         if let Some(remap) = remap {
             remap.remap_code(&mut code)?;
-            super::remap::fixup_code(&mut code)?;
         }
+        super::remap::fixup_code(&mut code)?;
         self.write_code(w, &code)
     }
 
@@ -280,7 +293,7 @@ impl CodeEmitter {
             .filter(|metadata| metadata.kept_by(w.options.debug_info, w.original.as_ref()))
             .map(|debug| {
                 self.scratch.clear();
-                super::debug::write_debug_info(&mut self.scratch, debug.read()?.as_ref());
+                super::debug::write_debug_info(&mut self.scratch, debug.read()?.as_ref())?;
                 Ok::<_, crate::DexError>(self.debug.intern(&self.scratch)? as u32)
             })
             .transpose()?;

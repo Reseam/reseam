@@ -32,6 +32,12 @@ pub(super) fn write_code_item<S: DexSink>(w: &mut DexWriter<S>, code: &CodeItem)
         write_uleb128(&mut handler_buf, code.catch_handlers.len() as u32);
         let mut handler_byte_offsets = Vec::new();
         for handler in &code.catch_handlers {
+            if handler.typed_catches.is_empty() && handler.catch_all_addr.is_none() {
+                return Err(crate::error::invalid(
+                    "catch handler",
+                    "empty catch handler is invalid in DEX format",
+                ));
+            }
             handler_byte_offsets.push(handler_buf.len());
             let size = if handler.catch_all_addr.is_some() {
                 -(handler.typed_catches.len() as i32)

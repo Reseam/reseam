@@ -29,7 +29,8 @@ Reads, edits, and writes Android DEX files. The rest of the Reseam engine uses i
 ```rust
 use reseam_dex::{InstructionPattern, ParseOptions, parse_file, write_spooled};
 
-let dex = parse_file("classes.dex", ParseOptions::default())?;
+// SAFETY: classes.dex stays unchanged while mapped.
+let dex = unsafe { parse_file("classes.dex", ParseOptions::default())? };
 
 let prompts = dex.find_methods_by_strings(&["rate_prompt_shown"])?;
 let invokes = dex.find_methods_with_opcodes(&[InstructionPattern::OpcodeValue(0x6e)])?; // invoke-virtual

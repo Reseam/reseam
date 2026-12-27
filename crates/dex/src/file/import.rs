@@ -5,7 +5,7 @@ use reseam_journal::Savepoint;
 
 use super::DexFile;
 use crate::error::Result;
-use crate::model::{FieldIdx, MethodIdx, Pool, ProtoIdx, StringIdx, TypeIdx};
+use crate::model::{FieldIdx, MethodIdx, Pool, ProtoIdx, TypeIdx};
 use crate::options::MAX_POOL_SIZE;
 use crate::write::part::{self, PoolSet};
 use crate::write::remap::Remap;
@@ -130,10 +130,8 @@ impl DexFile {
         pools: &mut ImportedPools,
     ) -> Result<bool> {
         for idx in pools.missing(reached, Pool::String) {
-            let Ok(text) = String::from_utf16(&source.strings.units(StringIdx(idx))) else {
-                return Ok(false);
-            };
-            pools.place(Pool::String, idx, self.intern_string(&text).0);
+            let written = self.intern_mutf8(source.strings.mutf8(idx as usize));
+            pools.place(Pool::String, idx, written.0);
         }
         for idx in pools.missing(reached, Pool::Type) {
             let written = self.intern_type(&source.type_descriptor(TypeIdx(idx)))?;

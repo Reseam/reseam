@@ -17,20 +17,12 @@ pub use parse::parse_container;
 pub use parse::parse_owned;
 use tracing::debug;
 
-/// Parse a DEX file from a filesystem path.
+/// Parse a DEX file from a filesystem path via memory mapping.
 ///
-/// The resulting [`crate::DexFile`] holds a memory map of the file directly,
-/// so no extra heap copy of the file is made.
+/// # Safety
 ///
-/// # Examples
-///
-/// ```text
-/// use reseam_dex::{parse_file, ParseOptions};
-///
-/// let dex = parse_file("classes.dex", ParseOptions::default())?;
-/// assert!(!dex.strings().is_empty());
-/// ```
-pub fn parse_file(
+/// The file must not be truncated or mutated concurrently while mapped.
+pub unsafe fn parse_file(
     path: impl AsRef<std::path::Path>,
     opts: crate::options::ParseOptions,
 ) -> crate::error::Result<crate::file::DexFile> {
