@@ -75,10 +75,6 @@ fn write_encoded_array_depth(
     Ok(())
 }
 
-pub fn write_encoded_annotation(buf: &mut Vec<u8>, ann: &EncodedAnnotation) -> Result<()> {
-    write_encoded_annotation_depth(buf, ann, 0)
-}
-
 fn write_encoded_annotation_depth(
     buf: &mut Vec<u8>,
     ann: &EncodedAnnotation,

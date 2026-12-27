@@ -13,14 +13,6 @@ use reseam_bytes::{read_u8, slice};
 
 const MAX_ENCODED_VALUE_DEPTH: usize = 32;
 
-pub fn read_encoded_value_with_opts(
-    buf: &[u8],
-    pos: usize,
-    opts: ParseOptions,
-) -> Result<(EncodedValue, usize)> {
-    read_encoded_value_depth(buf, pos, opts, 0)
-}
-
 fn read_encoded_value_depth(
     buf: &[u8],
     pos: usize,
