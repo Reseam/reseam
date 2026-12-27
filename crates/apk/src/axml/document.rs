@@ -99,13 +99,6 @@ bitflags::bitflags! {
     }
 }
 
-impl AttributeRoles {
-    /// Each role with the offset of its 1-based attribute index in a start
-    /// element's extension; 0 there means no attribute has the role.
-    pub(super) const FIELDS: [(Self, usize); 3] =
-        [(Self::ID, 14), (Self::CLASS, 16), (Self::STYLE, 18)];
-}
-
 impl AxmlDocument {
     pub fn new(encoding: StringEncoding) -> Self {
         Self {

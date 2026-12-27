@@ -4,7 +4,22 @@
 mod text;
 
 use crate::error::Result;
-use reseam_bytes::slice;
+use reseam_bytes::read_ref;
+use zerocopy::little_endian::{U16, U32};
+use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
+
+#[derive(Debug, Clone, Copy, FromBytes, IntoBytes, KnownLayout, Immutable, Unaligned)]
+#[repr(C)]
+pub(crate) struct RawResValue {
+    pub size: U16,
+    pub res0: u8,
+    pub data_type: u8,
+    pub data: U32,
+}
+
+const _: () = {
+    assert!(size_of::<RawResValue>() == 8);
+};
 
 /// A `Res_value`: a type byte and 32 bits whose meaning the type gives.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -15,20 +30,28 @@ pub struct ResValue {
 
 impl ResValue {
     pub(crate) fn read(bytes: &[u8], offset: usize, section: &'static str) -> Result<Self> {
-        let bytes = slice(bytes, offset, 8, section)?;
-        Ok(Self::new(
-            bytes[3],
-            u32::from_le_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]),
-        ))
+        let raw: &RawResValue = read_ref(bytes, offset, section)?;
+        Ok(Self::new(raw.data_type, raw.data.get()))
+    }
+
+    pub(crate) fn to_raw(self) -> RawResValue {
+        RawResValue {
+            size: U16::new(size_of::<RawResValue>() as u16),
+            res0: 0,
+            data_type: self.kind,
+            data: U32::new(self.data),
+        }
     }
 
     pub(crate) fn encoded(self) -> [u8; 8] {
-        let [a, b, c, d] = self.data.to_le_bytes();
-        [8, 0, 0, self.kind, a, b, c, d]
+        let mut bytes = [0; 8];
+        bytes.copy_from_slice(self.to_raw().as_bytes());
+        bytes
     }
 
-    pub(crate) fn replace_payload(self, bytes: &mut [u8]) {
-        bytes[3..8].copy_from_slice(&self.encoded()[3..]);
+    pub(crate) fn replace_payload(self, raw: &mut RawResValue) {
+        raw.data_type = self.kind;
+        raw.data.set(self.data);
     }
 
     pub const NULL: u8 = 0x00;

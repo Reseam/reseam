@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Reseam contributors <https://reseam.app>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use reseam_bytes::read_u32;
+use reseam_bytes::read_ref;
 use reseam_storage::Bytes;
+use zerocopy::little_endian::U32;
 
 use super::reader::document_body;
 use super::{
@@ -31,8 +32,8 @@ impl AxmlDocument {
                 CHUNK_STRING_POOL if pool.is_none() => pool = Some(chunk.range),
                 CHUNK_RESOURCE_IDS => {
                     let body = &data[chunk.range.clone()];
-                    for pos in (chunk.header_size..body.len()).step_by(4) {
-                        if ids.contains(&read_u32(body, pos, "axml resource ids")?) {
+                    for pos in (chunk.header_size..body.len()).step_by(size_of::<U32>()) {
+                        if ids.contains(&read_ref::<U32>(body, pos, "axml resource ids")?.get()) {
                             return Ok(true);
                         }
                     }

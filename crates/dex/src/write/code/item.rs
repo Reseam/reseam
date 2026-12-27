@@ -5,22 +5,30 @@ use crate::encoding::leb128::{write_sleb128, write_uleb128};
 use crate::error::Result;
 use crate::instruction::codec::encode_instructions;
 use crate::model::code::CodeItem;
+use crate::wire::{RawCodeItemHeader, RawTryItem};
 use crate::write::DexWriter;
 use crate::write::sink::DexSink;
+use zerocopy::IntoBytes;
+use zerocopy::little_endian::{U16, U32};
 
 pub(super) fn write_code_item<S: DexSink>(w: &mut DexWriter<S>, code: &CodeItem) -> Result<()> {
-    w.write_u16(code.registers_size);
-    w.write_u16(code.ins_size);
-    w.write_u16(code.compute_outs_size());
-    w.write_u16(
-        u16::try_from(code.tries.len())
-            .map_err(|_| crate::error::invalid("code item", "more than 65535 try ranges"))?,
-    );
-    w.write_u32(0);
+    let tries_size = u16::try_from(code.tries.len())
+        .map_err(|_| crate::error::invalid("code item", "more than 65535 try ranges"))?;
     let insns = encode_instructions(&code.instructions)?;
-    w.write_u32(insns.len() as u32);
-    for unit in &insns {
-        w.write_u16(*unit);
+    let header = RawCodeItemHeader {
+        registers_size: U16::new(code.registers_size),
+        ins_size: U16::new(code.ins_size),
+        outs_size: U16::new(code.compute_outs_size()),
+        tries_size: U16::new(tries_size),
+        debug_info_off: U32::ZERO,
+        insns_size: U32::new(insns.len() as u32),
+    };
+    w.write(header.as_bytes());
+    #[cfg(target_endian = "little")]
+    w.write(insns.as_slice().as_bytes());
+    #[cfg(not(target_endian = "little"))]
+    for &unit in &insns {
+        w.write_u16(unit);
     }
 
     if !code.tries.is_empty() {
@@ -55,17 +63,21 @@ pub(super) fn write_code_item<S: DexSink>(w: &mut DexWriter<S>, code: &CodeItem)
         }
 
         for t in &code.tries {
-            w.write_u32(t.start_addr);
-            w.write_u16(t.insn_count);
             let offset = handler_byte_offsets.get(t.handler_idx).ok_or_else(|| {
                 crate::error::invalid("catch handler", "try refers to an absent handler")
             })?;
-            w.write_u16(u16::try_from(*offset).map_err(|_| {
+            let handler_off = u16::try_from(*offset).map_err(|_| {
                 crate::error::invalid(
                     "catch handler",
                     "referenced handler offset exceeds 65535 bytes",
                 )
-            })?);
+            })?;
+            let raw = RawTryItem {
+                start_addr: U32::new(t.start_addr),
+                insn_count: U16::new(t.insn_count),
+                handler_off: U16::new(handler_off),
+            };
+            w.write(raw.as_bytes());
         }
 
         w.write(&handler_buf);

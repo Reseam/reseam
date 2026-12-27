@@ -5,11 +5,12 @@ use std::borrow::Cow;
 
 use rayon::prelude::*;
 
-use super::{ClassKey, ClassSlot, ClassTable, ClassUndo, Prior, record_at};
+use super::{ClassKey, ClassSlot, ClassTable, ClassUndo, Prior};
 use crate::error::{Result, index_out_of_bounds};
 use crate::model::class::ClassDef;
 use crate::options::ParseOptions;
-use crate::read::class::read_class_def;
+use crate::read::class::{RECORD_SIZE, RawClassDef, read_class_def};
+use crate::wire::RawClassDefItem;
 
 impl ClassTable {
     /// The class, decoded from the file when it is not resident. Reading never
@@ -66,7 +67,9 @@ impl ClassTable {
             .par_iter_mut()
             .try_for_each(|slot| -> Result<()> {
                 if let ClassSlot::Raw(r) = *slot {
-                    let def = read_class_def(&raw, record_at(raw.as_bytes(), off, r), opts)?;
+                    let item: &RawClassDefItem =
+                        reseam_bytes::ref_at(raw.as_bytes(), off + r as usize * RECORD_SIZE);
+                    let def = read_class_def(&raw, RawClassDef::from_wire(item), opts)?;
                     *slot = ClassSlot::resident(def);
                 }
                 Ok(())

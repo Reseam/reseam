@@ -2159,6 +2159,7 @@ dependencies = [
  "tempfile",
  "thiserror",
  "tracing",
+ "zerocopy",
  "zip",
 ]
 
@@ -2184,6 +2185,7 @@ name = "reseam-bytes"
 version = "1.7.0"
 dependencies = [
  "thiserror",
+ "zerocopy",
 ]
 
 [[package]]
@@ -2225,6 +2227,7 @@ dependencies = [
  "tempfile",
  "thiserror",
  "tracing",
+ "zerocopy",
  "zlib-rs",
 ]
 

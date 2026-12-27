@@ -31,6 +31,7 @@ mod read;
 mod references;
 mod search;
 mod smali;
+mod wire;
 mod write;
 
 pub use edit::block::{

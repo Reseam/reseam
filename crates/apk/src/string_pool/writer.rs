@@ -2,16 +2,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::{
-    CHUNK_STRING_POOL, FLAG_UTF8, HEADER_LEN, StringEncoding, StringPool, UTF8_LENGTH_MASK,
+    CHUNK_STRING_POOL, FLAG_UTF8, HEADER_LEN, RawStringPoolHeader, StringEncoding, StringPool,
+    UTF8_LENGTH_MASK,
 };
+use crate::chunk::RawChunkHeader;
 use crate::error::{Result, invalid};
-use reseam_bytes::{read_u32, write_u16, write_u32};
+use reseam_bytes::{mut_ref_at, write_u16};
 use std::io::Write;
 use std::ops::Range;
+use zerocopy::IntoBytes;
+use zerocopy::little_endian::{U16, U32};
 
 impl StringPool {
     pub(crate) fn plan(&self) -> Result<PoolPlan<'_>> {
-        let data = self.data.as_bytes();
         if self.overrides.is_empty() && self.owned.is_empty() && !self.chunk.is_empty() {
             return Ok(PoolPlan {
                 pool: self,
@@ -26,15 +29,12 @@ impl StringPool {
             self.strings_start
         };
         let raw_region = raw_start..self.styles_start;
+        let raw_offsets = self.raw_offsets();
         let mut extra = Vec::new();
         let mut offsets = Vec::with_capacity(count);
         for i in 0..count as u32 {
             if (i as usize) < self.raw_len && !self.overrides.contains_key(&i) {
-                offsets.push(read_u32(
-                    data,
-                    self.offsets_start + i as usize * 4,
-                    "string offset",
-                )?);
+                offsets.push(raw_offsets[i as usize].get());
                 continue;
             }
             offsets.push(
@@ -109,35 +109,41 @@ impl PoolPlan<'_> {
             return Ok(());
         };
         let mut header = if pool.chunk.is_empty() {
-            let mut head = Vec::with_capacity(HEADER_LEN);
-            write_u16(&mut head, CHUNK_STRING_POOL);
-            write_u16(&mut head, HEADER_LEN as u16);
-            head.resize(HEADER_LEN, 0);
-            head[16..20].copy_from_slice(
-                &(if pool.encoding == StringEncoding::Utf8 {
+            let head = RawStringPoolHeader {
+                chunk: RawChunkHeader {
+                    kind: U16::new(CHUNK_STRING_POOL),
+                    header_size: U16::new(HEADER_LEN as u16),
+                    size: U32::ZERO,
+                },
+                string_count: U32::ZERO,
+                style_count: U32::ZERO,
+                flags: U32::new(if pool.encoding == StringEncoding::Utf8 {
                     FLAG_UTF8
                 } else {
                     0
-                })
-                .to_le_bytes(),
-            );
-            head
+                }),
+                strings_start: U32::ZERO,
+                styles_start: U32::ZERO,
+            };
+            head.as_bytes().to_vec()
         } else {
             data[pool.chunk.start..pool.offsets_start].to_vec()
         };
-        let flags = read_u32(&header, 16, "string pool flags")? & !1;
-        header[4..8].copy_from_slice(
-            &u32::try_from(self.size)
-                .map_err(|_| invalid("string pool", "pool exceeds 4 GiB"))?
-                .to_le_bytes(),
-        );
-        header[8..12].copy_from_slice(&(plan.offsets.len() as u32).to_le_bytes());
-        header[12..16].copy_from_slice(&(pool.style_count as u32).to_le_bytes());
-        header[16..20].copy_from_slice(&flags.to_le_bytes());
-        header[20..24].copy_from_slice(&(plan.strings_start as u32).to_le_bytes());
-        header[24..28].copy_from_slice(&(plan.styles_start as u32).to_le_bytes());
-        for offset in &plan.offsets {
-            write_u32(&mut header, *offset);
+        let size =
+            u32::try_from(self.size).map_err(|_| invalid("string pool", "pool exceeds 4 GiB"))?;
+        let head: &mut RawStringPoolHeader = mut_ref_at(&mut header, 0);
+        head.chunk.size.set(size);
+        head.string_count.set(plan.offsets.len() as u32);
+        head.style_count.set(pool.style_count as u32);
+        let flags = head.flags.get() & !1;
+        head.flags.set(flags);
+        head.strings_start.set(plan.strings_start as u32);
+        head.styles_start.set(plan.styles_start as u32);
+        #[cfg(target_endian = "little")]
+        header.extend_from_slice(plan.offsets.as_slice().as_bytes());
+        #[cfg(not(target_endian = "little"))]
+        for &offset in &plan.offsets {
+            header.extend_from_slice(&offset.to_le_bytes());
         }
         out.write_all(&header)?;
         let style_offsets = pool.offsets_start + pool.raw_len * 4;

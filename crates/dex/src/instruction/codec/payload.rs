@@ -8,7 +8,9 @@ use crate::instruction::opcodes::{
     FILL_ARRAY_DATA_PAYLOAD, PACKED_SWITCH_PAYLOAD, SPARSE_SWITCH_PAYLOAD,
 };
 use crate::instruction::{FillArrayPayloadData, Instruction, PackedSwitchData, SparseSwitchData};
-use reseam_bytes::{i32_at, require_len, u16_at, u32_at};
+use crate::wire::{RawFillArrayHeader, RawPackedSwitchHeader};
+use reseam_bytes::{read_ref, require_len, slice_at, u16_at};
+use zerocopy::little_endian::I32;
 
 /// The payload whose identifier starts at byte `at`, or `None` when the unit
 /// there identifies no payload.
@@ -16,36 +18,53 @@ pub(super) fn decode(buf: &[u8], at: usize) -> Result<Option<Instruction>> {
     let size = || usize::from(u16_at(buf, at + 2));
     Ok(Some(match u16_at(buf, at) {
         PACKED_SWITCH_PAYLOAD => {
-            let size = size();
-            require_len(buf, at, 8 + size * 4, "packed-switch payload")?;
+            let header: &RawPackedSwitchHeader = read_ref(buf, at, "packed-switch payload")?;
+            let count = usize::from(header.size.get());
+            let targets_off = at + size_of::<RawPackedSwitchHeader>();
+            crate::error::require_array(
+                buf,
+                targets_off,
+                count,
+                size_of::<I32>(),
+                "packed-switch payload",
+            )?;
             Instruction::PackedSwitchPayload(Box::new(PackedSwitchData {
-                first_key: i32_at(buf, at + 4),
-                targets: (0..size).map(|i| i32_at(buf, at + 8 + i * 4)).collect(),
+                first_key: header.first_key.get(),
+                targets: slice_at::<I32>(buf, targets_off, count)
+                    .iter()
+                    .copied()
+                    .map(I32::get)
+                    .collect(),
             }))
         }
         SPARSE_SWITCH_PAYLOAD => {
-            let size = size();
-            require_len(buf, at, 4 + size * 8, "sparse-switch payload")?;
-            let pair = |i| {
-                (
-                    i32_at(buf, at + 4 + i * 4),
-                    i32_at(buf, at + 4 + size * 4 + i * 4),
-                )
-            };
+            let count = size();
+            let keys_off = at + 4;
+            let targets_off = keys_off + count * size_of::<I32>();
+            require_len(buf, at, 4 + count * 8, "sparse-switch payload")?;
+            let keys = slice_at::<I32>(buf, keys_off, count);
+            let targets = slice_at::<I32>(buf, targets_off, count);
             Instruction::SparseSwitchPayload(Box::new(SparseSwitchData {
-                keys_and_targets: (0..size).map(pair).collect(),
+                keys_and_targets: keys
+                    .iter()
+                    .zip(targets)
+                    .map(|(k, t)| (k.get(), t.get()))
+                    .collect(),
             }))
         }
         FILL_ARRAY_DATA_PAYLOAD => {
-            let bytes = (u32_at(buf, at + 4) as usize)
-                .checked_mul(size())
+            let header: &RawFillArrayHeader = read_ref(buf, at, "fill-array-data payload")?;
+            let element_width = header.element_width.get();
+            let bytes = (header.size.get() as usize)
+                .checked_mul(usize::from(element_width))
                 .ok_or_else(|| {
                     malformed("fill-array-data payload", at, "payload size overflowed")
                 })?;
-            require_len(buf, at, 8 + bytes, "fill-array-data payload")?;
+            let data_off = at + size_of::<RawFillArrayHeader>();
+            require_len(buf, data_off, bytes, "fill-array-data payload")?;
             Instruction::FillArrayDataPayload(Box::new(FillArrayPayloadData {
-                element_width: u16_at(buf, at + 2),
-                data: buf[at + 8..at + 8 + bytes].to_vec(),
+                element_width,
+                data: buf[data_off..data_off + bytes].to_vec(),
             }))
         }
         _ => return Ok(None),

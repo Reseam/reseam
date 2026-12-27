@@ -19,6 +19,7 @@ mod reference;
 mod text;
 mod tree;
 mod value;
+mod wire;
 mod writer;
 
 pub use android_attrs::{

@@ -17,7 +17,8 @@ use crate::read::code::handlers::{HandlerEvent, walk_handler_list};
 use crate::read::debug::read_debug_info;
 use crate::read::encoded_value::read_encoded_array_with_opts;
 use crate::read::type_list::read_type_list;
-use reseam_bytes::require_len;
+use crate::wire::RawCodeItemHeader;
+use reseam_bytes::read_ref;
 
 /// Whether a class walk also visits the bodies of its methods.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -130,25 +131,25 @@ fn raw_code_item(
     opts: ParseOptions,
     options: crate::options::WriteOptions,
 ) -> Result<()> {
-    require_len(buf, base, 16, "code item")?;
-    let word = |at: usize| reseam_bytes::u32_at(buf, at);
-    let tries_size = u16::from_le_bytes([buf[base + 6], buf[base + 7]]) as usize;
-    let debug_off = word(base + 8);
-    let insns_size = word(base + 12) as usize;
-    walk_instructions(buf, base + 16, insns_size, |insn| {
+    let header: &RawCodeItemHeader = read_ref(buf, base, "code item")?;
+    let tries_size = header.tries_size.get() as usize;
+    let debug_off = header.debug_info_off.get();
+    let insns_size = header.insns_size.get() as usize;
+    let insns_start = base + size_of::<RawCodeItemHeader>();
+    walk_instructions(buf, insns_start, insns_size, |insn| {
         for operand in index_operands(insn.opcode) {
             let at = insn.offset() + operand.at;
             let idx = if matches!(operand.width, crate::instruction::stream::IndexWidth::U32) {
-                word(at)
+                reseam_bytes::u32_at(buf, at)
             } else {
-                u32::from(u16::from_le_bytes([buf[at], buf[at + 1]]))
+                u32::from(reseam_bytes::u16_at(buf, at))
             };
             sink.add(operand.pool, idx);
         }
         true
     })?;
     if tries_size > 0 {
-        let handlers = base + 16 + insns_size.next_multiple_of(2) * 2 + tries_size * 8;
+        let handlers = insns_start + insns_size.next_multiple_of(2) * 2 + tries_size * 8;
         walk_handler_list(buf, handlers, opts, |event| {
             if let HandlerEvent::Typed(catch) = event {
                 sink.add(Pool::Type, catch.exception_type.0);

@@ -9,8 +9,10 @@ use crate::model::method_handle::{
 };
 use crate::model::{FieldIdx, MethodIdx};
 use crate::options::ParseOptions;
-use reseam_bytes::{read_u32, u16_at};
+use crate::wire::RawMethodHandle;
+use reseam_bytes::{read_ref, ref_at};
 use std::borrow::Cow;
+use zerocopy::little_endian::U32;
 
 /// A record whose encoded representation may reference variable-size data.
 pub(crate) trait FileRecord: Clone {
@@ -140,13 +142,14 @@ impl<T: FileRecord> FileTable<T> {
 }
 
 impl FileRecord for MethodHandle {
-    const SIZE: usize = 8;
+    const SIZE: usize = size_of::<RawMethodHandle>();
     fn read(buf: &[u8], offset: usize, _: u32, _: ParseOptions) -> Result<Self> {
         require_array(buf, offset, 1, Self::SIZE, "method handle")?;
-        let value = u16_at(buf, offset);
+        let raw: &RawMethodHandle = ref_at(buf, offset);
+        let value = raw.handle_type.get();
         let handle_type =
             MethodHandleType::from_u16(value).ok_or_else(|| invalid_method_handle_type(value))?;
-        let index = u32::from(u16_at(buf, offset + 4));
+        let index = u32::from(raw.member_id.get());
         let member = if handle_type.is_field() {
             MethodHandleMember::Field(FieldIdx(index))
         } else {
@@ -160,9 +163,9 @@ impl FileRecord for MethodHandle {
 }
 
 impl FileRecord for CallSiteItem {
-    const SIZE: usize = 4;
+    const SIZE: usize = size_of::<U32>();
     fn read(buf: &[u8], offset: usize, index: u32, options: ParseOptions) -> Result<Self> {
-        let offset = read_u32(buf, offset, "call site id")? as usize;
+        let offset = read_ref::<U32>(buf, offset, "call site id")?.get() as usize;
         let (mut values, _) =
             crate::read::encoded_value::read_encoded_array_with_opts(buf, offset, options)?;
         let [

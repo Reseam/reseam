@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Reseam contributors <https://reseam.app>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use reseam_bytes::read_u32;
+use crate::wire::RawCodeItemHeader;
+use reseam_bytes::read_ref;
 use std::ops::{ControlFlow, Range};
 
 use rayon::prelude::*;
@@ -189,20 +190,26 @@ impl MethodRefs {
         self.pool.clear();
         self.literals.clear();
         let base = code_off as usize;
-        let insns_size = read_u32(buf, base + 12, "code item")? as usize;
+        let header: &RawCodeItemHeader = read_ref(buf, base, "code item")?;
+        let insns_size = header.insns_size.get() as usize;
         let mut outside = None;
-        walk_instructions(buf, base + 16, insns_size, |insn| {
-            if let Some((pool, id)) = insn.member_or_string_ref(buf) {
-                let Some(key) = keys.pool_key(pool, id) else {
-                    outside = Some(id);
-                    return false;
-                };
-                self.pool.push(key);
-            } else if let Some(value) = insn.literal(buf) {
-                self.literals.push(value);
-            }
-            true
-        })?;
+        walk_instructions(
+            buf,
+            base + size_of::<RawCodeItemHeader>(),
+            insns_size,
+            |insn| {
+                if let Some((pool, id)) = insn.member_or_string_ref(buf) {
+                    let Some(key) = keys.pool_key(pool, id) else {
+                        outside = Some(id);
+                        return false;
+                    };
+                    self.pool.push(key);
+                } else if let Some(value) = insn.literal(buf) {
+                    self.literals.push(value);
+                }
+                true
+            },
+        )?;
         if let Some(id) = outside {
             return Err(invalid(
                 "references",

@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Reseam contributors <https://reseam.app>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use reseam_bytes::read_u16;
+use reseam_bytes::{mut_ref_at, read_ref};
 use std::borrow::Cow;
 
 use super::{finalize_node, node_bytes};
 use crate::axml::document::AttributeRoles;
+use crate::axml::wire::{RawAxmlAttribute, RawAxmlStartElement};
 use crate::axml::{ATTRIBUTE_LEN, AxmlAttribute, CHUNK_START_ELEMENT, NONE, NodeMetadata};
 use crate::error::{Result, invalid};
 
@@ -16,18 +17,25 @@ pub(super) fn encode_start_element<'a>(
     name: u32,
     attributes: &[AxmlAttribute],
 ) -> Result<Cow<'a, [u8]>> {
-    let (mut bytes, at) = node_bytes(metadata, CHUNK_START_ELEMENT, 20);
+    let (mut bytes, at) = node_bytes(
+        metadata,
+        CHUNK_START_ELEMENT,
+        size_of::<RawAxmlStartElement>(),
+    );
     let original = metadata.bytes();
-    let attr_start = if original.is_empty() {
-        20
+    let original_start = if original.is_empty() {
+        None
     } else {
-        read_u16(original, at + 8, "axml attribute start")? as usize
+        Some(read_ref::<RawAxmlStartElement>(
+            original,
+            at,
+            "axml start element",
+        )?)
     };
-    let raw_stride = if original.is_empty() {
-        ATTRIBUTE_LEN
-    } else {
-        read_u16(original, at + 10, "axml attribute stride")? as usize
-    };
+    let attr_start = original_start.map_or(size_of::<RawAxmlStartElement>(), |s| {
+        s.attr_start.get() as usize
+    });
+    let raw_stride = original_start.map_or(ATTRIBUTE_LEN, |s| s.attr_size.get() as usize);
     let stride = attributes
         .iter()
         .map(|attr| attr.encoded.len())
@@ -35,24 +43,20 @@ pub(super) fn encode_start_element<'a>(
         .unwrap_or(ATTRIBUTE_LEN)
         .max(raw_stride)
         .max(ATTRIBUTE_LEN);
-    let count = if original.is_empty() {
-        0
-    } else {
-        read_u16(original, at + 12, "axml attribute count")? as usize
-    };
+    let count = original_start.map_or(0, |s| s.attr_count.get() as usize);
     let mut encoded = Vec::with_capacity(attributes.len() * stride);
     for attr in attributes {
         encode_attribute(&mut encoded, attr, stride);
     }
     let original_attrs = original.get(at + attr_start..at + attr_start + count * stride);
-    if !original.is_empty()
+    if let Some(orig) = original_start
         && original_attrs == Some(encoded.as_slice())
-        && original[at..at + 4] == namespace.unwrap_or(NONE).to_le_bytes()
-        && original[at + 4..at + 8] == name.to_le_bytes()
+        && orig.namespace.get() == namespace.unwrap_or(NONE)
+        && orig.name.get() == name
     {
         return Ok(Cow::Borrowed(original));
     }
-    if attr_start < 20 {
+    if attr_start < size_of::<RawAxmlStartElement>() {
         return Err(invalid(
             "axml element",
             "cannot edit an overlapping attribute extension",
@@ -63,30 +67,29 @@ pub(super) fn encode_start_element<'a>(
         .unwrap_or_default();
     bytes.truncate(at + attr_start);
     bytes.resize(at + attr_start, 0);
-    bytes[at..at + 4].copy_from_slice(&namespace.unwrap_or(NONE).to_le_bytes());
-    bytes[at + 4..at + 8].copy_from_slice(&name.to_le_bytes());
-    bytes[at + 8..at + 10].copy_from_slice(&(attr_start as u16).to_le_bytes());
-    bytes[at + 10..at + 12].copy_from_slice(
-        &(if stride == raw_stride.max(ATTRIBUTE_LEN) {
-            raw_stride as u16
-        } else {
-            u16::try_from(stride)
-                .map_err(|_| invalid("axml attribute", "attribute stride exceeds 65535 bytes"))?
-        })
-        .to_le_bytes(),
-    );
-    bytes[at + 12..at + 14].copy_from_slice(
-        &u16::try_from(attributes.len())
-            .map_err(|_| invalid("axml element", "more than 65535 attributes"))?
-            .to_le_bytes(),
-    );
-    for (role, offset) in AttributeRoles::FIELDS {
-        let index = attributes
+    let attr_size = if stride == raw_stride.max(ATTRIBUTE_LEN) {
+        raw_stride as u16
+    } else {
+        u16::try_from(stride)
+            .map_err(|_| invalid("axml attribute", "attribute stride exceeds 65535 bytes"))?
+    };
+    let attr_count = u16::try_from(attributes.len())
+        .map_err(|_| invalid("axml element", "more than 65535 attributes"))?;
+    let role_index = |role| {
+        attributes
             .iter()
             .position(|attr| attr.roles.contains(role))
-            .map_or(0, |i| i as u16 + 1);
-        bytes[at + offset..at + offset + 2].copy_from_slice(&index.to_le_bytes());
-    }
+            .map_or(0, |i| i as u16 + 1)
+    };
+    let start: &mut RawAxmlStartElement = mut_ref_at(&mut bytes, at);
+    start.namespace.set(namespace.unwrap_or(NONE));
+    start.name.set(name);
+    start.attr_start.set(attr_start as u16);
+    start.attr_size.set(attr_size);
+    start.attr_count.set(attr_count);
+    start.id_index.set(role_index(AttributeRoles::ID));
+    start.class_index.set(role_index(AttributeRoles::CLASS));
+    start.style_index.set(role_index(AttributeRoles::STYLE));
     bytes.extend(encoded);
     bytes.extend_from_slice(suffix);
     Ok(Cow::Owned(finalize_node(bytes)?))
@@ -96,13 +99,13 @@ fn encode_attribute(out: &mut Vec<u8>, attr: &AxmlAttribute, stride: usize) {
     let start = out.len();
     out.extend_from_slice(&attr.encoded);
     out.resize(start + stride, 0);
-    let bytes = &mut out[start..];
-    bytes[..4].copy_from_slice(&attr.namespace.unwrap_or(NONE).to_le_bytes());
-    bytes[4..8].copy_from_slice(&attr.name.to_le_bytes());
-    bytes[8..12].copy_from_slice(&attr.raw_value.unwrap_or(NONE).to_le_bytes());
+    let raw: &mut RawAxmlAttribute = mut_ref_at(out, start);
+    raw.namespace.set(attr.namespace.unwrap_or(NONE));
+    raw.name.set(attr.name);
+    raw.raw_value.set(attr.raw_value.unwrap_or(NONE));
     if attr.encoded.is_empty() {
-        bytes[12..20].copy_from_slice(&attr.value.encoded());
+        raw.value = attr.value.to_raw();
     } else {
-        attr.value.replace_payload(&mut bytes[12..20]);
+        attr.value.replace_payload(&mut raw.value);
     }
 }

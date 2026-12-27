@@ -6,7 +6,8 @@ use crate::error::{Result, invalid_offset};
 use crate::model::TypeIdx;
 use crate::model::code::{CatchHandler, TryItem, TypedCatch};
 use crate::options::ParseOptions;
-use reseam_bytes::{require_len, u16_at, u32_at};
+use crate::wire::RawTryItem;
+use reseam_bytes::{require_len, slice_at};
 
 pub(crate) enum HandlerEvent {
     Count(u32),
@@ -88,13 +89,13 @@ pub fn read_tries_and_handlers(
         }
         Ok(())
     })?;
-    let tries = (0..usize::from(tries_size))
-        .map(|index| {
-            let off = tries_off + index * 8;
+    let tries = slice_at::<RawTryItem>(buf, tries_off, usize::from(tries_size))
+        .iter()
+        .map(|raw| {
             Ok(TryItem {
-                start_addr: u32_at(buf, off),
-                insn_count: u16_at(buf, off + 4),
-                handler_idx: handler_index(&offsets, usize::from(u16_at(buf, off + 6)))?,
+                start_addr: raw.start_addr.get(),
+                insn_count: raw.insn_count.get(),
+                handler_idx: handler_index(&offsets, usize::from(raw.handler_off.get()))?,
             })
         })
         .collect::<Result<_>>()?;
