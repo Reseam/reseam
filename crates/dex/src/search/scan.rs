@@ -3,7 +3,6 @@
 
 use std::ops::ControlFlow;
 
-use rayon::prelude::*;
 use rustc_hash::FxHashSet;
 use smallvec::SmallVec;
 
@@ -12,11 +11,56 @@ use super::view::{InstructionSite, MethodHit, MethodView};
 use crate::error::Result;
 use crate::file::DexFile;
 use crate::model::MethodIdx;
+use crate::parallel::map_in_order;
+
+/// Methods a scan visits before it goes to the thread pool. Handing a scan
+/// over and waking idle workers takes longer than visiting fewer, most of all
+/// for a caller outside the pool, which sleeps until the workers finish.
+const PARALLEL_MIN_METHODS: usize = 1024;
+
+/// Items one task of a scan on the thread pool visits.
+const TASK_ITEMS: usize = 64;
+
+/// What a class visited in full counts as, in methods.
+const WHOLE_CLASS_METHODS: usize = 16;
 
 /// One class a scan visits: the listed method positions, or all of them.
 struct ClassVisit {
     class_idx: usize,
     methods: Option<SmallVec<[Slot; 4]>>,
+}
+
+impl ClassVisit {
+    fn method_count(&self) -> usize {
+        self.methods
+            .as_ref()
+            .map_or(WHOLE_CLASS_METHODS, SmallVec::len)
+    }
+}
+
+/// What `visit` yields for the `items`, in order: on the calling thread when
+/// they hold few `methods`, across the pool otherwise.
+fn visit_each<I: Sync, T: Send>(
+    items: &[I],
+    methods: usize,
+    visit: impl Fn(&I) -> Result<Vec<T>> + Sync,
+) -> Result<Vec<T>> {
+    let visit_all = |items: &[I]| {
+        let mut found = Vec::new();
+        for item in items {
+            found.extend(visit(item)?);
+        }
+        Ok(found)
+    };
+    if methods < PARALLEL_MIN_METHODS {
+        return visit_all(items);
+    }
+    let tasks: Vec<&[I]> = items.chunks(TASK_ITEMS).collect();
+    let mut found = Vec::new();
+    for task in map_in_order(tasks.len(), |task| visit_all(tasks[task])) {
+        found.extend(task?);
+    }
+    Ok(found)
 }
 
 impl DexFile {
@@ -41,31 +85,29 @@ impl DexFile {
         Ok(None)
     }
 
-    /// Scans every method across all classes in parallel, collecting each `Some`
-    /// in class-then-method order. Only methods the reference index matches
+    /// Scans every method across all classes, collecting each `Some` in
+    /// class-then-method order. Only methods the reference index matches
     /// for `query` are visited.
     pub fn scan_methods_collect<T: Send>(
         &self,
         query: &RefQuery,
         f: impl Fn(&MethodView<'_>) -> Result<Option<T>> + Sync,
     ) -> Result<Vec<T>> {
-        let per_class: Vec<Vec<T>> = self
-            .visits(query)?
-            .into_par_iter()
-            .map(|visit| {
-                let mut hits = Vec::new();
-                let _: ControlFlow<()> =
-                    self.scan_class(visit.class_idx, visit.methods.as_deref(), &mut |view| {
-                        if let Some(value) = f(view)? {
-                            hits.push(value);
-                        }
-                        Ok(ControlFlow::Continue(()))
-                    })?;
-                Ok(hits)
-            })
-            .collect::<Result<_>>()?;
+        let visits = self.visits(query)?;
+        let methods = visits.iter().map(ClassVisit::method_count).sum();
+        let hits = visit_each(&visits, methods, |visit| {
+            let mut hits = Vec::new();
+            let _: ControlFlow<()> =
+                self.scan_class(visit.class_idx, visit.methods.as_deref(), &mut |view| {
+                    if let Some(value) = f(view)? {
+                        hits.push(value);
+                    }
+                    Ok(ControlFlow::Continue(()))
+                })?;
+            Ok(hits)
+        })?;
         self.release_pages();
-        Ok(per_class.into_iter().flatten().collect())
+        Ok(hits)
     }
 
     /// Visits the definitions of `methods`, ids of this DEX, in class-then-method
@@ -82,22 +124,19 @@ impl DexFile {
             .collect();
         classes.sort_unstable();
         classes.dedup();
-        let per_class: Vec<Vec<T>> = classes
-            .into_par_iter()
-            .map(|class_idx| {
-                let mut hits = Vec::new();
-                let _: ControlFlow<()> = self.scan_class(class_idx, None, &mut |view| {
-                    if wanted.contains(&view.method)
-                        && let Some(value) = f(view)?
-                    {
-                        hits.push(value);
-                    }
-                    Ok(ControlFlow::Continue(()))
-                })?;
-                Ok(hits)
-            })
-            .collect::<Result<_>>()?;
-        Ok(per_class.into_iter().flatten().collect())
+        let methods = classes.len() * WHOLE_CLASS_METHODS;
+        visit_each(&classes, methods, |&class_idx| {
+            let mut hits = Vec::new();
+            let _: ControlFlow<()> = self.scan_class(class_idx, None, &mut |view| {
+                if wanted.contains(&view.method)
+                    && let Some(value) = f(view)?
+                {
+                    hits.push(value);
+                }
+                Ok(ControlFlow::Continue(()))
+            })?;
+            Ok(hits)
+        })
     }
 
     /// Visits every instruction of every method the index matches for

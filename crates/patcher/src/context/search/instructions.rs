@@ -4,13 +4,13 @@
 use std::collections::HashSet;
 
 use super::super::{InstructionLocation, PatchContext};
-use super::{DexResult, instruction_location};
+use super::{DexResult, Reach, instruction_location};
 use crate::error::Result;
 use reseam_dex::{DexFile, RefKey, RefQuery, StringIdx};
 
 impl PatchContext<'_> {
     pub fn find_instructions_by_literal(&self, literal: i64) -> Result<Vec<InstructionLocation>> {
-        self.scan_all("instructions by literal", |dex_idx, dex| {
+        self.scan_all("instructions by literal", Reach::Seeded, |dex_idx, dex| {
             dex.scan_instructions(&RefQuery::all_of([RefKey::Literal(literal)]), |site| {
                 (site.instruction.literal() == Some(literal))
                     .then(|| instruction_location(dex_idx, site))
@@ -19,7 +19,7 @@ impl PatchContext<'_> {
     }
 
     pub fn find_instructions_by_string(&self, target: &str) -> Result<Vec<InstructionLocation>> {
-        self.scan_all("instructions by string", |dex_idx, dex| {
+        self.scan_all("instructions by string", Reach::Seeded, |dex_idx, dex| {
             let Some(target_idx) = dex.strings().find(target) else {
                 return Ok(Vec::new());
             };
@@ -34,26 +34,34 @@ impl PatchContext<'_> {
         &self,
         substring: &str,
     ) -> Result<Vec<InstructionLocation>> {
-        self.scan_all("instructions by substring", |dex_idx, dex| {
-            let matches = dex
-                .strings()
-                .iter()
-                .enumerate()
-                .filter(|(_, s)| s.contains(substring))
-                .map(|(i, _)| StringIdx(i as u32))
-                .collect();
-            string_loads(dex_idx, dex, &matches)
-        })
+        self.scan_all(
+            "instructions by substring",
+            Reach::WholeFile,
+            |dex_idx, dex| {
+                let matches = dex
+                    .strings()
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, s)| s.contains(substring))
+                    .map(|(i, _)| StringIdx(i as u32))
+                    .collect();
+                string_loads(dex_idx, dex, &matches)
+            },
+        )
     }
 
     pub fn find_instructions_by_string_prefix(
         &self,
         prefix: &str,
     ) -> Result<Vec<InstructionLocation>> {
-        self.scan_all("instructions by string prefix", |dex_idx, dex| {
-            let matches = dex.strings().with_prefix(prefix).into_iter().collect();
-            string_loads(dex_idx, dex, &matches)
-        })
+        self.scan_all(
+            "instructions by string prefix",
+            Reach::Seeded,
+            |dex_idx, dex| {
+                let matches = dex.strings().with_prefix(prefix).into_iter().collect();
+                string_loads(dex_idx, dex, &matches)
+            },
+        )
     }
 }
 

@@ -6,7 +6,7 @@ use std::collections::{HashMap, HashSet};
 use reseam_dex::{DexFile, Instruction, MethodIdx, ProtoIdx, RefKey, StringIdx, TypeIdx};
 
 use super::super::{InstructionLocation, MethodLocation, PatchContext};
-use super::{MethodRefQuery, resolve, sites_of};
+use super::{MethodRefQuery, Reach, resolve, sites_of};
 use crate::error::Result;
 
 /// A method reference query resolved against the pools of one DEX.
@@ -89,16 +89,17 @@ impl<'m, 'a> MethodMatcher<'m, 'a> {
 
     /// The method ids of the DEX the query accepts.
     fn members(&mut self) -> HashSet<MethodIdx> {
-        let candidates: Vec<MethodIdx> = match self.owner {
-            Some(owner) => self.dex.methods_of(owner, self.name).collect(),
-            None => (0..self.dex.methods().len() as u32)
-                .map(MethodIdx)
+        let dex = self.dex;
+        match self.owner {
+            Some(owner) => dex
+                .methods_of(owner, self.name)
+                .filter(|&method| self.accepts(method))
                 .collect(),
-        };
-        candidates
-            .into_iter()
-            .filter(|&method| self.accepts(method))
-            .collect()
+            None => (0..dex.methods().len() as u32)
+                .map(MethodIdx)
+                .filter(|&method| self.accepts(method))
+                .collect(),
+        }
     }
 }
 
@@ -109,7 +110,8 @@ impl PatchContext<'_> {
         &self,
         query: &MethodRefQuery<'_>,
     ) -> Result<Vec<InstructionLocation>> {
-        self.scan_all("calls matching reference", |dex_idx, dex| {
+        let reach = Reach::of_owner(query.owner);
+        self.scan_all("calls matching reference", reach, |dex_idx, dex| {
             let members = MethodMatcher::new(self, dex, query)
                 .map(|mut matcher| matcher.members())
                 .unwrap_or_default();

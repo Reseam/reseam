@@ -4,64 +4,102 @@
 use smallvec::SmallVec;
 
 use super::{RefKey, RefQuery, Slot};
-use crate::instruction::Instruction;
 use crate::model::class::ClassData;
 
 /// The references of a resident class, which the file's index does not cover:
-/// each method's distinct keys, sorted, methods in slot order.
+/// the methods holding each method, field, string and literal.
 #[derive(Debug, Clone)]
 pub(crate) struct ClassRefs {
-    start: Vec<u32>,
-    keys: Vec<RefKey>,
+    methods: Held<u32>,
+    fields: Held<u32>,
+    strings: Held<u32>,
+    literals: Held<i64>,
+}
+
+/// One entry for each key a method holds, ascending by key and then by the
+/// method's position.
+#[derive(Debug, Clone)]
+struct Held<K> {
+    keys: Vec<K>,
+    positions: Vec<Slot>,
+}
+
+impl<K: Copy + Ord> Held<K> {
+    fn new(mut held: Vec<(K, Slot)>) -> Self {
+        held.sort_unstable();
+        held.dedup();
+        let (mut keys, mut positions): (Vec<K>, Vec<Slot>) = held.into_iter().unzip();
+        keys.shrink_to_fit();
+        positions.shrink_to_fit();
+        Self { keys, positions }
+    }
+
+    /// The positions of the methods holding `key`, ascending.
+    fn holding(&self, key: K) -> &[Slot] {
+        let start = self.keys.partition_point(|&held| held < key);
+        let len = self.keys[start..].partition_point(|&held| held == key);
+        &self.positions[start..start + len]
+    }
+
+    fn heap_bytes(&self) -> usize {
+        self.keys.len() * size_of::<K>() + self.positions.len() * size_of::<Slot>()
+    }
 }
 
 impl ClassRefs {
+    /// Each instruction contributes by the rule the file index uses: its
+    /// method, field or string reference, else its literal.
     pub(crate) fn of(data: &ClassData) -> Self {
-        let mut start = vec![0];
-        let mut keys = Vec::new();
-        let mut method = Vec::new();
-        for encoded in data.direct_methods.iter().chain(&data.virtual_methods) {
-            method.clear();
-            if let Some(code) = &encoded.code {
-                method.extend(code.instructions.iter().filter_map(reference));
+        let (mut methods, mut fields, mut strings, mut literals) =
+            (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        for (position, encoded) in data
+            .direct_methods
+            .iter()
+            .chain(&data.virtual_methods)
+            .enumerate()
+        {
+            let position = Slot::try_from(position).expect("a class defines at most 65536 methods");
+            let Some(code) = &encoded.code else {
+                continue;
+            };
+            for instruction in &code.instructions {
+                if let Some(method) = instruction.method_ref() {
+                    methods.push((method.0, position));
+                } else if let Some(field) = instruction.field_ref() {
+                    fields.push((field.0, position));
+                } else if let Some(string) = instruction.string_ref() {
+                    strings.push((string.0, position));
+                } else if let Some(literal) = instruction.literal() {
+                    literals.push((literal, position));
+                }
             }
-            method.sort_unstable();
-            method.dedup();
-            keys.extend_from_slice(&method);
-            start.push(keys.len() as u32);
         }
-        Self { start, keys }
+        Self {
+            methods: Held::new(methods),
+            fields: Held::new(fields),
+            strings: Held::new(strings),
+            literals: Held::new(literals),
+        }
     }
 
     /// The positions of the methods holding every `all` key of `query` and,
     /// when `any` is not empty, one of its keys.
     pub(crate) fn matching(&self, query: &RefQuery) -> SmallVec<[Slot; 4]> {
-        self.start
-            .windows(2)
-            .enumerate()
-            .filter(|(_, range)| {
-                let keys = &self.keys[range[0] as usize..range[1] as usize];
-                let holds = |key: &RefKey| keys.binary_search(key).is_ok();
-                query.all.iter().all(holds) && (query.any.is_empty() || query.any.iter().any(holds))
+        query
+            .holders(|key| match key {
+                RefKey::Method(method) => self.methods.holding(method.0),
+                RefKey::Field(field) => self.fields.holding(field.0),
+                RefKey::String(string) => self.strings.holding(string.0),
+                RefKey::Literal(literal) => self.literals.holding(literal),
             })
-            .map(|(position, _)| {
-                Slot::try_from(position).expect("a class defines at most 65536 methods")
-            })
+            .into_iter()
             .collect()
     }
 
     pub(crate) fn heap_bytes(&self) -> usize {
-        self.start.len() * size_of::<u32>() + self.keys.len() * size_of::<RefKey>()
+        self.methods.heap_bytes()
+            + self.fields.heap_bytes()
+            + self.strings.heap_bytes()
+            + self.literals.heap_bytes()
     }
-}
-
-/// The key an instruction contributes, by the rule the file index uses: its
-/// method, field or string reference, else its literal.
-fn reference(instruction: &Instruction) -> Option<RefKey> {
-    instruction
-        .method_ref()
-        .map(RefKey::Method)
-        .or_else(|| instruction.field_ref().map(RefKey::Field))
-        .or_else(|| instruction.string_ref().map(RefKey::String))
-        .or_else(|| instruction.literal().map(RefKey::Literal))
 }

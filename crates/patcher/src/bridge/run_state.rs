@@ -12,6 +12,7 @@ use std::sync::Arc;
 use jni::objects::{Global, JObject};
 
 use super::apk::{file_streams, xml};
+use super::bytecode::registers;
 use super::dex::pool_copies;
 use super::{changes, handles, hermes, inspection, native, phase, trace};
 use crate::error::{PatcherError, Result as PatcherResult};
@@ -53,6 +54,7 @@ fn reset() {
     pool_copies::reset();
     handles::reset();
     changes::reset();
+    registers::reset();
     clear_failure();
     xml::reset();
     file_streams::reset();

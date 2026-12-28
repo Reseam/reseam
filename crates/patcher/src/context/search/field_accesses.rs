@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use reseam_dex::{DexFile, FieldIdx, Instruction, RefKey, StringIdx, TypeIdx};
 
 use super::super::{InstructionLocation, MethodLocation, PatchContext};
-use super::{FieldRefQuery, resolve, sites_of};
+use super::{FieldRefQuery, Reach, resolve, sites_of};
 use crate::error::Result;
 
 /// A field reference query resolved against the pools of one DEX.
@@ -65,14 +65,19 @@ impl PatchContext<'_> {
         &self,
         query: &FieldRefQuery<'_>,
     ) -> Result<Vec<InstructionLocation>> {
-        self.scan_all("field accesses matching reference", |dex_idx, dex| {
-            let members = FieldMatcher::new(dex, query)
-                .map(|matcher| matcher.members())
-                .unwrap_or_default();
-            sites_of(dex_idx, dex, &members, RefKey::Field, |site| {
-                site.instruction.field_ref()
-            })
-        })
+        let reach = Reach::of_owner(query.owner);
+        self.scan_all(
+            "field accesses matching reference",
+            reach,
+            |dex_idx, dex| {
+                let members = FieldMatcher::new(dex, query)
+                    .map(|matcher| matcher.members())
+                    .unwrap_or_default();
+                sites_of(dex_idx, dex, &members, RefKey::Field, |site| {
+                    site.instruction.field_ref()
+                })
+            },
+        )
     }
 
     /// The instructions of `method` reading or writing a field `query` matches.

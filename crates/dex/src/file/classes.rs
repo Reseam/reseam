@@ -158,8 +158,10 @@ impl ClassTable {
         if !self.is_resident(i) {
             return None;
         }
-        if let Some(index) = self.by_type.get_mut() {
-            index.changed.insert(i as u32);
+        if let Some(mut index) = self.by_type.take() {
+            let type_of = |slot: u32| self.header(slot as usize).class_type;
+            index.grant(i as u32, type_of(i as u32), type_of);
+            self.by_type = OnceLock::from(index);
         }
         match self.slots.get_mut(i)? {
             ClassSlot::Resident(c) => {
@@ -208,10 +210,11 @@ impl ClassTable {
                     ClassSlot::Raw(_) => None,
                 })
                 .sum::<usize>()
-            + self.by_type.get().map_or(0, |index| {
-                index.ordered.len() * size_of::<(TypeIdx, u32)>()
-                    + index.changed.len() * size_of::<u32>()
-            })) as u64
+            + self
+                .by_type
+                .get()
+                .map_or(0, |index| index.ordered.len() * size_of::<(TypeIdx, u32)>()))
+            as u64
     }
 
     fn record(&self, r: u32) -> RawClassDef {

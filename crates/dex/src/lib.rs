@@ -27,6 +27,7 @@ mod file;
 mod instruction;
 mod model;
 mod options;
+mod parallel;
 mod read;
 mod references;
 mod search;
@@ -44,7 +45,7 @@ pub use edit::grow::grow_registers;
 pub use edit::invoke::{
     ArgumentMove, Invocation, InvokeEncoding, InvokeForm, Receiver, argument_kinds, array_kinds,
 };
-pub use edit::liveness::{find_free_register, reaching_definitions};
+pub use edit::liveness::{Definitions, find_free_register, reaching_definitions};
 pub use edit::relocate::{BranchDestination, InstructionExpansion, InstructionMap};
 pub use encoding::mutf8::decode_mutf8;
 pub use error::{DexError, Result};
@@ -79,6 +80,7 @@ pub use options::{
     LinkPolicy, Loading, MAX_POOL_SIZE, MetadataPolicy, ParseOptions, Validation, Verification,
     WriteOptions,
 };
+pub use parallel::map_in_order;
 pub use read::class::{ClassSkeleton, MemberCounts, MethodHeader};
 pub use read::parse;
 pub use read::parse::parse_container_with_bytes;

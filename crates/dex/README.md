@@ -23,6 +23,7 @@ Reads, edits, and writes Android DEX files. The rest of the Reseam engine uses i
 | `edit` | method body edits: relocation, control flow, liveness, register growth, and blocks written over temporaries that insertion places in registers |
 | `write` | the writer: section layout, pool ordering, splitting, compaction |
 | `encoding` | MUTF-8 and LEB128 |
+| `parallel` | work mapped across the thread pool, with the calling thread taking part |
 
 ## Example
 

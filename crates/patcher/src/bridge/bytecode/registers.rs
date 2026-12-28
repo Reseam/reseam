@@ -1,11 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Reseam contributors <https://reseam.app>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use std::cell::RefCell;
 use std::sync::Arc;
 
 use boltffi::export;
 use reseam_dex::{self as dex, AccessFlags};
 
+use crate::bridge::changes::mutation_revision;
 use crate::bridge::dex::types::{InstructionJumps, MethodEdit, RegisterWriters};
 use crate::bridge::handles::{with_code, with_method_mut};
 use crate::bridge::trace;
@@ -79,13 +81,44 @@ pub fn find_free_register(m: u32, at_index: u32, exclude: Vec<u16>) -> Option<u1
     })
 }
 
+/// The control flow of a method as it is at one mutation revision.
+struct MethodFlow {
+    method: u32,
+    revision: u64,
+    definitions: Option<dex::Definitions>,
+}
+
+thread_local! {
+    /// The method [`register_writers`] was asked about last. A patch traces
+    /// several registers of one method in a row, each over the same control flow.
+    static FLOW: RefCell<Option<MethodFlow>> = const { RefCell::new(None) };
+}
+
+pub(in crate::bridge) fn reset() {
+    FLOW.with_borrow_mut(Option::take);
+}
+
 #[export]
 pub fn register_writers(m: u32, index: u32, register: u16) -> Option<RegisterWriters> {
     with_code(m, |_, code| {
-        let (indices, from_entry) = dex::reaching_definitions(code, index as usize, register)?;
-        Some(RegisterWriters {
-            indices: indices.into_iter().map(|index| index as u32).collect(),
-            from_entry,
+        FLOW.with_borrow_mut(|flow| {
+            let revision = mutation_revision();
+            let flow = match flow {
+                Some(flow) if (flow.method, flow.revision) == (m, revision) => flow,
+                _ => flow.insert(MethodFlow {
+                    method: m,
+                    revision,
+                    definitions: dex::Definitions::of(code),
+                }),
+            };
+            let (indices, from_entry) =
+                flow.definitions
+                    .as_ref()?
+                    .reaching(code, index as usize, register)?;
+            Some(RegisterWriters {
+                indices: indices.into_iter().map(|index| index as u32).collect(),
+                from_entry,
+            })
         })
     })
 }

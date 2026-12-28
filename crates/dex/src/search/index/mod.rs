@@ -30,6 +30,35 @@ pub struct RefQuery {
 }
 
 impl RefQuery {
+    /// The slots holding every `all` key and, when `any` is not empty, one of
+    /// its keys, ascending. `postings` gives the ascending slots holding a key.
+    fn holders<'p>(&self, postings: impl Fn(RefKey) -> &'p [Slot]) -> Vec<Slot> {
+        let mut required: SmallVec<[&[Slot]; 4]> =
+            self.all.iter().map(|&key| postings(key)).collect();
+        required.sort_by_key(|slots| slots.len());
+        let mut slots: Option<Vec<Slot>> = None;
+        for holding in required {
+            slots = Some(match slots {
+                None => holding.to_vec(),
+                Some(current) => intersect(&current, holding),
+            });
+        }
+        if !self.any.is_empty() {
+            let mut union: Vec<Slot> = self
+                .any
+                .iter()
+                .flat_map(|&key| postings(key).iter().copied())
+                .collect();
+            union.sort_unstable();
+            union.dedup();
+            slots = Some(match slots {
+                None => union,
+                Some(current) => intersect(&current, &union),
+            });
+        }
+        slots.unwrap_or_default()
+    }
+
     pub fn all_of(keys: impl IntoIterator<Item = RefKey>) -> Self {
         Self {
             all: keys.into_iter().collect(),
@@ -127,31 +156,8 @@ impl RefIndex {
     /// The methods holding every `all` key and, when `any` is not empty, one
     /// of its keys, grouped by class in class order.
     pub(crate) fn matches(&self, query: &RefQuery) -> Vec<ClassMatches> {
-        let mut required: SmallVec<[&[Slot]; 4]> =
-            query.all.iter().map(|&key| self.postings(key)).collect();
-        required.sort_by_key(|slots| slots.len());
-        let mut slots: Option<Vec<Slot>> = None;
-        for postings in required {
-            slots = Some(match slots {
-                None => postings.to_vec(),
-                Some(current) => intersect(&current, postings),
-            });
-        }
-        if !query.any.is_empty() {
-            let mut union: Vec<Slot> = query
-                .any
-                .iter()
-                .flat_map(|&key| self.postings(key).iter().copied())
-                .collect();
-            union.sort_unstable();
-            union.dedup();
-            slots = Some(match slots {
-                None => union,
-                Some(current) => intersect(&current, &union),
-            });
-        }
         let mut grouped: Vec<ClassMatches> = Vec::new();
-        for slot in slots.unwrap_or_default() {
+        for slot in query.holders(|key| self.postings(key)) {
             let class_idx = self
                 .class_start
                 .partition_point(|&start| start <= u32::from(slot))

@@ -11,8 +11,9 @@ use std::hash::Hash;
 
 use super::{InstructionLocation, MethodLocation, PatchContext};
 use crate::error::Result;
-use rayon::prelude::*;
-use reseam_dex::{DexFile, Instruction, InstructionSite, MethodHit, RefKey, RefQuery};
+use reseam_dex::{
+    DexFile, Instruction, InstructionSite, MethodHit, RefKey, RefQuery, map_in_order,
+};
 use tracing::debug;
 
 type DexResult<T> = reseam_dex::Result<T>;
@@ -36,29 +37,60 @@ impl PatchContext<'_> {
         }))
     }
 
-    /// What `scan` finds in each DEX of the app, in DEX order. A scan can
-    /// build the reference index of its DEX, which reads the whole file, so
-    /// the files without one are scanned one at a time and the rest together.
+    /// What `scan` finds in each DEX of the app, in DEX order.
     pub(super) fn scan_all<T: Send>(
         &self,
         what: &str,
+        reach: Reach,
         scan: impl Fn(usize, &DexFile) -> DexResult<Vec<T>> + Sync,
     ) -> Result<Vec<T>> {
         debug!(what, "full scan");
-        let (indexed, unindexed): (Vec<_>, Vec<_>) = self
-            .dex()
-            .iter()
-            .enumerate()
-            .partition(|(_, dex)| dex.is_indexed());
-        let mut hits = indexed
-            .into_par_iter()
-            .map(|(index, dex)| Ok((index, scan(index, dex)?)))
-            .collect::<DexResult<Vec<_>>>()?;
-        for (index, dex) in unindexed {
-            hits.push((index, scan(index, dex)?));
+        let files = self.dex().iter().enumerate();
+        let hits = match reach {
+            Reach::Seeded => files
+                .map(|(index, dex)| scan(index, dex))
+                .collect::<DexResult<Vec<_>>>()?,
+            Reach::WholeFile => {
+                let (indexed, unindexed): (Vec<_>, Vec<_>) =
+                    files.partition(|(_, dex)| dex.is_indexed());
+                let mut hits = map_in_order(indexed.len(), |file| {
+                    let (index, dex) = indexed[file];
+                    Ok((index, scan(index, dex)?))
+                })
+                .into_iter()
+                .collect::<DexResult<Vec<_>>>()?;
+                for (index, dex) in unindexed {
+                    hits.push((index, scan(index, dex)?));
+                }
+                hits.sort_unstable_by_key(|&(index, _)| index);
+                hits.into_iter().map(|(_, hits)| hits).collect()
+            }
+        };
+        Ok(hits.into_iter().flatten().collect())
+    }
+}
+
+/// How much of each DEX a scan reads before the reference index narrows it.
+#[derive(Clone, Copy)]
+pub(super) enum Reach {
+    /// A sorted lookup names what to find. Such a scan is over before the
+    /// thread pool could take it, so the files are scanned in turn on the
+    /// calling thread, and each scan goes to the pool only when it is large.
+    Seeded,
+    /// A pass over an id table, the strings or every class. The files are
+    /// scanned together, except those without a reference index: a scan can
+    /// build it, which reads the whole file, so those go one at a time.
+    WholeFile,
+}
+
+impl Reach {
+    /// The reach of a member query: a named owner is a sorted range of the id
+    /// table, anything else a pass over it.
+    pub(super) fn of_owner(owner: Option<&str>) -> Self {
+        match owner {
+            Some(_) => Self::Seeded,
+            None => Self::WholeFile,
         }
-        hits.sort_unstable_by_key(|&(index, _)| index);
-        Ok(hits.into_iter().flat_map(|(_, hits)| hits).collect())
     }
 }
 

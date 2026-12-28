@@ -23,67 +23,92 @@ pub fn find_free_register(code: &CodeItem, at_index: usize, exclude: &[u16]) -> 
 /// `index`, and whether the value the method was entered with reaches it too.
 /// `None` when control flow cannot be followed, which is what an unknown
 /// instruction or a branch off an instruction boundary leaves behind.
-///
-/// An instruction can throw before writing its result, so along an exception
-/// edge the register still holds what it held on entry to the throwing
-/// instruction. Both words of a wide value are written, so a wide write to the
-/// register below this one is a definition of this one.
 pub fn reaching_definitions(
     code: &CodeItem,
     index: usize,
     register: u16,
 ) -> Option<(Vec<usize>, bool)> {
-    let count = code.instructions.len();
-    if index >= count {
-        return None;
-    }
-    let graph = ControlFlow::new(code)?;
-    let mut reachable = FixedBitSet::with_capacity(count);
-    let mut pending = vec![0];
-    while let Some(current) = pending.pop() {
-        if reachable.put(current) {
-            continue;
-        }
-        pending.extend(
-            graph
-                .successors(current)
-                .iter()
-                .chain(graph.handlers(current))
-                .map(|&next| next as usize),
-        );
-    }
+    Definitions::of(code)?.reaching(code, index, register)
+}
 
-    let mut visited = FixedBitSet::with_capacity(count);
-    let mut definitions = FixedBitSet::with_capacity(count);
-    let mut entry = false;
-    pending.push(index);
-    while let Some(current) = pending.pop() {
-        if !reachable.contains(current) || visited.put(current) {
-            continue;
-        }
-        entry |= current == 0;
-        for &previous in graph.predecessors(current) {
-            let previous = previous as usize;
-            if !reachable.contains(previous) {
+/// The control flow of one method, kept to ask which writes reach several of
+/// its instructions.
+pub struct Definitions {
+    graph: ControlFlow,
+    reachable: FixedBitSet,
+}
+
+impl Definitions {
+    /// `None` when control flow cannot be followed.
+    pub fn of(code: &CodeItem) -> Option<Self> {
+        let count = code.instructions.len();
+        let graph = ControlFlow::new(code)?;
+        let mut reachable = FixedBitSet::with_capacity(count);
+        let mut pending = vec![0];
+        while let Some(current) = pending.pop() {
+            if current >= count || reachable.put(current) {
                 continue;
             }
-            // Exceptions observe the input even if the normal edge writes a value.
-            if graph.handlers(previous).contains(&(current as u32)) {
-                pending.push(previous);
+            pending.extend(
+                graph
+                    .successors(current)
+                    .iter()
+                    .chain(graph.handlers(current))
+                    .map(|&next| next as usize),
+            );
+        }
+        Some(Self { graph, reachable })
+    }
+
+    /// What [`reaching_definitions`] answers for `code`, the method this was made of.
+    ///
+    /// An instruction can throw before writing its result, so along an exception
+    /// edge the register still holds what it held on entry to the throwing
+    /// instruction. Both words of a wide value are written, so a wide write to the
+    /// register below this one is a definition of this one.
+    pub fn reaching(
+        &self,
+        code: &CodeItem,
+        index: usize,
+        register: u16,
+    ) -> Option<(Vec<usize>, bool)> {
+        let count = code.instructions.len();
+        if index >= count {
+            return None;
+        }
+        let (graph, reachable) = (&self.graph, &self.reachable);
+        let mut visited = FixedBitSet::with_capacity(count);
+        let mut definitions = FixedBitSet::with_capacity(count);
+        let mut entry = false;
+        let mut pending = vec![index];
+        while let Some(current) = pending.pop() {
+            if !reachable.contains(current) || visited.put(current) {
+                continue;
             }
-            if graph.successors(previous).contains(&(current as u32)) {
-                let mut writes = false;
-                code.instructions[previous]
-                    .visit_written_registers(|reg| writes |= reg == register);
-                if writes {
-                    definitions.insert(previous);
-                } else {
+            entry |= current == 0;
+            for &previous in graph.predecessors(current) {
+                let previous = previous as usize;
+                if !reachable.contains(previous) {
+                    continue;
+                }
+                // Exceptions observe the input even if the normal edge writes a value.
+                if graph.handlers(previous).contains(&(current as u32)) {
                     pending.push(previous);
+                }
+                if graph.successors(previous).contains(&(current as u32)) {
+                    let mut writes = false;
+                    code.instructions[previous]
+                        .visit_written_registers(|reg| writes |= reg == register);
+                    if writes {
+                        definitions.insert(previous);
+                    } else {
+                        pending.push(previous);
+                    }
                 }
             }
         }
+        Some((definitions.ones().collect(), entry))
     }
-    Some((definitions.ones().collect(), entry))
 }
 
 /// Register-word liveness at instruction boundaries, including exception edges.
