@@ -251,6 +251,7 @@ The receiver of `settingsHost { }`. It has `compatibleWith` and `dependsOn` from
 | `strings(vararg tables: StringTable)` | String tables your extensions read. The tables your settings use ship anyway. |
 | `brand(brand: Brand)` | How the settings screen and your branded components look. |
 | `about(about: About)` | Links and buttons on the screen's about card. |
+| `profile(key: String, title: StringRef, description: StringRef, block: ProfileBuilder.() -> Unit)` | Offers starting values users can pick while patching. `key` names the profile in saved selections. It fails for a blank key, or one another profile of the host has, `everything_on` included. |
 | `install(block: PatchRuntime.() -> Unit)` | Connects the screen to the app, typically a row in the app's own settings that calls `openSettings()`. It runs once every patch has registered its settings. |
 
 ### `SettingsHost`
@@ -260,10 +261,29 @@ What `settingsHost` returns: a [`ReseamPatch`](reference.md#reseampatch), with a
 | Member | Description |
 |---|---|
 | `appId: String` | The app's short name. |
+| `profiles: List<Profile>` | The profiles users pick from: the engine's `everything_on` first, then yours in the order you declared them. |
 | `register(patch: ReseamPatch, sections: List<SettingsContribution>)` | Adds a patch's settings. `PatchBuilder.settings` calls it for you. |
 | `showIconsOf(keys: Set<String>)` | Shows only the icons of the pages and settings whose ids or keys are in `keys`, on this run's screen. Without a call every icon shows. Call it in `execute`. When several patches call it, the last one decides. |
 
 What the host does when it runs: it writes your bundle's settings, string tables, and brand into the app under `assets/reseam/<bundle>/`, adds the app runtime, and starts it first in the `Application`'s `onCreate`. The app needs an `Application` class.
+
+### `Profile`
+
+Starting values for a bundle's settings, which users pick while patching. The app starts with them in place of the settings' own defaults. `SettingsHostBuilder.profile` makes one.
+
+| Member | Description |
+|---|---|
+| `key: String` | Names the profile in a selection. |
+| `title: StringRef` | What users pick it by. |
+| `description: StringRef` | What it changes, shown under the title. |
+
+### `ProfileBuilder`
+
+The receiver of `profile { }`.
+
+| Member | Description |
+|---|---|
+| `infix fun <T> Setting<T>.startsAs(value: T)` | Starts the setting at `value` in an app patched with the profile. It fails for a setting that stores no value, for one the profile already starts, and for a value the setting can't hold. |
 
 ## Gates
 

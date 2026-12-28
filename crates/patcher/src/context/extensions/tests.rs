@@ -49,7 +49,7 @@ fn start_patch_of(ctx: &mut PatchContext<'_>, bundle: &str) {
         bundle: bundle.to_owned(),
         id: "patch".to_owned(),
     };
-    ctx.begin_patch(&patch, PatchOptions::default());
+    ctx.begin_patch(&patch, PatchOptions::default(), None);
 }
 
 fn copies(ctx: &PatchContext<'_>, descriptor: &str) -> usize {

@@ -47,5 +47,7 @@
     <string name="settings_as_text">تنظیمات به صورت متن</string>
     <string name="settings_as_text_summary">تنظیماتتان را به صورت متن کپی کنید یا تنظیماتی را برای وارد کردن جای‌گذاری کنید.</string>
     <string name="copy">کپی</string>
+    <string name="profile_everything_on">همه روشن</string>
+    <string name="profile_everything_on_summary">همهٔ وصله‌ها روشن شروع می‌شوند</string>
     <string name="value_out_of_range">مقداری از <xliff:g id="min">%1$s</xliff:g> تا <xliff:g id="max">%2$s</xliff:g> وارد کنید</string>
 </resources>

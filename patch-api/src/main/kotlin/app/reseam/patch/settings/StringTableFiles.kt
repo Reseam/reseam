@@ -21,3 +21,13 @@ internal object StringTableFiles {
             it.readBytes()
         } ?: error("${table.id} has no resource $file; was it built by the Reseam Gradle plugin?")
 }
+
+/**
+ * The app runtime's strings, which the engine build packs into the patch SDK. It names the ones the
+ * patch API itself shows.
+ */
+internal object RuntimeStrings :
+    StringTable("runtime", setOf("profile_everything_on", "profile_everything_on_summary")) {
+    val everythingOn = string("profile_everything_on")
+    val everythingOnSummary = string("profile_everything_on_summary")
+}

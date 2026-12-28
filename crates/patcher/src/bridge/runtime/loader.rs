@@ -23,6 +23,14 @@ use crate::patch::Patch;
 
 const PATCH_INTERFACE: &str = "app.reseam.patch.ReseamPatch";
 const EXTERNAL_PATCH: &str = "app.reseam.patch.ExternalPatch";
+const SETTINGS_HOST: &str = "app.reseam.patch.settings.SettingsHost";
+
+/// The patch API classes that tell what a declared value is.
+pub(in crate::bridge) struct PatchClasses<'a> {
+    pub(in crate::bridge) patch: JClass<'a>,
+    pub(in crate::bridge) external: JClass<'a>,
+    pub(in crate::bridge) settings_host: JClass<'a>,
+}
 
 /// A bundle's patch class loader; closed when its last patch drops.
 pub(in crate::bridge) struct PatchLoader {
@@ -92,29 +100,16 @@ pub(crate) fn load_patches(
             });
             let loader = retained_loader.reference.as_ref();
             register_natives(env, loader)?;
-            let patch_class = {
-                let class = load_class(env, loader, PATCH_INTERFACE)?;
-                JClass::cast_local(env, class)?
-            };
-            let external_class = {
-                let class = load_class(env, loader, EXTERNAL_PATCH)?;
-                JClass::cast_local(env, class)?
+            let classes = PatchClasses {
+                patch: class(env, loader, PATCH_INTERFACE)?,
+                external: class(env, loader, EXTERNAL_PATCH)?,
+                settings_host: class(env, loader, SETTINGS_HOST)?,
             };
             let mut found = Vec::new();
             for (class_name, declarations) in declarations {
                 jvm::with_frame(env, |env| {
-                    let class = {
-                        let class = load_class(env, loader, class_name)?;
-                        JClass::cast_local(env, class)?
-                    };
-                    read_declarations(
-                        env,
-                        &class,
-                        declarations,
-                        &patch_class,
-                        &external_class,
-                        &mut found,
-                    )
+                    let class = class(env, loader, class_name)?;
+                    read_declarations(env, &class, declarations, &classes, &mut found)
                 })?;
             }
             let mut tables = StringTables::new(env, loader)?;
@@ -126,7 +121,7 @@ pub(crate) fn load_patches(
                             env,
                             patch,
                             &found,
-                            &external_class,
+                            &classes,
                             &retained_loader,
                             &bundle.name,
                             &mut tables,
@@ -136,6 +131,11 @@ pub(crate) fn load_patches(
                 .collect()
         })
     })
+}
+
+fn class<'a>(env: &mut Env<'a>, loader: &JObject<'_>, name: &str) -> Result<JClass<'a>> {
+    let class = load_class(env, loader, name)?;
+    Ok(JClass::cast_local(env, class)?)
 }
 
 #[cfg(reseam_jni_bridge)]

@@ -112,6 +112,12 @@ pub struct PatchSelection {
     /// check still applies.
     #[boltffi::default(false)]
     pub ignore_versions: bool,
+    /// The profile each bundle's settings start from, by bundle name. The
+    /// settings of a bundle without one start from their own defaults.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "typescript", ts(optional = nullable))]
+    #[boltffi::default(None)]
+    pub profiles: Option<HashMap<String, String>>,
 }
 
 /// How the patched app reaches the device.

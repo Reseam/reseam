@@ -68,5 +68,5 @@ impl Patch {
 }
 
 pub use reseam_model::{
-    ApkVersion, Compatibility, CompatiblePackage, PatchPreset, PatchRef, PatchSpec,
+    ApkVersion, Compatibility, CompatiblePackage, PatchPreset, PatchRef, PatchSpec, ProfileSpec,
 };

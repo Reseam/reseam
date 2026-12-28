@@ -28,9 +28,7 @@ pub(in crate::bridge) fn read_option(
     tables: &mut StringTables<'_>,
     option: &JObject<'_>,
 ) -> Result<ReadOption> {
-    let title = tables
-        .optional(env, option, "getTitle")?
-        .ok_or_else(|| jvm_err("getTitle() returned null"))?;
+    let title = tables.required(env, option, "getTitle")?;
     let description = tables.optional(env, option, "getDescription")?;
     let kind = object(env, option, "getKind", "()Lapp/reseam/patch/OptionKind;")?;
     let option_type = match string(env, &kind, "name")?.as_str() {
@@ -50,9 +48,7 @@ pub(in crate::bridge) fn read_option(
     };
     let preset_list = object(env, option, "getPresets", "()Ljava/util/List;")?;
     let presets = map_list(env, &preset_list, "getPresets", |env, preset| {
-        let label = tables
-            .optional(env, preset, "getLabel")?
-            .ok_or_else(|| jvm_err("OptionPreset.getLabel() returned null"))?;
+        let label = tables.required(env, preset, "getLabel")?;
         let value = object(env, preset, "getValue", "()Ljava/lang/Object;")?;
         Ok((label, value_of(env, value, option_type)?))
     })?;

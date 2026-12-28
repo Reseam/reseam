@@ -29,6 +29,8 @@ pub(crate) mod option_metadata;
 pub(crate) mod patch_text;
 #[cfg(feature = "kotlin")]
 pub(crate) mod patch_translations;
+#[cfg(feature = "kotlin")]
+pub(crate) mod profile_metadata;
 #[cfg(all(feature = "kotlin", not(target_os = "android")))]
 pub(crate) mod target_check;
 

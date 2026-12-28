@@ -20,6 +20,9 @@ sealed class Setting<T>(
     val icon: Vector?,
     val takesEffect: TakesEffect,
 ) {
+    /** The same stored setting with another default. */
+    internal abstract fun startingAt(default: T): Setting<T>
+
     override fun toString() = key
 }
 
@@ -93,6 +96,8 @@ internal constructor(
             takesEffect,
             covers,
         )
+
+    override fun startingAt(default: Boolean) = copy(default)
 }
 
 /**
@@ -111,7 +116,20 @@ internal constructor(
     icon: Vector?,
     takesEffect: TakesEffect,
     val showValue: Boolean,
-) : Setting<String>(SettingKind.TEXT, key, property, title, summary, default, icon, takesEffect)
+) : Setting<String>(SettingKind.TEXT, key, property, title, summary, default, icon, takesEffect) {
+    override fun startingAt(default: String) =
+        TextSetting(
+            key,
+            property,
+            title,
+            summary,
+            default,
+            multiline,
+            icon,
+            takesEffect,
+            showValue,
+        )
+}
 
 class FolderSetting
 internal constructor(
@@ -132,7 +150,10 @@ internal constructor(
         default,
         icon,
         takesEffect,
-    )
+    ) {
+    override fun startingAt(default: String) =
+        FolderSetting(key, property, title, summary, default, icon, takesEffect)
+}
 
 /**
  * A file the user picks with the system picker, stored as a `content://` URI. [mimeTypes] limits
@@ -148,7 +169,10 @@ internal constructor(
     val mimeTypes: List<String>,
     icon: Vector?,
     takesEffect: TakesEffect,
-) : Setting<String>(SettingKind.FILE, key, property, title, summary, default, icon, takesEffect)
+) : Setting<String>(SettingKind.FILE, key, property, title, summary, default, icon, takesEffect) {
+    override fun startingAt(default: String) =
+        FileSetting(key, property, title, summary, default, mimeTypes, icon, takesEffect)
+}
 
 class ChoiceSetting
 internal constructor(
@@ -191,6 +215,8 @@ internal constructor(
             takesEffect,
             showValue,
         )
+
+    override fun startingAt(default: String) = copy(default)
 }
 
 data class Choice(val value: String, val title: DisplayText)
@@ -213,7 +239,9 @@ internal constructor(
         Unit,
         icon,
         TakesEffect.IMMEDIATELY,
-    )
+    ) {
+    override fun startingAt(default: Unit) = this
+}
 
 /**
  * A row that only shows its summary, such as notes on the settings around it, or what patch code
@@ -237,4 +265,6 @@ internal constructor(
         Unit,
         icon,
         TakesEffect.IMMEDIATELY,
-    )
+    ) {
+    override fun startingAt(default: Unit) = this
+}

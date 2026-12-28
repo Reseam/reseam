@@ -25,6 +25,21 @@ internal constructor(
             "Color setting '$key' has no opacity, so its default needs alpha FF"
         }
     }
+
+    internal fun copy(default: Int = this.default, choice: ChoiceSetting? = this.choice) =
+        ColorSetting(
+            key,
+            property,
+            title,
+            summary,
+            default,
+            icon,
+            takesEffect,
+            opacity,
+            choice,
+        )
+
+    override fun startingAt(default: Int) = copy(default)
 }
 
 private const val OPAQUE = 0xFF

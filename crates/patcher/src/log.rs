@@ -6,11 +6,13 @@ pub use reseam_model::{LogEntry, LogLevel};
 use crate::options::PatchOptions;
 use crate::patch::PatchRef;
 
-/// The log and options of the patch a context runs for.
+/// The log, options and profile of the patch a context runs for.
 #[derive(Default)]
 pub struct PatchScope {
     pub log: PatchLog,
     pub options: PatchOptions,
+    /// The key of the profile the selection picked, for a settings host.
+    pub profile: Option<String>,
 }
 
 impl PatchScope {
@@ -18,6 +20,7 @@ impl PatchScope {
         Self {
             log: PatchLog::new(patch.clone()),
             options,
+            profile: None,
         }
     }
 }

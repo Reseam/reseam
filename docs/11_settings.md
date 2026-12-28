@@ -234,6 +234,34 @@ settings(appSettings) {
 
 A choice whose title the user typed, such as a custom app name from an option, uses `Verbatim(name)` instead of a string, and shows as it is in every language.
 
+## Profiles
+
+A profile is a set of starting values that users pick while patching. The patched app starts with them in place of your settings' defaults, so someone can hand over an APK that is already set up.
+
+```kotlin
+val appSettings = settingsHost("example") {
+    compatibleWith(EXAMPLE_APP)
+
+    profile("focus", ExamplePatchStrings.focus, ExamplePatchStrings.focusDescription) {
+        AppSettings.hideStories startsAs true
+        AppSettings.feed startsAs "following"
+    }
+}
+```
+
+`startsAs` takes any setting that stores a value, and a value of its type. A value the setting can't hold, such as a choice it doesn't list, fails when the bundle builds.
+
+The title and the description are what users pick the profile by, so say in the description what it changes.
+
+Every host also offers a profile under the key `everything_on`, which starts each toggle switched on. You don't declare it.
+
+Things to know:
+
+- A profile only changes where settings start. Users change them on the settings screen as before, and a value they already changed in an installed app stays.
+- Keep the key when you rename the title. Saved selections and the command line name the profile by it.
+- A profile reaches the settings of the patches that ran. The settings of a patch the user left out aren't in the app, so the profile does nothing for them.
+- The profile's value wins over a default a patch gives with `copy`.
+
 ## Pages
 
 Group sections behind a row on the screen with a page:

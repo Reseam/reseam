@@ -9,6 +9,7 @@ use jni::{Env, jni_sig, jni_str};
 
 use super::jni_values::{object, string};
 use super::jvm::{self, jvm_err};
+use super::loader::PatchClasses;
 use crate::bundle::index::{Declaration, MemberKind};
 use crate::error::Result;
 
@@ -26,8 +27,7 @@ pub(in crate::bridge) fn read_declarations(
     env: &mut Env<'_>,
     class: &JClass<'_>,
     declarations: &[Declaration],
-    patch_class: &JClass<'_>,
-    external_class: &JClass<'_>,
+    classes: &PatchClasses<'_>,
     found: &mut Vec<Found>,
 ) -> Result<()> {
     for declaration in declarations {
@@ -45,13 +45,13 @@ pub(in crate::bridge) fn read_declarations(
             }
             let value =
                 member_value(env, &member, declaration.kind).map_err(|error| failed(&error))?;
-            if value.is_null() || !env.is_instance_of(&value, patch_class)? {
+            if value.is_null() || !env.is_instance_of(&value, &classes.patch)? {
                 return Err(jvm_err(format!(
                     "patch declaration {} did not return a ReseamPatch",
                     declaration.id
                 )));
             }
-            if !env.is_instance_of(&value, external_class)? {
+            if !env.is_instance_of(&value, &classes.external)? {
                 retain(env, found, &value, &declaration.id)?;
             }
             Ok(())

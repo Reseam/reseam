@@ -108,6 +108,11 @@ export type PatchMetadata = {
    * `description` and the option titles hold the source text.
    */
   translations?: Array<PatchTranslation>;
+  /**
+   * The profiles users pick from for the bundle's settings. Only a settings
+   * host offers any.
+   */
+  profiles?: Array<ProfileSpec>;
 };
 export type PatchSpec = {
   bundle: string;
@@ -142,6 +147,11 @@ export type PatchSpec = {
    * `description` and the option titles hold the source text.
    */
   translations?: Array<PatchTranslation>;
+  /**
+   * The profiles users pick from for the bundle's settings. Only a settings
+   * host offers any.
+   */
+  profiles?: Array<ProfileSpec>;
 };
 export type PatchTranslation = {
   /**
@@ -151,6 +161,7 @@ export type PatchTranslation = {
   name?: string | null;
   description?: string | null;
   options?: Array<OptionTranslation>;
+  profiles?: Array<ProfileTranslation>;
 };
 export type OptionTranslation = {
   key: string;
@@ -161,6 +172,15 @@ export type OptionTranslation = {
    */
   presets?: Array<OptionPreset>;
 };
+export type ProfileSpec = {
+  /**
+   * Names the profile in a selection; unique within its patch.
+   */
+  key: string;
+  title: string;
+  description: string;
+};
+export type ProfileTranslation = { key: string; title?: string | null; description?: string | null };
 export type PatchText = {
   name: string;
   description: string;
@@ -168,6 +188,10 @@ export type PatchText = {
    * In the order of [`PatchSpec::options`].
    */
   options: Array<OptionText>;
+  /**
+   * In the order of [`PatchSpec::profiles`].
+   */
+  profiles: Array<ProfileSpec>;
 };
 export type OptionText = {
   key: string;
@@ -411,6 +435,11 @@ export type PatchSelection = {
    * check still applies.
    */
   ignore_versions: boolean;
+  /**
+   * The profile each bundle's settings start from, by bundle name. The
+   * settings of a bundle without one start from their own defaults.
+   */
+  profiles?: { [key in string]: string } | null;
 };
 export type PatchOutput = { kind: 'auto'; path: string } | { kind: 'single_file'; path: string } | {
   kind: 'split_dir';

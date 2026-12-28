@@ -24,6 +24,8 @@ const DECLARATIONS: &[Declaration] = &[
     declaration::<model::PatchSpec>,
     declaration::<model::PatchTranslation>,
     declaration::<model::OptionTranslation>,
+    declaration::<model::ProfileSpec>,
+    declaration::<model::ProfileTranslation>,
     declaration::<model::PatchText>,
     declaration::<model::OptionText>,
     declaration::<model::PatchRef>,

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Reseam contributors <https://reseam.app>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use crate::{OptionPreset, PatchSpec};
+use crate::{OptionPreset, PatchSpec, ProfileSpec};
 use icu_locale::subtags::{Language, Region, Script, language};
 use icu_locale::{Locale, LocaleCanonicalizer, LocaleExpander};
 use serde::{Deserialize, Serialize};
@@ -22,6 +22,8 @@ pub struct PatchTranslation {
     pub description: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub options: Vec<OptionTranslation>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub profiles: Vec<ProfileTranslation>,
 }
 
 /// An option's text in the locale of the [`PatchTranslation`] that holds it.
@@ -41,6 +43,20 @@ pub struct OptionTranslation {
     pub presets: Vec<OptionPreset>,
 }
 
+/// A profile's text in the locale of the [`PatchTranslation`] that holds it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
+#[boltffi::data]
+pub struct ProfileTranslation {
+    pub key: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[boltffi::default(None)]
+    pub title: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[boltffi::default(None)]
+    pub description: Option<String>,
+}
+
 /// What users see of a patch, in the locale [`PatchSpec::text`] picked for each field.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
@@ -50,6 +66,8 @@ pub struct PatchText {
     pub description: String,
     /// In the order of [`PatchSpec::options`].
     pub options: Vec<OptionText>,
+    /// In the order of [`PatchSpec::profiles`].
+    pub profiles: Vec<ProfileSpec>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -101,6 +119,25 @@ impl PatchSpec {
                     .collect(),
             }
         });
+        let profiles = self.profiles.iter().map(|declared| {
+            let translated = || {
+                chain
+                    .iter()
+                    .flat_map(|it| &it.profiles)
+                    .filter(|it| it.key == declared.key)
+            };
+            ProfileSpec {
+                key: declared.key.clone(),
+                title: translated()
+                    .find_map(|it| it.title.as_deref())
+                    .unwrap_or(&declared.title)
+                    .to_owned(),
+                description: translated()
+                    .find_map(|it| it.description.as_deref())
+                    .unwrap_or(&declared.description)
+                    .to_owned(),
+            }
+        });
         PatchText {
             name: chain
                 .iter()
@@ -113,6 +150,7 @@ impl PatchSpec {
                 .unwrap_or(&self.description)
                 .to_owned(),
             options: options.collect(),
+            profiles: profiles.collect(),
         }
     }
 }
@@ -215,6 +253,7 @@ mod tests {
         title: String,
         description: String,
         preset: String,
+        profile: String,
     }
 
     #[test]
@@ -230,8 +269,15 @@ mod tests {
                     option.title.clone(),
                     text.description.clone(),
                     option.presets[0].label.clone(),
+                    text.profiles[0].title.clone(),
                 ),
-                (case.name, case.title, case.description, case.preset),
+                (
+                    case.name,
+                    case.title,
+                    case.description,
+                    case.preset,
+                    case.profile
+                ),
                 "{:?}",
                 case.locales
             );

@@ -49,6 +49,12 @@
               }
             ]
           }
+        ],
+        "profiles": [
+          {
+            "key": "calm",
+            "title": "Calmo"
+          }
         ]
       },
       {
@@ -75,6 +81,12 @@
               }
             ]
           }
+        ],
+        "profiles": [
+          {
+            "key": "calm",
+            "title": "Ruhig"
+          }
         ]
       },
       {
@@ -84,6 +96,12 @@
           {
             "key": "label",
             "title": "Ознака"
+          }
+        ],
+        "profiles": [
+          {
+            "key": "calm",
+            "title": "Миран"
           }
         ]
       },
@@ -103,6 +121,13 @@
         "locale": "en-GB",
         "description": "Removes adverts."
       }
+    ],
+    "profiles": [
+      {
+        "key": "calm",
+        "title": "Calm",
+        "description": "Starts quiet."
+      }
     ]
   },
   "cases": [
@@ -111,7 +136,8 @@
       "name": "Hide ads",
       "title": "Label",
       "description": "Removes ads.",
-      "preset": "Short"
+      "preset": "Short",
+      "profile": "Calm"
     },
     {
       "locales": [
@@ -120,7 +146,8 @@
       "name": "Esconder anúncios",
       "title": "Rótulo",
       "description": "Removes ads.",
-      "preset": "Curto"
+      "preset": "Curto",
+      "profile": "Calmo"
     },
     {
       "locales": [
@@ -129,7 +156,8 @@
       "name": "Ocultar anúncios",
       "title": "Rótulo",
       "description": "Removes ads.",
-      "preset": "Curto"
+      "preset": "Curto",
+      "profile": "Calmo"
     },
     {
       "locales": [
@@ -138,7 +166,8 @@
       "name": "Sakrij reklame",
       "title": "Label",
       "description": "Removes ads.",
-      "preset": "Short"
+      "preset": "Short",
+      "profile": "Calm"
     },
     {
       "locales": [
@@ -148,7 +177,8 @@
       "name": "Ocultar anúncios",
       "title": "Beschriftung",
       "description": "Removes ads.",
-      "preset": "Kurz"
+      "preset": "Kurz",
+      "profile": "Ruhig"
     },
     {
       "locales": [
@@ -157,7 +187,8 @@
       "name": "Hide ads",
       "title": "Label",
       "description": "Removes ads.",
-      "preset": "Short"
+      "preset": "Short",
+      "profile": "Calm"
     },
     {
       "locales": [
@@ -166,7 +197,8 @@
       "name": "Сакриј рекламе",
       "title": "Ознака",
       "description": "Removes ads.",
-      "preset": "Short"
+      "preset": "Short",
+      "profile": "Миран"
     },
     {
       "locales": [
@@ -175,7 +207,8 @@
       "name": "隱藏廣告",
       "title": "Label",
       "description": "Removes ads.",
-      "preset": "Short"
+      "preset": "Short",
+      "profile": "Calm"
     },
     {
       "locales": [
@@ -184,7 +217,8 @@
       "name": "隐藏广告",
       "title": "Label",
       "description": "Removes ads.",
-      "preset": "Short"
+      "preset": "Short",
+      "profile": "Calm"
     },
     {
       "locales": [
@@ -193,7 +227,8 @@
       "name": "隱藏廣告",
       "title": "Label",
       "description": "Removes ads.",
-      "preset": "Short"
+      "preset": "Short",
+      "profile": "Calm"
     },
     {
       "locales": [
@@ -202,7 +237,8 @@
       "name": "Sembunyikan iklan",
       "title": "Label",
       "description": "Removes ads.",
-      "preset": "Short"
+      "preset": "Short",
+      "profile": "Calm"
     },
     {
       "locales": [
@@ -212,7 +248,8 @@
       "name": "Hide ads",
       "title": "Label",
       "description": "Removes ads.",
-      "preset": "Short"
+      "preset": "Short",
+      "profile": "Calm"
     },
     {
       "locales": [
@@ -222,7 +259,8 @@
       "name": "Hide ads",
       "title": "Label",
       "description": "Removes adverts.",
-      "preset": "Short"
+      "preset": "Short",
+      "profile": "Calm"
     },
     {
       "locales": [
@@ -232,7 +270,8 @@
       "name": "Hide ads",
       "title": "Beschriftung",
       "description": "Removes ads.",
-      "preset": "Kurz"
+      "preset": "Kurz",
+      "profile": "Ruhig"
     }
   ]
 }

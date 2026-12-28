@@ -113,8 +113,16 @@ impl<'a> PatchContext<'a> {
         &mut self.scope
     }
 
-    pub(crate) fn begin_patch(&mut self, patch: &PatchRef, options: PatchOptions) {
-        self.scope = PatchScope::new(patch, options);
+    pub(crate) fn begin_patch(
+        &mut self,
+        patch: &PatchRef,
+        options: PatchOptions,
+        profile: Option<&str>,
+    ) {
+        self.scope = PatchScope {
+            profile: profile.map(str::to_owned),
+            ..PatchScope::new(patch, options)
+        };
     }
 }
 

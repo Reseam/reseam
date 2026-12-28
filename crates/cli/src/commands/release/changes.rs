@@ -188,6 +188,7 @@ mod tests {
                 options: Vec::new(),
                 rewrites_output: false,
                 translations: Vec::new(),
+                profiles: Vec::new(),
             },
             incompatibility: None,
             presets: Vec::new(),

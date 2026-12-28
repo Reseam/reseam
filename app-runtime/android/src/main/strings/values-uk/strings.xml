@@ -49,5 +49,7 @@
     <string name="settings_as_text">Налаштування як текст</string>
     <string name="settings_as_text_summary">Скопіюйте налаштування як текст або вставте налаштування, щоб імпортувати їх.</string>
     <string name="copy">Копіювати</string>
+    <string name="profile_everything_on">Усе ввімкнено</string>
+    <string name="profile_everything_on_summary">Усі патчі запускаються ввімкненими</string>
     <string name="value_out_of_range">Введіть значення від <xliff:g id="min">%1$s</xliff:g> до <xliff:g id="max">%2$s</xliff:g></string>
 </resources>

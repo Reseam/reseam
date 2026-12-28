@@ -13,6 +13,7 @@ pub use reseam_model::PatchSelection;
 
 mod graph;
 mod options;
+mod profiles;
 
 use graph::{
     DependencyGraph, MissingDependency, dependency_edges, desired_patches, topological_order,
@@ -39,6 +40,7 @@ pub struct ResolvedPlan {
     precluded: Vec<Option<PatchStatus>>,
     excluded: Vec<bool>,
     executable: Vec<bool>,
+    profiles: Vec<Option<String>>,
     delivery: Delivery,
 }
 
@@ -145,6 +147,7 @@ impl ResolvedPlan {
             precluded,
             excluded: vec![false; specs.len()],
             executable: Vec::new(),
+            profiles: profiles::chosen(specs, selection, package)?,
             delivery,
         };
         plan.refresh();
@@ -260,6 +263,12 @@ impl ResolvedPlan {
     /// Why the patch cannot run regardless of how its dependencies fare.
     pub(crate) fn precluded(&self, idx: usize) -> Option<&PatchStatus> {
         self.precluded[idx].as_ref()
+    }
+
+    /// The key of the profile the settings host at `idx` starts its bundle's
+    /// settings from.
+    pub(crate) fn profile(&self, idx: usize) -> Option<&str> {
+        self.profiles[idx].as_deref()
     }
 
     pub(crate) fn delivery(&self) -> Delivery {

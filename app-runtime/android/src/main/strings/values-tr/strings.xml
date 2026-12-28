@@ -47,5 +47,7 @@
     <string name="settings_as_text">Metin olarak ayarlar</string>
     <string name="settings_as_text_summary">Ayarlarınızı metin olarak kopyalayın veya içe aktarmak için ayarları yapıştırın.</string>
     <string name="copy">Kopyala</string>
+    <string name="profile_everything_on">Hepsi açık</string>
+    <string name="profile_everything_on_summary">Her yama açık olarak başlar</string>
     <string name="value_out_of_range"><xliff:g id="min">%1$s</xliff:g> ile <xliff:g id="max">%2$s</xliff:g> arasında bir değer girin</string>
 </resources>

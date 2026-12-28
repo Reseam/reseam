@@ -48,5 +48,7 @@
     <string name="settings_as_text">الإعدادات كنص</string>
     <string name="settings_as_text_summary">انسخ إعداداتك كنص، أو الصق إعدادات لاستيرادها.</string>
     <string name="copy">نسخ</string>
+    <string name="profile_everything_on">تشغيل الكل</string>
+    <string name="profile_everything_on_summary">يبدأ كل تعديل وهو مفعَّل</string>
     <string name="value_out_of_range">أدخل قيمة من <xliff:g id="min">%1$s</xliff:g> إلى <xliff:g id="max">%2$s</xliff:g></string>
 </resources>

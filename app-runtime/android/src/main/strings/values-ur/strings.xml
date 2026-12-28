@@ -47,5 +47,7 @@
     <string name="settings_as_text">ترتیبات بطور متن</string>
     <string name="settings_as_text_summary">اپنی ترتیبات بطور متن کاپی کریں، یا درآمد کرنے کے لیے ترتیبات پیسٹ کریں۔</string>
     <string name="copy">کاپی کریں</string>
+    <string name="profile_everything_on">سب کچھ آن</string>
+    <string name="profile_everything_on_summary">ہر پیچ آن حالت میں شروع ہوتا ہے</string>
     <string name="value_out_of_range"><xliff:g id="min">%1$s</xliff:g> سے <xliff:g id="max">%2$s</xliff:g> تک کی قدر درج کریں</string>
 </resources>

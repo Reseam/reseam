@@ -16,6 +16,7 @@ mod extensions;
 mod files;
 mod fingerprints;
 mod points;
+mod profiles;
 mod queries;
 mod react_packages;
 mod resources;

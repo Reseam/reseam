@@ -49,5 +49,7 @@
     <string name="settings_as_text">Ustawienia jako tekst</string>
     <string name="settings_as_text_summary">Skopiuj ustawienia jako tekst lub wklej ustawienia, aby je zaimportować.</string>
     <string name="copy">Kopiuj</string>
+    <string name="profile_everything_on">Wszystko włączone</string>
+    <string name="profile_everything_on_summary">Każda łatka zaczyna jako włączona</string>
     <string name="value_out_of_range">Wpisz wartość od <xliff:g id="min">%1$s</xliff:g> do <xliff:g id="max">%2$s</xliff:g></string>
 </resources>

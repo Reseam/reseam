@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Reseam contributors <https://reseam.app>
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { OptionTranslation, OptionValue, PatchSpec, PatchText, PatchTranslation } from './models';
+import type { OptionValue, PatchSpec, PatchText, PatchTranslation } from './models';
 
 /** Patch text is written in English, so English readers stop at the source. */
 const SOURCE_LANGUAGE = 'en';
@@ -14,15 +14,18 @@ export function patchText(spec: PatchSpec, locales: readonly string[]): PatchTex
   const chain = readingOrder(spec.translations ?? [], locales);
   const pick = (source: string, field: (it: PatchTranslation) => string | null | undefined) =>
     chain.map(field).find((it) => it != null) ?? source;
-  const option = (key: string, field: (it: OptionTranslation) => string | null | undefined) =>
-    chain.flatMap((it) => it.options ?? []).filter((it) => it.key === key).map(field).find((it) => it != null);
+  const keyed = <T extends { key: string }>(
+    entries: (it: PatchTranslation) => T[] | undefined,
+    key: string,
+    field: (it: T) => string | null | undefined,
+  ) => chain.flatMap((it) => entries(it) ?? []).filter((it) => it.key === key).map(field).find((it) => it != null);
   return {
     name: pick(spec.name, (it) => it.name),
     description: pick(spec.description, (it) => it.description),
     options: spec.options.map((declared) => ({
       key: declared.key,
-      title: option(declared.key, (it) => it.title) ?? declared.title,
-      description: option(declared.key, (it) => it.description) ?? declared.description,
+      title: keyed((it) => it.options, declared.key, (it) => it.title) ?? declared.title,
+      description: keyed((it) => it.options, declared.key, (it) => it.description) ?? declared.description,
       presets: (declared.presets ?? []).map((preset) => ({
         label:
           chain
@@ -32,6 +35,11 @@ export function patchText(spec: PatchSpec, locales: readonly string[]): PatchTex
             .find((it) => sameValue(it.value, preset.value))?.label ?? preset.label,
         value: preset.value,
       })),
+    })),
+    profiles: (spec.profiles ?? []).map((declared) => ({
+      key: declared.key,
+      title: keyed((it) => it.profiles, declared.key, (it) => it.title) ?? declared.title,
+      description: keyed((it) => it.profiles, declared.key, (it) => it.description) ?? declared.description,
     })),
   };
 }

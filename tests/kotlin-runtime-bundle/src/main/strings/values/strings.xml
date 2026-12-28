@@ -196,6 +196,8 @@
     <string name="option_label_detail">label.detail</string>
     <string name="settings_layout">Settings layout</string>
     <string name="page_layout">Layout</string>
+    <string name="profile_quiet">Quiet</string>
+    <string name="profile_quiet_summary">Starts with the first row on</string>
     <string name="layout_range">Range</string>
     <string name="layout_first">First</string>
     <string name="layout_first_summary_on">First is on</string>

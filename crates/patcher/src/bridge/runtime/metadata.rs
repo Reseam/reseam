@@ -5,26 +5,27 @@
 
 use std::sync::Arc;
 
-use jni::objects::{JClass, JObject, JValueOwned};
+use jni::objects::{JObject, JValueOwned};
 use jni::{Env, jni_sig, jni_str};
 
 use super::callback::KotlinCallback;
 use super::discovery::Found;
 use super::jni_values::{boolean, map_list, object, string, strings};
 use super::jvm::jvm_err;
-use super::loader::PatchLoader;
+use super::loader::{PatchClasses, PatchLoader};
 use super::option_metadata::read_option;
 use super::patch_text::StringTables;
 use super::patch_translations::translations;
+use super::profile_metadata::read_profile;
 use crate::bundle::manifest::is_slug;
 use crate::error::Result;
-use crate::patch::{CompatiblePackage, Patch, PatchRef, PatchSpec};
+use crate::patch::{CompatiblePackage, Patch, PatchRef, PatchSpec, ProfileSpec};
 
 pub(in crate::bridge) fn read_patch(
     env: &mut Env<'_>,
     found: &Found,
     all: &[Found],
-    external_class: &JClass<'_>,
+    classes: &PatchClasses<'_>,
     loader: &Arc<PatchLoader>,
     bundle: &str,
     tables: &mut StringTables<'_>,
@@ -40,7 +41,7 @@ pub(in crate::bridge) fn read_patch(
         &dependencies_list,
         "dependencies",
         |env, dependency| {
-            if env.is_instance_of(dependency, external_class)? {
+            if env.is_instance_of(dependency, &classes.external)? {
                 let other = string(env, dependency, "getBundle")?;
                 if !is_slug(&other) {
                     return Err(jvm_err(format!(
@@ -77,7 +78,15 @@ pub(in crate::bridge) fn read_patch(
     let options = map_list(env, &options_list, "options", |env, option| {
         read_option(env, tables, option)
     })?;
-    let translations = translations(name.as_ref(), description.as_ref(), &options);
+    let profiles = if env.is_instance_of(patch, &classes.settings_host)? {
+        let list = object(env, patch, "getProfiles", "()Ljava/util/List;")?;
+        map_list(env, &list, "profiles", |env, profile| {
+            read_profile(env, tables, profile)
+        })?
+    } else {
+        Vec::new()
+    };
+    let translations = translations(name.as_ref(), description.as_ref(), &options, &profiles);
     let options = options.into_iter().map(|it| it.declaration).collect();
     let spec = PatchSpec {
         name: name.map_or_else(|| id.clone(), |name| name.source),
@@ -91,6 +100,14 @@ pub(in crate::bridge) fn read_patch(
         options,
         rewrites_output: boolean(env, patch, "getRewritesOutput")?,
         translations,
+        profiles: profiles
+            .into_iter()
+            .map(|it| ProfileSpec {
+                key: it.key,
+                title: it.title.source,
+                description: it.description.source,
+            })
+            .collect(),
     };
     let finalizes = boolean(env, patch, "getFinalizes")?;
     let callback = KotlinCallback::new(env.new_global_ref(&found.object)?, Arc::clone(loader));

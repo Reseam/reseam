@@ -39,6 +39,7 @@ public final class BrowserHost {
         private final LinkedHashMap<String, Object> patches = new LinkedHashMap<>();
         private final IdentityHashMap<Object, String> references = new IdentityHashMap<>();
         private final Class<?> external;
+        private final Class<?> settingsHost;
         private final Class<?> runtime;
         private final Object run;
         private final Method beginInvocation;
@@ -59,6 +60,7 @@ public final class BrowserHost {
             try {
                 Class<?> patchClass = loader.loadClass("app.reseam.patch.ReseamPatch");
                 external = loader.loadClass("app.reseam.patch.ExternalPatch");
+                settingsHost = loader.loadClass("app.reseam.patch.settings.SettingsHost");
                 runtime = loader.loadClass("app.reseam.patch.PatchRuntime");
                 tables = new StringTables(loader.loadClass("app.reseam.patch.settings.StringTableFiles"));
                 Class<?> nativeClass = loader.loadClass("app.reseam.patch.native.Native");
@@ -155,13 +157,13 @@ public final class BrowserHost {
                 String key = (String)get(option, "getKey");
                 Text title = tables.text(get(option, "getTitle"));
                 Text optionDescription = tables.text(get(option, "getDescription"));
-                title.translations().forEach((locale, text) -> optionTranslation(translation(translations, locale), key).put("title", text));
-                if (optionDescription != null) optionDescription.translations().forEach((locale, text) -> optionTranslation(translation(translations, locale), key).put("description", text));
+                title.translations().forEach((locale, text) -> translated(translation(translations, locale), "options", key).put("title", text));
+                if (optionDescription != null) optionDescription.translations().forEach((locale, text) -> translated(translation(translations, locale), "options", key).put("description", text));
                 List<Object> presets = new ArrayList<>();
                 for (Object preset : list(get(option, "getPresets"))) {
                     Text label = tables.text(get(preset, "getLabel"));
                     Object presetValue = map("type", kind, "value", get(preset, "getValue"));
-                    label.translations().forEach((locale, text) -> optionPresets(optionTranslation(translation(translations, locale), key)).add(map("label", text, "value", presetValue)));
+                    label.translations().forEach((locale, text) -> optionPresets(translated(translation(translations, locale), "options", key)).add(map("label", text, "value", presetValue)));
                     presets.add(map("label", label.source(), "value", presetValue));
                 }
                 options.add(map("key", key, "title", title.source(),
@@ -169,23 +171,33 @@ public final class BrowserHost {
                     "default_value", value, "valid_values", get(option, "getValidValues"), "required", get(option, "getRequired"),
                     "presets", presets, "allows_custom", get(option, "getAllowsCustom")));
             }
+            List<Object> profiles = new ArrayList<>();
+            if (settingsHost.isInstance(patch)) for (Object profile : list(get(patch, "getProfiles"))) {
+                String key = (String)get(profile, "getKey");
+                Text title = tables.text(get(profile, "getTitle"));
+                Text profileDescription = tables.text(get(profile, "getDescription"));
+                title.translations().forEach((locale, text) -> translated(translation(translations, locale), "profiles", key).put("title", text));
+                profileDescription.translations().forEach((locale, text) -> translated(translation(translations, locale), "profiles", key).put("description", text));
+                profiles.add(map("key", key, "title", title.source(), "description", profileDescription.source()));
+            }
             return map("bundle", bundle, "id", id, "name", name == null ? id : name.source(), "hidden", hidden,
                 "description", patchDescription == null ? "" : patchDescription.source(), "enabled_by_default", !hidden && (Boolean)get(patch, "getEnabled"),
                 "dependencies", dependencies, "compatibility", compatibility.isEmpty() ? map("kind", "universal") : map("kind", "packages", "packages", compatibility), "options", options,
-                "rewrites_output", get(patch, "getRewritesOutput"), "translations", new ArrayList<>(translations.values()));
+                "rewrites_output", get(patch, "getRewritesOutput"), "translations", new ArrayList<>(translations.values()), "profiles", profiles);
         }
 
         private static Map<String, Object> translation(TreeMap<String, Map<String, Object>> translations, String locale) {
-            return translations.computeIfAbsent(locale, tag -> map("locale", tag, "options", new ArrayList<Map<String, Object>>()));
+            return translations.computeIfAbsent(locale, tag -> map("locale", tag));
         }
 
+        /** The entry for `key` in the list `field` of `translation`, such as one option of its options. */
         @SuppressWarnings("unchecked")
-        private static Map<String, Object> optionTranslation(Map<String, Object> translation, String key) {
-            List<Map<String, Object>> options = (List<Map<String, Object>>)translation.get("options");
-            for (Map<String, Object> option : options) if (option.get("key").equals(key)) return option;
-            Map<String, Object> option = map("key", key);
-            options.add(option);
-            return option;
+        private static Map<String, Object> translated(Map<String, Object> translation, String field, String key) {
+            List<Map<String, Object>> entries = (List<Map<String, Object>>)translation.computeIfAbsent(field, name -> new ArrayList<Map<String, Object>>());
+            for (Map<String, Object> entry : entries) if (entry.get("key").equals(key)) return entry;
+            Map<String, Object> entry = map("key", key);
+            entries.add(entry);
+            return entry;
         }
 
         @SuppressWarnings("unchecked")

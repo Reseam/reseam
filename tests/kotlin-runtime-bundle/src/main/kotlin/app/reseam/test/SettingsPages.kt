@@ -239,6 +239,12 @@ val layoutSettings =
             after = LayoutSettings.layoutFirst,
             heading = TestStrings.sectionGeneral,
         )
+        profile("quiet", TestStrings.profileQuiet, TestStrings.profileQuietSummary) {
+            LayoutSettings.layoutFirst startsAs true
+            LayoutSettings.layoutStored startsAs "kept"
+            LayoutSettings.layoutLevel startsAs 8.0
+            LayoutSettings.layoutTint startsAs 0xFF00FF00.toInt()
+        }
     }
 
 val layoutRunNotes: ReseamPatch = patch {

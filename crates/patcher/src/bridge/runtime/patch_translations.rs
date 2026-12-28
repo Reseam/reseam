@@ -1,20 +1,22 @@
 // SPDX-FileCopyrightText: 2026 Reseam contributors <https://reseam.app>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! A patch's translations, assembled from the text of its name, description
-//! and options.
+//! A patch's translations, assembled from the text of its name, description,
+//! options and profiles.
 
 use std::collections::BTreeMap;
 
 use super::option_metadata::ReadOption;
 use super::patch_text::Text;
-use reseam_model::{OptionPreset, OptionTranslation, PatchTranslation};
+use super::profile_metadata::ReadProfile;
+use reseam_model::{OptionPreset, OptionTranslation, PatchTranslation, ProfileTranslation};
 
 /// The patch's text by locale, ordered by tag so manifests are reproducible.
 pub(in crate::bridge) fn translations(
     name: Option<&Text>,
     description: Option<&Text>,
     options: &[ReadOption],
+    profiles: &[ReadProfile],
 ) -> Vec<PatchTranslation> {
     let mut locales = BTreeMap::new();
     for (locale, text) in name.iter().flat_map(|it| &it.translations) {
@@ -43,6 +45,16 @@ pub(in crate::bridge) fn translations(
             }
         }
     }
+    for profile in profiles {
+        for (locale, text) in &profile.title.translations {
+            profile_translation(translation(&mut locales, locale), &profile.key).title =
+                Some(text.clone());
+        }
+        for (locale, text) in &profile.description.translations {
+            profile_translation(translation(&mut locales, locale), &profile.key).description =
+                Some(text.clone());
+        }
+    }
     locales.into_values().collect()
 }
 
@@ -57,6 +69,7 @@ fn translation<'a>(
             name: None,
             description: None,
             options: Vec::new(),
+            profiles: Vec::new(),
         })
 }
 
@@ -76,4 +89,21 @@ fn option_translation<'a>(
         translation.options.len() - 1
     };
     &mut translation.options[index]
+}
+
+fn profile_translation<'a>(
+    translation: &'a mut PatchTranslation,
+    key: &str,
+) -> &'a mut ProfileTranslation {
+    let index = if let Some(index) = translation.profiles.iter().position(|it| it.key == key) {
+        index
+    } else {
+        translation.profiles.push(ProfileTranslation {
+            key: key.to_owned(),
+            title: None,
+            description: None,
+        });
+        translation.profiles.len() - 1
+    };
+    &mut translation.profiles[index]
 }

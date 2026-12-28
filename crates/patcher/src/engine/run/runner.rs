@@ -105,8 +105,11 @@ impl<'r, 'c, 'p: 'r, O: FnMut(RunEvent)> Runner<'r, 'c, 'p, O> {
             let patch = self.code[idx]
                 .expect("loaded_code holds the code of every patch the plan executes");
             let savepoint = self.savepoints.open(self.ctx, idx)?;
-            self.ctx
-                .begin_patch(reference, self.options.get(idx).clone());
+            self.ctx.begin_patch(
+                reference,
+                self.options.get(idx).clone(),
+                self.plan.profile(idx),
+            );
             (self.observer)(RunEvent::PatchStarted {
                 patch: reference.clone(),
             });
@@ -136,8 +139,11 @@ impl<'r, 'c, 'p: 'r, O: FnMut(RunEvent)> Runner<'r, 'c, 'p, O> {
                 continue;
             }
             let _span = info_span!("after_dependents", patch = %patch.reference()).entered();
-            self.ctx
-                .begin_patch(patch.reference(), self.options.get(idx).clone());
+            self.ctx.begin_patch(
+                patch.reference(),
+                self.options.get(idx).clone(),
+                self.plan.profile(idx),
+            );
             let (status, logs) = self.invoke(patch, Stage::Finalize);
             if status != PatchStatus::Applied {
                 let mut all_logs = self.run.take_logs(idx);

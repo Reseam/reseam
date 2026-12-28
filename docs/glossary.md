@@ -46,6 +46,8 @@ description: The words used across these docs.
 
 **Preset**: the starting selection of patches. `recommended` is the patches for this version of the app that are on by default.
 
+**Profile**: starting values for a bundle's settings, picked while patching. The app starts with them in place of the settings' own defaults.
+
 **Reference**: a patch's full identifier, `<bundle>/<id>`.
 
 **Reseam Manager**: the Reseam app for Android, Windows, and Linux.

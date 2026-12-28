@@ -1557,6 +1557,7 @@ public final class app/reseam/patch/settings/ActionScope$DefaultImpls {
 
 public final class app/reseam/patch/settings/ActionSetting : app/reseam/patch/settings/Setting {
 	public fun getTitle ()Lapp/reseam/patch/settings/StringRef;
+	public synthetic fun startingAt$app_reseam_reseam_patch_sdk (Ljava/lang/Object;)Lapp/reseam/patch/settings/Setting;
 }
 
 public final class app/reseam/patch/settings/ActionsKt {
@@ -1618,6 +1619,7 @@ public final class app/reseam/patch/settings/ChoiceSetting : app/reseam/patch/se
 	public final fun getChoices ()Ljava/util/List;
 	public final fun getShowValue ()Z
 	public fun getTitle ()Lapp/reseam/patch/settings/StringRef;
+	public synthetic fun startingAt$app_reseam_reseam_patch_sdk (Ljava/lang/Object;)Lapp/reseam/patch/settings/Setting;
 }
 
 public final class app/reseam/patch/settings/Color {
@@ -1659,6 +1661,7 @@ public final class app/reseam/patch/settings/ColorSetting : app/reseam/patch/set
 	public final fun getChoice ()Lapp/reseam/patch/settings/ChoiceSetting;
 	public final fun getOpacity ()Z
 	public fun getTitle ()Lapp/reseam/patch/settings/StringRef;
+	public synthetic fun startingAt$app_reseam_reseam_patch_sdk (Ljava/lang/Object;)Lapp/reseam/patch/settings/Setting;
 }
 
 public abstract interface class app/reseam/patch/settings/DisplayText {
@@ -1675,10 +1678,12 @@ public final class app/reseam/patch/settings/EnabledScope$DefaultImpls {
 public final class app/reseam/patch/settings/FileSetting : app/reseam/patch/settings/Setting {
 	public final fun getMimeTypes ()Ljava/util/List;
 	public fun getTitle ()Lapp/reseam/patch/settings/StringRef;
+	public synthetic fun startingAt$app_reseam_reseam_patch_sdk (Ljava/lang/Object;)Lapp/reseam/patch/settings/Setting;
 }
 
 public final class app/reseam/patch/settings/FolderSetting : app/reseam/patch/settings/Setting {
 	public fun getTitle ()Lapp/reseam/patch/settings/StringRef;
+	public synthetic fun startingAt$app_reseam_reseam_patch_sdk (Ljava/lang/Object;)Lapp/reseam/patch/settings/Setting;
 }
 
 public final class app/reseam/patch/settings/Font {
@@ -1731,11 +1736,13 @@ public final class app/reseam/patch/settings/Logo {
 
 public final class app/reseam/patch/settings/NoteSetting : app/reseam/patch/settings/Setting {
 	public fun getTitle ()Lapp/reseam/patch/settings/StringRef;
+	public synthetic fun startingAt$app_reseam_reseam_patch_sdk (Ljava/lang/Object;)Lapp/reseam/patch/settings/Setting;
 }
 
 public final class app/reseam/patch/settings/NumberSetting : app/reseam/patch/settings/Setting {
 	public final fun getSlider ()Lapp/reseam/patch/settings/Slider;
 	public fun getTitle ()Lapp/reseam/patch/settings/StringRef;
+	public synthetic fun startingAt$app_reseam_reseam_patch_sdk (Ljava/lang/Object;)Lapp/reseam/patch/settings/Setting;
 }
 
 public abstract interface class app/reseam/patch/settings/OptionImageScope : app/reseam/patch/CodeScope {
@@ -1747,9 +1754,20 @@ public final class app/reseam/patch/settings/OptionImageScope$DefaultImpls {
 	public static fun invoke (Lapp/reseam/patch/settings/OptionImageScope;Lapp/reseam/patch/ExtMethod;[Lapp/reseam/patch/ValueRef;)Lapp/reseam/patch/ValueRef;
 }
 
+public final class app/reseam/patch/settings/Profile {
+	public final fun getDescription ()Lapp/reseam/patch/settings/StringRef;
+	public final fun getKey ()Ljava/lang/String;
+	public final fun getTitle ()Lapp/reseam/patch/settings/StringRef;
+}
+
+public final class app/reseam/patch/settings/ProfileBuilder {
+	public final fun startsAs (Lapp/reseam/patch/settings/Setting;Ljava/lang/Object;)V
+}
+
 public final class app/reseam/patch/settings/RangeSetting : app/reseam/patch/settings/Setting {
 	public final fun getSlider ()Lapp/reseam/patch/settings/Slider;
 	public fun getTitle ()Lapp/reseam/patch/settings/StringRef;
+	public synthetic fun startingAt$app_reseam_reseam_patch_sdk (Ljava/lang/Object;)Lapp/reseam/patch/settings/Setting;
 }
 
 public final class app/reseam/patch/settings/Reseam : app/reseam/patch/ExtClass {
@@ -1836,6 +1854,7 @@ public final class app/reseam/patch/settings/SettingsHost : app/reseam/patch/Res
 	public fun getHidden ()Z
 	public fun getName ()Lapp/reseam/patch/settings/StringRef;
 	public fun getOptions ()Ljava/util/List;
+	public final fun getProfiles ()Ljava/util/List;
 	public fun getRewritesOutput ()Z
 	public fun getUniversal ()Z
 	public final fun register (Lapp/reseam/patch/ReseamPatch;Ljava/util/List;)V
@@ -1850,6 +1869,7 @@ public final class app/reseam/patch/settings/SettingsHostBuilder : app/reseam/pa
 	public final fun layout ([Lapp/reseam/patch/settings/SettingsContribution;)V
 	public final fun place (Lapp/reseam/patch/settings/SettingsPage;Lapp/reseam/patch/settings/Setting;Lapp/reseam/patch/settings/StringRef;)V
 	public static synthetic fun place$default (Lapp/reseam/patch/settings/SettingsHostBuilder;Lapp/reseam/patch/settings/SettingsPage;Lapp/reseam/patch/settings/Setting;Lapp/reseam/patch/settings/StringRef;ILjava/lang/Object;)V
+	public final fun profile (Ljava/lang/String;Lapp/reseam/patch/settings/StringRef;Lapp/reseam/patch/settings/StringRef;Lkotlin/jvm/functions/Function1;)V
 	public final fun settings ([Lapp/reseam/patch/settings/SettingsSection;)V
 	public final fun strings ([Lapp/reseam/patch/settings/StringTable;)V
 }
@@ -1983,6 +2003,7 @@ public final class app/reseam/patch/settings/TextSetting : app/reseam/patch/sett
 	public final fun getMultiline ()Z
 	public final fun getShowValue ()Z
 	public fun getTitle ()Lapp/reseam/patch/settings/StringRef;
+	public synthetic fun startingAt$app_reseam_reseam_patch_sdk (Ljava/lang/Object;)Lapp/reseam/patch/settings/Setting;
 }
 
 public final class app/reseam/patch/settings/TextStyle {
@@ -2001,6 +2022,7 @@ public final class app/reseam/patch/settings/ToggleSetting : app/reseam/patch/se
 	public final fun getSummaryOff ()Lapp/reseam/patch/settings/StringRef;
 	public final fun getSummaryOn ()Lapp/reseam/patch/settings/StringRef;
 	public fun getTitle ()Lapp/reseam/patch/settings/StringRef;
+	public synthetic fun startingAt$app_reseam_reseam_patch_sdk (Ljava/lang/Object;)Lapp/reseam/patch/settings/Setting;
 }
 
 public final class app/reseam/patch/settings/Typography {

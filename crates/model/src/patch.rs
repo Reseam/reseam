@@ -91,6 +91,19 @@ impl<'de> Deserialize<'de> for PatchRef {
     }
 }
 
+/// Starting values a settings host offers for its bundle's settings. An app
+/// patched with a profile starts with its values in place of the settings'
+/// own defaults.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
+#[boltffi::data]
+pub struct ProfileSpec {
+    /// Names the profile in a selection; unique within its patch.
+    pub key: String,
+    pub title: String,
+    pub description: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
 #[boltffi::data]
@@ -118,6 +131,10 @@ pub struct PatchSpec {
     /// `description` and the option titles hold the source text.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub translations: Vec<PatchTranslation>,
+    /// The profiles users pick from for the bundle's settings. Only a settings
+    /// host offers any.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub profiles: Vec<ProfileSpec>,
 }
 
 impl PatchSpec {
@@ -175,6 +192,7 @@ mod tests {
             options: Vec::new(),
             rewrites_output: false,
             translations: Vec::new(),
+            profiles: Vec::new(),
         }
     }
 

@@ -8,12 +8,13 @@ import app.reseam.patch.PatchDeclaration
 import app.reseam.patch.PatchRuntime
 import app.reseam.patch.ReseamPatch
 import app.reseam.patch.appEntry
+import app.reseam.patch.native.runningProfile
 import app.reseam.patch.run.ActiveRuntime
 
 /**
  * The internal patch that gives one app the running bundle's settings screen. Patches register
- * their sections with it; after they have all run it writes the bundle's settings into the app and
- * runs the app-specific install.
+ * their sections with it; after they have all run it writes the bundle's settings into the app,
+ * starting from the profile the user picked, and runs the app-specific install.
  */
 class SettingsHost
 internal constructor(
@@ -26,6 +27,8 @@ internal constructor(
     private val strings: List<StringTable>,
     private val brand: Brand,
     private val about: About?,
+    /** The starting values users pick from while patching. */
+    val profiles: List<Profile>,
     private val install: PatchRuntime.() -> Unit,
 ) : ReseamPatch {
     override val name: StringRef? = null
@@ -53,7 +56,8 @@ internal constructor(
     override fun afterDependents(ctx: PatchRuntime) {
         try {
             ctx.run.claimSettings(ctx.bundle.name, this)
-            val sections = ctx.run.sections(this)
+            val profile = runningProfile()?.let { key -> profiles.first { it.key == key } }
+            val sections = ctx.run.sections(this).let { profile?.start(it) ?: it }
             requireActionCode(sections)
             SettingsFiles(
                     ctx.bundle,
@@ -83,6 +87,7 @@ class SettingsHostBuilder internal constructor() : PatchDeclaration() {
     private val strings = mutableListOf<StringTable>()
     private var brand = Brand.DEFAULT
     private var about: About? = null
+    private val profiles = mutableListOf(Profile.EVERYTHING_ON)
 
     /** Sections the host owns, for settings that belong to no single feature patch. */
     fun settings(vararg sections: SettingsSection) {
@@ -125,6 +130,30 @@ class SettingsHostBuilder internal constructor() : PatchDeclaration() {
     }
 
     /**
+     * Offers starting values users can pick while patching, such as a set of toggles switched on
+     * for a distraction-free app. The patched app starts with them, and its settings screen changes
+     * them as before. [key] names the profile in saved selections, so keep it when the title
+     * changes. Every host also offers `everything_on`, which starts each toggle switched on.
+     *
+     * ```kotlin
+     * profile("distraction_free", AppStrings.distractionFree, AppStrings.distractionFreeSummary) {
+     *     AppSettings.hideStories startsAs true
+     *     AppSettings.feed startsAs "following"
+     * }
+     * ```
+     */
+    fun profile(
+        key: String,
+        title: StringRef,
+        description: StringRef,
+        block: ProfileBuilder.() -> Unit,
+    ) {
+        require(key.isNotBlank()) { "A profile needs a non-blank key" }
+        require(profiles.none { it.key == key }) { "Profile '$key' is declared twice" }
+        profiles += ProfileBuilder().apply(block).build(key, title, description)
+    }
+
+    /**
      * Wires the settings screen into the app, typically a row in the app's own settings that calls
      * [openSettings]; runs once every patch has registered its sections.
      */
@@ -143,6 +172,7 @@ class SettingsHostBuilder internal constructor() : PatchDeclaration() {
             strings.toList(),
             brand,
             about,
+            profiles.toList(),
             installBlock,
         )
 }

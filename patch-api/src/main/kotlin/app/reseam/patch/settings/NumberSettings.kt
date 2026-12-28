@@ -47,6 +47,9 @@ internal constructor(
             "Number setting '$key' defaults to $default, off its slider"
         }
     }
+
+    override fun startingAt(default: Double) =
+        NumberSetting(key, property, title, summary, default, icon, takesEffect, slider)
 }
 
 class RangeSetting
@@ -79,4 +82,7 @@ internal constructor(
             "Range setting '$key' defaults to $default, off its slider"
         }
     }
+
+    override fun startingAt(default: ClosedFloatingPointRange<Double>) =
+        RangeSetting(key, property, title, summary, default, icon, takesEffect, slider)
 }

@@ -26,6 +26,7 @@ fn as_patch<R>(
     context.begin_patch(
         &PatchRef::parse(&format!("test/{name}")).unwrap(),
         PatchOptions::default(),
+        None,
     );
     let guard = ContextGuard::enter(context, RunningBundle::at(directory.to_owned())).unwrap();
     let result = edit();

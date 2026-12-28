@@ -4,6 +4,7 @@
 use crate::common::bundles::write_bundle_reseam;
 use reseam_patcher::bundle::BundleArchive;
 use reseam_patcher::options::OptionValue;
+use reseam_patcher::patch::ProfileSpec;
 
 #[test]
 fn the_signed_catalog_carries_the_translations_of_patch_text() {
@@ -55,4 +56,37 @@ fn presets_carry_typed_values_and_strict_ones_reject_other_values() {
     let values: Vec<&OptionValue> = level.presets.iter().map(|preset| &preset.value).collect();
     assert_eq!(values, [&OptionValue::Int(1), &OptionValue::Int(2)]);
     assert!(level.check(&OptionValue::Int(3)).is_err());
+}
+
+#[test]
+fn the_signed_catalog_lists_the_profiles_of_a_settings_host() {
+    let bundle = write_bundle_reseam();
+    let archive = BundleArchive::open(&bundle.path).unwrap();
+    let host = archive
+        .patches()
+        .iter()
+        .find(|spec| spec.id == "app.reseam.test.layoutSettings")
+        .unwrap();
+    let profile = |key: &str, title: &str, description: &str| ProfileSpec {
+        key: key.to_owned(),
+        title: title.to_owned(),
+        description: description.to_owned(),
+    };
+    assert_eq!(
+        host.profiles,
+        [
+            profile(
+                "everything_on",
+                "Everything on",
+                "Every patch starts switched on"
+            ),
+            profile("quiet", "Quiet", "Starts with the first row on"),
+        ],
+        "every host offers the engine's profile before its own"
+    );
+    assert_eq!(
+        host.text(&["de".to_owned()]).profiles[1],
+        profile("quiet", "Ruhig", "Starts with the first row on"),
+        "a field the locale leaves out keeps the source text"
+    );
 }

@@ -47,5 +47,7 @@
     <string name="settings_as_text">Impostazioni come testo</string>
     <string name="settings_as_text_summary">Copia le impostazioni come testo o incolla impostazioni per importarle.</string>
     <string name="copy">Copia</string>
+    <string name="profile_everything_on">Tutto attivo</string>
+    <string name="profile_everything_on_summary">Ogni patch parte attiva</string>
     <string name="value_out_of_range">Inserisci un valore da <xliff:g id="min">%1$s</xliff:g> a <xliff:g id="max">%2$s</xliff:g></string>
 </resources>

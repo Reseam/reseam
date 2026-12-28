@@ -46,5 +46,7 @@
     <string name="settings_as_text">텍스트로 된 설정</string>
     <string name="settings_as_text_summary">설정을 텍스트로 복사하거나 설정을 붙여넣어 가져옵니다.</string>
     <string name="copy">복사</string>
+    <string name="profile_everything_on">모두 켜기</string>
+    <string name="profile_everything_on_summary">모든 패치가 켜진 상태로 시작합니다</string>
     <string name="value_out_of_range"><xliff:g id="min">%1$s</xliff:g>부터 <xliff:g id="max">%2$s</xliff:g>까지의 값을 입력하세요</string>
 </resources>

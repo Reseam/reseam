@@ -46,5 +46,7 @@
     <string name="settings_as_text">文字形式的設定</string>
     <string name="settings_as_text_summary">將設定複製為文字，或貼上設定以匯入。</string>
     <string name="copy">複製</string>
+    <string name="profile_everything_on">全部開啟</string>
+    <string name="profile_everything_on_summary">每個修補程式啟動時皆為開啟</string>
     <string name="value_out_of_range">請輸入 <xliff:g id="min">%1$s</xliff:g> 到 <xliff:g id="max">%2$s</xliff:g> 之間的值</string>
 </resources>

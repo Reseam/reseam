@@ -19,6 +19,7 @@ pub(crate) mod native;
 pub(crate) mod options;
 pub(crate) mod output;
 mod phase;
+pub(crate) mod profile;
 pub(crate) mod run_state;
 pub mod runtime;
 pub(crate) mod savepoints;

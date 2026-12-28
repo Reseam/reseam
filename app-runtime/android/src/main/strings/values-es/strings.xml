@@ -47,5 +47,7 @@
     <string name="settings_as_text">Ajustes como texto</string>
     <string name="settings_as_text_summary">Copia tus ajustes como texto o pega ajustes para importarlos.</string>
     <string name="copy">Copiar</string>
+    <string name="profile_everything_on">Todo activado</string>
+    <string name="profile_everything_on_summary">Todos los parches empiezan activados</string>
     <string name="value_out_of_range">Introduce un valor de <xliff:g id="min">%1$s</xliff:g> a <xliff:g id="max">%2$s</xliff:g></string>
 </resources>

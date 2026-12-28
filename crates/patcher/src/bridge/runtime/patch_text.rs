@@ -76,6 +76,17 @@ impl<'a> StringTables<'a> {
             .map_err(|error| jvm_err(format!("{getter}: {error}")))
     }
 
+    /// The text of the `StringRef` that `getter` of `target` returns.
+    pub(in crate::bridge) fn required(
+        &mut self,
+        env: &mut Env<'_>,
+        target: &JObject<'_>,
+        getter: &str,
+    ) -> Result<Text> {
+        self.optional(env, target, getter)?
+            .ok_or_else(|| jvm_err(format!("{getter}() returned null")))
+    }
+
     /// The text `reference`, a `StringRef`, names.
     fn text(&mut self, env: &mut Env<'_>, reference: &JObject<'_>) -> Result<Text> {
         let table = object(
