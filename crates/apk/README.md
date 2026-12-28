@@ -7,7 +7,7 @@
 Reads and writes APKs for the Reseam engine: the ZIP container, the binary manifest and XML, the resource table, and the DEX files inside.
 
 - Reads and writes APKs with the alignment and compression Android expects, streaming large entries instead of loading them into memory.
-- Opens a base APK with its config splits, or an APKM or XAPK file with `open_container`, as one set of components.
+- Opens a base APK with its config splits, or an APKM, XAPK or APKS file with `open_container`, as one set of components. APKs a container stores uncompressed can be read where they are, without extracting them.
 - Parses and compiles Android binary XML (AXML), used by `AndroidManifest.xml` and compiled layouts.
 - Parses and rewrites `resources.arsc`, including styled string pools.
 - Keeps every `classes*.dex` of the set as one `DexSet` of [`reseam-dex`](../dex/) files, and carries baseline profiles through DEX rewrites.

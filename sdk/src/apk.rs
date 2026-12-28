@@ -4,7 +4,7 @@
 use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 
-use reseam_apk::{ApkFile, ContainerFormat, open_container};
+use reseam_apk::{ApkFile, ContainerFormat, Extraction, open_container};
 use reseam_model::{Abi, ApkMetadata, AppIdentity, ApplicationIcon};
 
 use crate::error::{HostError, Result};
@@ -17,7 +17,8 @@ pub(crate) struct OpenedApk {
 }
 
 impl OpenedApk {
-    /// Opens the set a device whose ABIs are `device_abis` installs, all of it when empty.
+    /// Opens the set a device whose ABIs are `device_abis` installs, all of it
+    /// when empty. `extraction` says which APKs of a container become files.
     // Inspection reads with the same tolerance as patching: a repacked APK
     // (stale DEX checksums and signatures) is still an APK, and inspection
     // exists to read it, not to certify it.
@@ -25,6 +26,7 @@ impl OpenedApk {
         apk_path: &Path,
         split_paths: &[PathBuf],
         device_abis: &[Abi],
+        extraction: Extraction,
     ) -> Result<Self> {
         let apk_error = |source| HostError::Apk {
             path: apk_path.to_owned(),
@@ -32,7 +34,7 @@ impl OpenedApk {
         };
         let options = ApkFile::patch_options();
         let (bundle, apk) =
-            match open_container(apk_path, device_abis, options).map_err(apk_error)? {
+            match open_container(apk_path, device_abis, options, extraction).map_err(apk_error)? {
                 Some(_) if !split_paths.is_empty() => {
                     return Err(HostError::InvalidRequest(
                         "split files cannot be combined with an APKM/XAPK container",
@@ -116,7 +118,8 @@ impl ApkInspection {
     /// Opens an APK or container, returning an error for unreadable input.
     pub fn open(path: &Path, split_paths: &[PathBuf]) -> Result<Self> {
         Ok(Self {
-            opened: OpenedApk::open(path, split_paths, &[])?,
+            // Hosts install and read the components by the paths this hands out.
+            opened: OpenedApk::open(path, split_paths, &[], Extraction::All)?,
         })
     }
 

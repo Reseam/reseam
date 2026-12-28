@@ -59,7 +59,7 @@ impl ApkFile {
             options: opts,
             dex: DexSet::load(&components, opts)?,
             components,
-            _scratch: scratch,
+            scratch,
             folds_dex: false,
             device: device.to_vec(),
             journal: reseam_journal::Journal::default(),

@@ -18,6 +18,23 @@ pub(crate) fn open_archive(path: &Path) -> Result<Archive> {
         .map_err(|error: crate::ApkError| error.in_file(path))
 }
 
+/// The archive stored as entry `name` of `container`, read where it is, or
+/// `None` when the entry is compressed.
+pub(crate) fn open_stored(container: &Archive, name: &str) -> Result<Option<Archive>> {
+    let index = index_of(container, name)?;
+    let mut entries = container.clone();
+    let entry = entries.by_index_raw(index)?;
+    if entry.compression() != zip::CompressionMethod::Stored || entry.encrypted() {
+        return Ok(None);
+    }
+    let start = data_start(&entry, name)?;
+    let stored = start..start + entry.compressed_size();
+    drop(entry);
+    Ok(Some(zip::ZipArchive::new(
+        entries.into_inner().slice(stored),
+    )?))
+}
+
 /// Entry names in archive order, as Android reads them: the stored bytes as UTF-8, whatever the
 /// language encoding flag says. The ZIP reader decodes unflagged names as CP437 instead, which
 /// turns any non-ASCII name into one the archive does not hold.
@@ -82,8 +99,11 @@ pub(crate) fn map_entry(archive: &mut Archive, name: &str) -> Result<reseam_stor
     let entry = archive.by_index_raw(index_of(archive, name)?)?;
     let offset = data_start(&entry, name)?;
     let size = entry.size();
-    let archive_len = file.file().metadata()?.len();
-    if offset.checked_add(size).is_none_or(|end| end > archive_len) {
+    let archive = file.range();
+    if offset
+        .checked_add(size)
+        .is_none_or(|end| end > archive.end - archive.start)
+    {
         return Err(invalid(
             "zip entry",
             format!("{name}: stored data extends past the archive"),
@@ -92,12 +112,15 @@ pub(crate) fn map_entry(archive: &mut Archive, name: &str) -> Result<reseam_stor
     let length = usize::try_from(size)
         .map_err(|_| invalid("zip entry", format!("{name}: entry is too large to map")))?;
     // SAFETY: this read-only range is inside the immutable input archive.
-    Ok(unsafe { reseam_storage::map_range(file.file(), offset, length)? })
+    Ok(unsafe { reseam_storage::map_range(file.file(), archive.start + offset, length)? })
 }
 
 pub(crate) fn map_file(archive: &Archive) -> Result<reseam_storage::MappedFile> {
-    let file = archive.clone().into_inner();
+    let reader = archive.clone().into_inner();
+    let range = reader.range();
+    let len = usize::try_from(range.end - range.start)
+        .map_err(|_| invalid("zip", "archive exceeds the address space"))?;
     // SAFETY: the archive is opened read-only for the whole run and nothing
     // in this process writes to it.
-    Ok(unsafe { reseam_storage::map_file(file.file())? })
+    Ok(unsafe { reseam_storage::map_range(reader.file(), range.start, len)? })
 }

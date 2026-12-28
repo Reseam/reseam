@@ -86,7 +86,6 @@ pub(super) fn check_metadata(
             .iter()
             .find(|component| {
                 component
-                    .path()
                     .file_name()
                     .is_some_and(|name| name == split.file.as_str())
             })

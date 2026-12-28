@@ -2325,6 +2325,7 @@ dependencies = [
  "ed25519-dalek",
  "hex",
  "libc",
+ "rayon",
  "reseam-apk",
  "reseam-dex",
  "reseam-fixtures",

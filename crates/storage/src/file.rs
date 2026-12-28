@@ -3,6 +3,7 @@
 
 use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom};
+use std::ops::Range;
 use std::sync::Arc;
 
 /// Reads and writes at an explicit offset, so one descriptor can be used from
@@ -85,6 +86,8 @@ impl FileExt for File {
 #[derive(Clone)]
 pub struct FileReader {
     file: Arc<File>,
+    /// Where this reader's bytes start in the file.
+    start: u64,
     pos: u64,
     len: u64,
 }
@@ -97,17 +100,40 @@ impl FileReader {
     pub fn new(file: impl Into<Arc<File>>) -> io::Result<Self> {
         let file = file.into();
         let len = file.metadata()?.len();
-        Ok(Self { file, pos: 0, len })
+        Ok(Self {
+            file,
+            start: 0,
+            pos: 0,
+            len,
+        })
+    }
+
+    /// A reader of `range` of this one's bytes, such as a file stored in an
+    /// archive, with offsets counted from the start of the range.
+    #[must_use]
+    pub fn slice(&self, range: Range<u64>) -> Self {
+        Self {
+            file: Arc::clone(&self.file),
+            start: self.start + range.start,
+            pos: 0,
+            len: range.end - range.start,
+        }
     }
 
     pub fn file(&self) -> &File {
         &self.file
     }
+
+    /// Where this reader's bytes are in [`Self::file`].
+    pub fn range(&self) -> Range<u64> {
+        self.start..self.start + self.len
+    }
 }
 
 impl Read for FileReader {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
-        let n = self.file.read_at(buf, self.pos)?;
+        let rest = self.len.saturating_sub(self.pos).min(buf.len() as u64) as usize;
+        let n = self.file.read_at(&mut buf[..rest], self.start + self.pos)?;
         self.pos += n as u64;
         Ok(n)
     }

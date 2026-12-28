@@ -96,7 +96,7 @@ pub(crate) fn stage_unsigned(
                 source,
             })
     })?;
-    drop(apk);
+    apk.close();
     let key = progress.measure(PatchPhase::LoadSigningKey, |_| load_key(&identity))?;
     Ok(StagedOutput { publication, key })
 }

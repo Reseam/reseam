@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Reseam contributors <https://reseam.app>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use reseam_model::{ApplyDiagnostics, PatchMetrics, PatchPhase, PatchPhaseMetrics, RunEvent};
 
@@ -13,18 +13,23 @@ pub(crate) struct RunProgress<'e> {
     emit: &'e mut dyn FnMut(RunEvent),
     started_at: Instant,
     /// Time the run's inputs took to open, before the run started.
-    opening_ms: u64,
+    opening: Duration,
     phases: Vec<PatchPhaseMetrics>,
     apply_diagnostics: Option<ApplyDiagnostics>,
 }
 
 impl<'e> RunProgress<'e> {
-    /// Starts with `opening`, the phase that opened the run's inputs.
-    pub(crate) fn new(opening: PatchPhaseMetrics, emit: &'e mut dyn FnMut(RunEvent)) -> Self {
+    /// Starts with `opening`, the phase that opened the run's APK, of the
+    /// `elapsed` time its inputs took to open.
+    pub(crate) fn new(
+        opening: PatchPhaseMetrics,
+        elapsed: Duration,
+        emit: &'e mut dyn FnMut(RunEvent),
+    ) -> Self {
         Self {
             emit,
             started_at: Instant::now(),
-            opening_ms: opening.duration_ms,
+            opening: elapsed,
             phases: vec![opening],
             apply_diagnostics: None,
         }
@@ -52,7 +57,7 @@ impl<'e> RunProgress<'e> {
 
     pub(crate) fn finish(self) -> PatchMetrics {
         run_metrics(
-            self.opening_ms + duration_ms(self.started_at.elapsed()),
+            duration_ms(self.opening + self.started_at.elapsed()),
             self.phases,
             self.apply_diagnostics,
         )

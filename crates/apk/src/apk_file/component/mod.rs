@@ -3,6 +3,7 @@
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
+use std::ffi::OsStr;
 use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -36,6 +37,8 @@ pub(in crate::apk_file) enum EntryEdit {
 pub struct ApkComponent {
     name: String,
     path: PathBuf,
+    /// The entry of the container at `path` that stores this APK, read in place.
+    entry: Option<String>,
     archive: Archive,
     archive_entries: Vec<EntryName>,
     manifest: AxmlDocument,
@@ -54,7 +57,26 @@ enum Resources {
 
 impl ApkComponent {
     pub(crate) fn open(path: &Path, loading: Loading) -> Result<Self> {
-        let mut archive = reader::open_archive(path)?;
+        Self::read(path, None, reader::open_archive(path)?, loading)
+    }
+
+    /// Opens the APK that `archive` reads from where the container at `path`
+    /// stores it as `entry`.
+    pub(crate) fn open_stored(
+        path: &Path,
+        entry: &str,
+        archive: Archive,
+        loading: Loading,
+    ) -> Result<Self> {
+        Self::read(path, Some(entry.to_owned()), archive, loading)
+    }
+
+    fn read(
+        path: &Path,
+        entry: Option<String>,
+        mut archive: Archive,
+        loading: Loading,
+    ) -> Result<Self> {
         let archive_entries = reader::entry_names(&archive).map_err(|error| error.in_file(path))?;
         let manifest =
             (|| AxmlDocument::parse(&reader::read_entry(&mut archive, MANIFEST_ENTRY)?))()
@@ -70,6 +92,7 @@ impl ApkComponent {
         let mut component = Self {
             name,
             path: path.to_path_buf(),
+            entry,
             archive,
             archive_entries,
             manifest,
@@ -88,8 +111,17 @@ impl ApkComponent {
         &self.name
     }
 
+    /// The file this APK is in: itself, or the container that stores it.
     pub fn path(&self) -> &Path {
         &self.path
+    }
+
+    /// The name of this APK's own file, which a container's entry also is.
+    pub fn file_name(&self) -> Option<&OsStr> {
+        match &self.entry {
+            Some(entry) => Some(OsStr::new(entry)),
+            None => self.path.file_name(),
+        }
     }
 
     /// Maps the original APK, including its signing block. Staged edits are

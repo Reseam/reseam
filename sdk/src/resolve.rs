@@ -23,12 +23,14 @@ pub fn resolve(request: &ResolveRequest) -> Result<ResolveReport> {
     let Inputs {
         apk,
         opening,
+        elapsed,
         bundles,
     } = Inputs::open(
         Some(&request.apk_path),
         &request.split_paths,
         &[],
         &request.bundle_paths,
+        Some(&trust),
     )?;
     let mut opened = apk.expect("resolve inputs are opened with the request's APK");
     let archives = trusted_archives(bundles, &trust)?;
@@ -64,7 +66,7 @@ pub fn resolve(request: &ResolveRequest) -> Result<ResolveReport> {
     )?;
     let options = PlanOptions::resolve(&specs, &selection, &plan, package)?;
     let mut ignore = |_| {};
-    let mut progress = RunProgress::new(opening, &mut ignore);
+    let mut progress = RunProgress::new(opening, elapsed, &mut ignore);
     let check = TargetCheck::start()?;
     let bundles = load_executed(archives, &plan, &mut progress)?;
     let applied = apply(

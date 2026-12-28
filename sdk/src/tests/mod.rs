@@ -14,6 +14,7 @@ mod versions;
 
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use ed25519_dalek::{Signer, SigningKey};
 use reseam_apk::ApkFile;
@@ -93,7 +94,7 @@ pub(super) fn publish(
 ) -> crate::error::Result<()> {
     let ((), opening) = measure(PatchPhase::OpenApk, || Ok::<_, crate::HostError>(()))?;
     let mut ignore = |_| {};
-    let mut progress = RunProgress::new(opening, &mut ignore);
+    let mut progress = RunProgress::new(opening, Duration::ZERO, &mut ignore);
     stage_unsigned(apk, output, signing, &mut progress)?.sign_and_publish(&mut progress)
 }
 
@@ -105,7 +106,7 @@ pub(super) fn stage(apk: ApkFile, output: &PatchArtifact) -> crate::error::Resul
         apk,
         output,
         None,
-        &mut RunProgress::new(opening, &mut ignore),
+        &mut RunProgress::new(opening, Duration::ZERO, &mut ignore),
     )
 }
 

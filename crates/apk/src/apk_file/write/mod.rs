@@ -143,12 +143,17 @@ impl ApkFile {
         debug!(component = component.name(), "writing APK component");
         let mut source = component.archive().clone();
         let source_file = File::open(component.path())?;
+        let base = source.clone().into_inner().range().start;
         let mut writer = Writer::new(output, DEFAULT_LEVEL);
         for entry in plan {
             let result = match entry.source {
-                EntrySource::Archive(index) => {
-                    writer.copy_original(&mut source, &source_file, index, entry.name.as_str())
-                }
+                EntrySource::Archive(index) => writer.copy_original(
+                    &mut source,
+                    &source_file,
+                    base,
+                    index,
+                    entry.name.as_str(),
+                ),
                 EntrySource::Dex(job) => entries.next().and_then(|written| {
                     let checksum = match written.entry {
                         DexEntry::Deflated(file) => {

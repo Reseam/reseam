@@ -25,6 +25,16 @@ impl OpenedBundle {
         Self { path, archive }
     }
 
+    /// Checks and extracts the payload of a bundle `trust` accepts, ahead of
+    /// the run that loads it. The run reports a payload that fails.
+    pub(crate) fn stage(&mut self, trust: &TrustStore) {
+        if let Ok(archive) = &mut self.archive
+            && trust.contains(archive.public_key())
+        {
+            archive.stage();
+        }
+    }
+
     /// The patches the bundle declares with their fingerprints; none when its catalog cannot be read.
     pub(crate) fn catalog(&self) -> impl Iterator<Item = (&PatchSpec, &str)> {
         self.archive.iter().flat_map(|archive| {

@@ -30,15 +30,28 @@ const MANIFEST_JSON: &str = "manifest.json";
 pub use archive::write_split_archive;
 pub use reseam_model::ContainerFormat;
 
+/// Which of a container's APKs a session copies out of it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Extraction {
+    /// All of them, so each component is a file its path names.
+    All,
+    /// The compressed ones. A stored APK is read where the container holds
+    /// it, without the copy and without the check of its CRC-32 that copying
+    /// makes; its component's path is the container's.
+    Compressed,
+}
+
 /// Opens an APKM, XAPK or APKS container as a session over the APKs it holds,
-/// extracted under their entry names into a scratch directory the session
-/// removes when dropped, without the ABI splits a device whose ABIs are
-/// `device` doesn't install. `None` when `path` is not a container.
+/// without the ABI splits a device whose ABIs are `device` doesn't install.
+/// APKs are extracted as `extraction` says, under their entry names into a
+/// scratch directory the session removes when dropped. `None` when `path` is
+/// not a container.
 #[instrument(level = "info", skip_all, fields(path = %path.display()))]
 pub fn open_container(
     path: &Path,
     device: &[Abi],
     options: ParseOptions,
+    extraction: Extraction,
 ) -> Result<Option<(ContainerFormat, ApkFile)>> {
     let mut archive = reader::open_archive(path)?;
     let Some(format) = detect_format(&mut archive, path)? else {
@@ -65,9 +78,17 @@ pub fn open_container(
         .map_init(
             || (archive.clone(), vec![0; COPY_BUFFER]),
             |(archive, buffer), entry| {
-                let path = extract_entry(archive, entry, scratch.path(), buffer)
+                let stored = match extraction {
+                    Extraction::All => None,
+                    Extraction::Compressed => reader::open_stored(archive, entry)
+                        .map_err(|error| error.in_entry(entry).in_file(path))?,
+                };
+                if let Some(stored) = stored {
+                    return ApkComponent::open_stored(path, entry, stored, Loading::Deferred);
+                }
+                let extracted = extract_entry(archive, entry, scratch.path(), buffer)
                     .map_err(|error| error.in_entry(entry))?;
-                ApkComponent::open(&path, Loading::Deferred)
+                ApkComponent::open(&extracted, Loading::Deferred)
             },
         )
         .collect::<Result<_>>()?;

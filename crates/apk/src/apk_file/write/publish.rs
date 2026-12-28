@@ -69,7 +69,6 @@ impl ApkFile {
             .iter()
             .map(|component| {
                 let file_name = component
-                    .path()
                     .file_name()
                     .and_then(|name| name.to_str())
                     .ok_or_else(|| {

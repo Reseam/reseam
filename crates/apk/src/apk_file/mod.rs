@@ -35,7 +35,7 @@ pub struct ApkFile {
     components: Vec<ApkComponent>,
     dex: DexSet,
     /// Where the components of a container were extracted, removed with the session.
-    _scratch: Option<reseam_storage::ScratchDir>,
+    scratch: Option<reseam_storage::ScratchDir>,
     /// Whether a patch asked for [`Self::fold_dex`] before the APK is written.
     folds_dex: bool,
     /// The ABIs of the device the set is for, most preferred first; empty when it is for any.
@@ -47,6 +47,19 @@ pub struct ApkFile {
 struct ComponentIndex(usize);
 
 impl ApkFile {
+    /// Ends the session. On Unix it does not wait for the files to close:
+    /// closing the last handle of a deleted file waits while the filesystem
+    /// lets go of what was written to it, which for the APKs of a container
+    /// outlasts signing. The scratch directory is removed first, so a process
+    /// that ends meanwhile leaves nothing behind. Elsewhere an open file
+    /// cannot be deleted, so the files close first.
+    pub fn close(mut self) {
+        if cfg!(unix) {
+            drop(self.scratch.take());
+            rayon::spawn(move || drop(self));
+        }
+    }
+
     pub fn components(&self) -> &[ApkComponent] {
         &self.components
     }

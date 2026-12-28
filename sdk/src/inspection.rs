@@ -40,6 +40,7 @@ impl PreparedInspection {
             &request.split_paths,
             &request.device_abis,
             &request.bundle_paths,
+            None,
         )?;
         let apk = inputs.apk.as_mut().map(OpenedApk::metadata).transpose()?;
         let metadata = InspectResponse {
@@ -103,7 +104,8 @@ impl PreparedInspection {
                 "patch inputs differ from the prepared inspection",
             ));
         }
-        crate::run::run(request, self.inputs, emit)
+        let trust = TrustStore::new(&request.trust)?;
+        crate::run::run(request, &trust, self.inputs, emit)
     }
 }
 

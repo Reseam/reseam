@@ -100,7 +100,7 @@ fn inspection_reads_signed_catalogs_without_loading_even_trusted_code() {
         assert_eq!(patch.presets, [PatchPreset::Recommended, PatchPreset::All]);
         assert!(patch.incompatibility.is_some());
         let opened = trusted_archives(
-            Inputs::open(None, &[], &[], &[path.display().to_string()])
+            Inputs::open(None, &[], &[], &[path.display().to_string()], None)
                 .unwrap()
                 .bundles,
             &TrustStore::new(&trust).unwrap(),

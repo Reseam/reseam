@@ -30,30 +30,35 @@ use crate::trust::TrustStore;
 /// Signing and publication failures preserve previous outputs; if filesystem
 /// errors also prevent rollback, the error identifies the retained recovery directory.
 pub fn patch(request: &PatchRequest, emit: impl FnMut(RunEvent)) -> Result<PatchOutcome> {
+    let trust = TrustStore::new(&request.trust);
+    // A dry run loads no bundle, so it stages none.
+    let staging = trust.as_ref().ok().filter(|_| !request.dry_run);
     let inputs = Inputs::open(
         Some(&request.apk_path),
         &request.split_paths,
         &request.device_abis,
         &request.bundle_paths,
+        staging,
     )?;
-    run(request, inputs, emit)
+    run(request, &trust?, inputs, emit)
 }
 
 /// Runs `request` on the inputs opened for it.
 pub(crate) fn run(
     request: &PatchRequest,
+    trust: &TrustStore,
     inputs: Inputs,
     mut emit: impl FnMut(RunEvent),
 ) -> Result<PatchOutcome> {
-    let trust = TrustStore::new(&request.trust)?;
     let Inputs {
         apk,
         opening,
+        elapsed,
         bundles,
     } = inputs;
     let opened = apk.expect("patch inputs are opened with the request's APK");
-    let mut progress = RunProgress::new(opening, &mut emit);
-    let result = execute(request, &trust, opened, bundles, &mut progress);
+    let mut progress = RunProgress::new(opening, elapsed, &mut emit);
+    let result = execute(request, trust, opened, bundles, &mut progress);
     release_process_memory();
     let Built {
         results,
@@ -160,8 +165,12 @@ fn execute(
         link_data: LinkPolicy::Omit,
         ..Default::default()
     });
-    release_process_memory();
-    let staged = stage_unsigned(opened.apk, &output, request.signing.as_ref(), progress)?;
+    // The patch runtime's garbage goes while the first entries are written,
+    // ahead of the serialized DEX files that make the peak.
+    let staged = rayon::in_place_scope(|scope| {
+        scope.spawn(|_| release_process_memory());
+        stage_unsigned(opened.apk, &output, request.signing.as_ref(), progress)
+    })?;
     if applied.rewrites_output() {
         // The patch model is gone; give its memory back before patch code works
         // on whole APK files.

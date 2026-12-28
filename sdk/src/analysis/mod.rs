@@ -25,8 +25,8 @@ use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-use reseam_apk::DexSet;
 use reseam_apk::resources::StringEntries;
+use reseam_apk::{DexSet, Extraction};
 use reseam_dex::{ClassDef, DexFile, MethodIdx};
 use reseam_model::analysis::{ApkView, ClassRef, Member, MethodRef};
 use sha2::{Digest, Sha256};
@@ -51,7 +51,7 @@ pub struct Analysis {
 impl Analysis {
     /// Opens an APK, its splits, or an APKM or XAPK container, as patching does.
     pub fn open(path: &Path, split_paths: &[PathBuf]) -> Result<Self> {
-        let mut opened = OpenedApk::open(path, split_paths, &[])?;
+        let mut opened = OpenedApk::open(path, split_paths, &[], Extraction::Compressed)?;
         for index in 0..opened.apk.components().len() {
             let component = opened
                 .apk

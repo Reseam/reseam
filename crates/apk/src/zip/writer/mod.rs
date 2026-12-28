@@ -55,12 +55,14 @@ impl<W: Write + Seek> Writer<W> {
         }
     }
 
-    /// Copies entry `index` of `archive`, whose bytes `source` reads, as the
-    /// archive holds it, under `name`. Stored data is realigned.
+    /// Copies entry `index` of `archive`, which starts at `base` of the file
+    /// `source` reads, as the archive holds it, under `name`. Stored data is
+    /// realigned.
     pub(crate) fn copy_original<R: Read + Seek>(
         &mut self,
         archive: &mut zip::ZipArchive<R>,
         source: &File,
+        base: u64,
         index: usize,
         name: &str,
     ) -> Result<()> {
@@ -70,14 +72,14 @@ impl<W: Write + Seek> Writer<W> {
         let data = reader::data_start(&entry, &name)?;
         drop(entry);
         self.begin(name, header)?;
-        self.copy_range(source, data, u64::from(header.compressed))
+        self.copy_range(source, base + data, u64::from(header.compressed))
     }
 
     /// Copies the single entry of a ZIP a DEX worker wrote, as `name`, returning its CRC-32.
     pub(crate) fn copy_compressed(&mut self, name: &str, file: &File) -> Result<u32> {
         let mut archive = zip::ZipArchive::new(BufReader::new(file))?;
         let crc = archive.by_index_raw(0)?.crc32();
-        self.copy_original(&mut archive, file, 0, name)?;
+        self.copy_original(&mut archive, file, 0, 0, name)?;
         Ok(crc)
     }
 
