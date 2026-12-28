@@ -62,6 +62,13 @@ pub enum AxmlEvent {
     ResourceMap,
 }
 
+impl AxmlEvent {
+    /// Whether this is the string pool or the resource map, which are not nodes.
+    pub(super) fn is_pool(&self) -> bool {
+        matches!(self, Self::StringPool | Self::ResourceMap)
+    }
+}
+
 /// Original node bytes. Newly created nodes use zero line numbers and no
 /// comment; parsed nodes retain header extensions and their original metadata.
 #[derive(Debug, Clone, Default)]

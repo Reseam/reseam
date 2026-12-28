@@ -114,9 +114,9 @@ impl AxmlDocument {
     }
 
     /// Declares `prefix` for `uri`, unless the document already declares that
-    /// prefix for it. Namespaces wrap the whole event stream, so the
-    /// declaration goes in front of the root and closes after it, moving the
-    /// index of every element resolved before the call.
+    /// prefix for it. Namespaces wrap every node, so the declaration goes in
+    /// front of the first one and closes after the last, moving the index of
+    /// every element resolved before the call.
     pub fn declare_namespace(&mut self, prefix: &str, uri: &str) -> Result<()> {
         if let Some(declared) = self.declared_namespace(prefix) {
             let declared = self.string(declared).unwrap_or_default();
@@ -131,8 +131,14 @@ impl AxmlDocument {
         }
         let prefix = Some(self.intern_string(prefix));
         let uri = self.intern_string(uri);
+        // A parsed document keeps its pools as events, and the platform reads them before any node.
+        let first_node = self
+            .elements
+            .iter()
+            .rposition(AxmlEvent::is_pool)
+            .map_or(0, |pool| pool + 1);
         self.elements.insert(
-            0,
+            first_node,
             AxmlEvent::StartNamespace {
                 metadata: NodeMetadata::default(),
                 prefix,
@@ -161,10 +167,7 @@ impl AxmlDocument {
             ));
         }
         let events = events.into_iter().collect::<Vec<_>>();
-        if events
-            .iter()
-            .any(|event| matches!(event, AxmlEvent::StringPool | AxmlEvent::ResourceMap))
-        {
+        if events.iter().any(AxmlEvent::is_pool) {
             return Err(invalid(
                 "axml edit",
                 "cannot insert a document pool as a node",
