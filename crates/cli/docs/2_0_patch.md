@@ -42,6 +42,15 @@ reseam patch app.apk --bundle patches.reseam --trust <key> \
 
 `--option <patch>.<key>=<value>`, repeatable. The value is read as the option's type: `true` or `false`, a number, or text. For a list option, give `--option` once per item; each one adds an item.
 
+## Profiles
+
+```bash
+reseam patch app.apk --bundle patches.reseam --trust <key> \
+  --profile patches/everything_on
+```
+
+`--profile <bundle>/<profile>` starts the bundle's settings from one of its profiles, so the patched app is set up the first time it opens. `reseam bundle list` shows a bundle's profiles. Every bundle with settings has `everything_on`, which starts each toggle switched on. Give the flag once per bundle.
+
 ## Split APKs, APKM, XAPK, and APKS
 
 ```bash
@@ -134,6 +143,7 @@ RESEAM_KEYSTORE_PASSWORD=… reseam patch app.apk --bundle patches.reseam --trus
 | `--preset <preset>` | `recommended` (default), `all`, or `none` |
 | `--enable <patch>`, `--disable <patch>` | add or remove a patch; repeatable |
 | `--option <patch>.<key>=<value>` | set an option; repeatable |
+| `--profile <bundle>/<profile>` | start a bundle's settings from a profile; once per bundle |
 | `--ignore-versions` | run patches on app versions they weren't made for |
 | `--output <file>` | output file: an APK for a single APK, or an `.apks` file for any input |
 | `--output-dir <dir>` | output folder |

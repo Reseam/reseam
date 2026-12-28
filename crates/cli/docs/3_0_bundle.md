@@ -47,7 +47,7 @@ Prints the public key of a key file `keygen` made, for when you need it again.
 reseam bundle list my-patches.reseam
 ```
 
-Shows the bundle's name, author, signer (and whether you trust it), and every patch with its ID, description, apps, dependencies, and options. Internal patches are counted, not listed.
+Shows the bundle's name, author, signer (and whether you trust it), and every patch with its ID, description, apps, dependencies, and options. Its profiles follow, each with the apps it is for. Internal patches are counted, not listed.
 
 | Flag | |
 |---|---|

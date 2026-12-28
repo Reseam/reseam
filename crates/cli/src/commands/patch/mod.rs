@@ -122,6 +122,7 @@ pub(crate) fn request(args: &PatchRequestArgs, output: PatchOutput) -> PatchRequ
         enable: args.enable.clone(),
         disable: args.disable.clone(),
         ignore_versions: args.ignore_versions,
+        profiles: (!args.profile.is_empty()).then(|| args.profile.iter().cloned().collect()),
         ..Default::default()
     };
     PatchRequest {

@@ -84,6 +84,9 @@ pub struct PatchRequestArgs {
     pub disable: Vec<String>,
     #[arg(long = "option", value_name = "PATCH.KEY=VALUE")]
     pub option: Vec<String>,
+    /// The profile a bundle's settings start from, as `reseam bundle list` shows it.
+    #[arg(long = "profile", value_name = "BUNDLE/PROFILE", value_parser = profile)]
+    pub profile: Vec<(String, String)>,
     #[arg(long)]
     pub dry_run: bool,
     /// Run patches on app versions they were not declared for.
@@ -361,6 +364,14 @@ pub struct ReleaseFilesCommand {
     pub dir: PathBuf,
     #[command(flatten)]
     pub release: ReleaseArgs,
+}
+
+/// A `--profile` value as the bundle and the profile it names.
+fn profile(value: &str) -> Result<(String, String), String> {
+    value
+        .split_once('/')
+        .map(|(bundle, profile)| (bundle.to_owned(), profile.to_owned()))
+        .ok_or_else(|| "expected BUNDLE/PROFILE".to_owned())
 }
 
 #[cfg(test)]

@@ -82,6 +82,28 @@ pub fn run_bundle_list(command: &BundleListCommand) -> Result<()> {
     {
         print_patch(index, patch, &hidden_references);
     }
+    let profiles: Vec<_> = response
+        .patches
+        .iter()
+        .flat_map(|patch| {
+            patch
+                .spec
+                .profiles
+                .iter()
+                .map(|profile| (&patch.spec, profile))
+        })
+        .collect();
+    if !profiles.is_empty() {
+        println!();
+        println!("profiles:");
+        for (host, profile) in profiles {
+            println!(
+                "  {}/{} - {}: {}",
+                host.bundle, profile.key, profile.title, profile.description
+            );
+            println!("       packages: {}", packages(&host.compatibility));
+        }
+    }
     let hidden = response
         .patches
         .iter()
@@ -104,33 +126,7 @@ fn print_patch(index: usize, patch: &PatchMetadata, hidden: &HashSet<PatchRef>) 
         spec.description
     );
     println!("       id: {}", spec.reference().id);
-    match &spec.compatibility {
-        Compatibility::Universal => println!("       packages: any app"),
-        Compatibility::Packages { packages } => {
-            let packages: Vec<String> = packages
-                .iter()
-                .map(|entry| {
-                    let versions: Vec<String> = entry
-                        .versions
-                        .iter()
-                        .cloned()
-                        .chain(
-                            entry
-                                .version_codes
-                                .iter()
-                                .map(|code| format!("code {code}")),
-                        )
-                        .collect();
-                    if versions.is_empty() {
-                        entry.package.clone()
-                    } else {
-                        format!("{} ({})", entry.package, versions.join(", "))
-                    }
-                })
-                .collect();
-            println!("       packages: {}", packages.join(", "));
-        }
-    }
+    println!("       packages: {}", packages(&spec.compatibility));
     let dependencies: Vec<String> = spec
         .dependencies
         .iter()
@@ -168,6 +164,35 @@ fn print_patch(index: usize, patch: &PatchMetadata, hidden: &HashSet<PatchRef>) 
             }
         }
     }
+}
+
+/// The apps `compatibility` declares, each with the versions it names.
+fn packages(compatibility: &Compatibility) -> String {
+    let Compatibility::Packages { packages } = compatibility else {
+        return "any app".to_owned();
+    };
+    let packages: Vec<String> = packages
+        .iter()
+        .map(|entry| {
+            let versions: Vec<String> = entry
+                .versions
+                .iter()
+                .cloned()
+                .chain(
+                    entry
+                        .version_codes
+                        .iter()
+                        .map(|code| format!("code {code}")),
+                )
+                .collect();
+            if versions.is_empty() {
+                entry.package.clone()
+            } else {
+                format!("{} ({})", entry.package, versions.join(", "))
+            }
+        })
+        .collect();
+    packages.join(", ")
 }
 
 fn preset_value(value: &OptionValue) -> String {
