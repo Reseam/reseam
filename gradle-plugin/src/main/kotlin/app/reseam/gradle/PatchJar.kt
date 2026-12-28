@@ -23,7 +23,9 @@ internal fun Project.registerPatchJar(main: SourceSet): TaskProvider<Jar> {
     val runtimeClasspath = configurations.getByName("runtimeClasspath").incoming
     val bundled = runtimeClasspath.resolutionResult.rootComponent.map(::bundledComponents)
     val dependencies =
-        runtimeClasspath.artifactView { componentFilter { it in bundled.get() } }.files
+        runtimeClasspath
+            .artifactView { componentFilter { it in bundled.get() || isFileDependency(it) } }
+            .files
     val compileClasspath = configurations.getByName("compileClasspath").incoming
     val hostRuntime = compileClasspath.artifactView { componentFilter { isHostRuntime(it) } }.files
     val launcher =
@@ -115,6 +117,10 @@ private fun bundledComponents(root: ResolvedComponentResult): Set<ComponentIdent
     }
     return reached
 }
+
+/** Whether [id] names plain files, as `files("a.jar")` adds, which the graph has no node for. */
+private fun isFileDependency(id: ComponentIdentifier): Boolean =
+    id !is ModuleComponentIdentifier && id !is ProjectComponentIdentifier
 
 private fun isHostRuntime(id: ComponentIdentifier): Boolean =
     when (id) {

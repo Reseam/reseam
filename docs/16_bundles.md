@@ -96,6 +96,7 @@ Add a `build.gradle.kts` to a module only to declare dependencies:
 
 - An extension's dependencies are covered in [Shipping your own code](10_extensions.md#dependencies).
 - A patch module uses one to [depend on another bundle](4_patches.md#patches-from-another-bundle).
+- A patch module uses one for a library its patches call while patching, declared with `implementation`. The library ships in the bundle, whether it comes from a repository or from a file, as in `implementation(files("libs/tool.jar"))`.
 - A patch or settings module uses one to name its string table, with `reseamStrings`.
 
 Every module can use Maven Central, Google's Maven repository, and the Reseam registry.
