@@ -68,7 +68,7 @@ impl ExtensionSet {
                         bundle: Arc::clone(&bundle),
                         path: path.clone(),
                     };
-                    // SAFETY: extension bundles live in a private scratch directory and stay immutable while mapped.
+                    // SAFETY: a stored payload file is written once, before it is moved into place.
                     let dex = source.checked(unsafe { parse_file(path, options()) })?;
                     Ok((source, dex))
                 })

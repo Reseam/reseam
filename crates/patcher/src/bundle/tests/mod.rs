@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use std::fs::File;
-use std::io::Write;
+use std::io::{Read, Write};
 
 use ed25519_dalek::{Signer, SigningKey};
 use sha2::{Digest, Sha256};
@@ -36,10 +36,6 @@ pub(super) fn load_all(archive: BundleArchive) -> crate::error::Result<PatchBund
 }
 
 #[test]
-#[expect(
-    clippy::used_underscore_binding,
-    reason = "inspect the lifetime-owned extracted payload after public loading"
-)]
 fn signed_bundles_keep_their_resources_and_version() {
     let stage = tempfile::tempdir().unwrap();
     std::fs::create_dir_all(stage.path().join("resources/drawable")).unwrap();
@@ -64,11 +60,24 @@ fn signed_bundles_keep_their_resources_and_version() {
         archive.files().collect::<Vec<_>>(),
         ["resources/drawable/icon.png"]
     );
-    let bundle = load_all(archive).unwrap();
+    load_all(archive).unwrap();
     assert_eq!(
-        std::fs::read(bundle._extracted.path().join("resources/drawable/icon.png")).unwrap(),
+        std::fs::read(store::directory(&manifest_hash(&out)).join("resources/drawable/icon.png"))
+            .unwrap(),
         resource
     );
+}
+
+/// The SHA-256 of the manifest of the bundle at `path`.
+pub(super) fn manifest_hash(path: &Path) -> [u8; 32] {
+    let mut manifest = Vec::new();
+    zip::ZipArchive::new(File::open(path).unwrap())
+        .unwrap()
+        .by_name("manifest.toml")
+        .unwrap()
+        .read_to_end(&mut manifest)
+        .unwrap();
+    Sha256::digest(manifest).into()
 }
 
 pub(super) fn resource_archive(path: &Path, name: &str, declared: &[u8], actual: &[u8]) {

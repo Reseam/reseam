@@ -33,18 +33,9 @@ pub(in crate::bridge) fn current() -> Option<&'static JavaVM> {
 }
 
 pub(in crate::bridge) fn runtime_jar() -> Result<PathBuf> {
-    let root = if cfg!(windows) {
-        std::env::var_os("LOCALAPPDATA").map(PathBuf::from)
-    } else {
-        std::env::var_os("XDG_CACHE_HOME")
-            .map(PathBuf::from)
-            .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".cache")))
-    }
-    .unwrap_or_else(std::env::temp_dir);
     let digest: [u8; 32] = Sha256::digest(RUNTIME).into();
     // The digest also distinguishes unreleased builds of the same version.
-    let cache = root
-        .join("reseam")
+    let cache = reseam_storage::cache_root()
         .join(crate::bundle::ENGINE_VERSION)
         .join(hex::encode(digest));
     std::fs::create_dir_all(&cache)?;

@@ -139,6 +139,24 @@ pub fn temp_root() -> std::path::PathBuf {
     }
 }
 
+/// Where files worth keeping between runs go: `reseam` in the user's cache
+/// directory. An Android host points `TMPDIR` at its own cache directory, the
+/// one place it may write, and a WASI host mounts its scratch directory.
+pub fn cache_root() -> std::path::PathBuf {
+    #[cfg(any(target_os = "android", target_os = "wasi"))]
+    let root = temp_root();
+    #[cfg(windows)]
+    let root = std::env::var_os("LOCALAPPDATA").map_or_else(temp_root, std::path::PathBuf::from);
+    #[cfg(not(any(target_os = "android", target_os = "wasi", windows)))]
+    let root = std::env::var_os("XDG_CACHE_HOME")
+        .map(std::path::PathBuf::from)
+        .or_else(|| {
+            std::env::var_os("HOME").map(|home| std::path::PathBuf::from(home).join(".cache"))
+        })
+        .unwrap_or_else(temp_root);
+    root.join("reseam")
+}
+
 /// Creates an unlinked temporary file under the host's scratch directory.
 pub fn temporary_file() -> io::Result<File> {
     #[cfg(target_os = "wasi")]

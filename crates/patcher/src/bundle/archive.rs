@@ -2,27 +2,37 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use std::collections::HashSet;
-use std::fs::File;
-use std::path::Path;
-use std::sync::Arc;
+use std::path::{Path, PathBuf};
 
 use ed25519_dalek::{Signature, Verifier, VerifyingKey};
-use reseam_storage::ScratchDir;
+use sha2::{Digest, Sha256};
 use tracing::info;
 
 use super::container::{self, Archive, MANIFEST_LIMIT, read_entry};
 use super::manifest::BundleManifest;
-use super::payload::{PayloadKind, copy_payload};
+use super::payload::{self, PayloadKind};
+use super::store;
 use super::{BundleInfo, PatchBundle};
 use crate::error::{BundleError, Result};
 use crate::patch::PatchSpec;
 
 /// A bundle whose manifest signature and format version have been checked.
-/// Payload hashes are checked when the payload is read by [`Self::load`].
+/// Payload hashes are checked when the payload is staged, by [`Self::stage`]
+/// or by [`Self::load`].
 pub struct BundleArchive {
     archive: Archive,
     manifest: BundleManifest,
+    /// The SHA-256 of the signed manifest, which names every payload file's hash.
+    manifest_hash: [u8; 32],
     public_key: [u8; 32],
+    staged: Option<Result<Payload>>,
+}
+
+/// A bundle's payload, every file checked against the manifest.
+struct Payload {
+    directory: PathBuf,
+    jars: Vec<PathBuf>,
+    extension_dex: Vec<PathBuf>,
 }
 
 impl BundleArchive {
@@ -41,7 +51,9 @@ impl BundleArchive {
         Ok(Self {
             archive,
             manifest: BundleManifest::parse(&manifest_bytes)?,
+            manifest_hash: Sha256::digest(&manifest_bytes).into(),
             public_key,
+            staged: None,
         })
     }
 
@@ -72,31 +84,23 @@ impl BundleArchive {
             .expect("opening checks that every catalog patch has a fingerprint")
     }
 
-    /// Extracts the payload, checking every file against the manifest, and
-    /// loads the code of the catalog patches whose ids are in `patches`. Only
-    /// their declaring classes are initialized; the rest of the bundle runs no code.
-    pub fn load(mut self, patches: &HashSet<String>) -> Result<PatchBundle> {
-        info!(bundle = %self.manifest.bundle.name, "loading bundle");
-        let extracted = Arc::new(ScratchDir::new("bundle")?);
-        let entries = copy_payload(&mut self.archive, &self.manifest.files, |name, _| {
-            let out = extracted.path().join(name);
-            if let Some(parent) = out.parent() {
-                std::fs::create_dir_all(parent)?;
-            }
-            Ok(File::create(out)?)
-        })?;
+    /// Checks every payload file against the manifest, extracting the payload
+    /// unless a previous run left it intact. It runs no code, so a host can
+    /// stage a bundle while it opens the app; [`Self::load`] reports a failure.
+    pub fn stage(&mut self) {
+        if self.staged.is_none() {
+            self.staged = Some(self.payload());
+        }
+    }
+
+    fn payload(&mut self) -> Result<Payload> {
+        let entries = payload::entries(&mut self.archive, &self.manifest.files)?;
+        let directory = store::payload(&self.archive, &self.manifest_hash, &entries)?;
         let mut jars = Vec::new();
         let mut extension_dex = Vec::new();
-        for (name, kind) in entries {
-            let path = extracted.path().join(name);
-            // ART refuses to load writable code on Android 14 and later.
-            #[cfg(target_os = "android")]
-            if kind != PayloadKind::Resource {
-                let mut permissions = std::fs::metadata(&path)?.permissions();
-                permissions.set_readonly(true);
-                std::fs::set_permissions(&path, permissions)?;
-            }
-            match kind {
+        for entry in entries {
+            let path = directory.join(entry.name);
+            match entry.kind {
                 PayloadKind::Jar => jars.push(path),
                 PayloadKind::Dex => extension_dex.push(path),
                 PayloadKind::Resource => {}
@@ -104,6 +108,24 @@ impl BundleArchive {
         }
         jars.sort();
         extension_dex.sort();
+        Ok(Payload {
+            directory,
+            jars,
+            extension_dex,
+        })
+    }
+
+    /// Stages the payload unless [`Self::stage`] did, and loads the code of
+    /// the catalog patches whose ids are in `patches`. Only their declaring
+    /// classes are initialized; the rest of the bundle runs no code.
+    pub fn load(mut self, patches: &HashSet<String>) -> Result<PatchBundle> {
+        info!(bundle = %self.manifest.bundle.name, "loading bundle");
+        self.stage();
+        let Payload {
+            directory,
+            jars,
+            extension_dex,
+        } = self.staged.take().expect("the payload was staged above")?;
 
         #[cfg(feature = "bridge")]
         let loaded = {
@@ -112,12 +134,7 @@ impl BundleArchive {
                 members.retain(|declaration| patches.contains(&declaration.id));
             }
             declarations.retain(|_, members| !members.is_empty());
-            crate::bridge::load_patches(
-                &jars,
-                &declarations,
-                Arc::clone(&extracted),
-                &self.manifest.bundle,
-            )?
+            crate::bridge::load_patches(&jars, &declarations, directory, &self.manifest.bundle)?
         };
         #[cfg(not(feature = "bridge"))]
         let loaded = Vec::new();
@@ -147,7 +164,6 @@ impl BundleArchive {
             catalog: self.manifest.patches,
             patches: loaded,
             extension_dex,
-            _extracted: extracted,
         })
     }
 }

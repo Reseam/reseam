@@ -21,10 +21,9 @@ mod pack;
 mod payload;
 mod sign;
 mod stage;
+mod store;
 
 use std::path::PathBuf;
-
-use reseam_storage::ScratchDir;
 
 use crate::patch::{Patch, PatchSpec};
 
@@ -47,15 +46,13 @@ const CONTROL_ENTRIES: [&str; 4] = [
 ];
 
 /// A loaded bundle: its signed catalog and the code of the patches a run asked
-/// for. The payload lives in a scratch directory for as long as the bundle
-/// does, which is what keeps the patches' extension DEX readable.
+/// for. The payload stays in the bundle store, where later runs find it.
 pub struct PatchBundle {
     info: BundleInfo,
     public_key: [u8; 32],
     catalog: Vec<PatchSpec>,
     patches: Vec<Patch>,
     extension_dex: Vec<PathBuf>,
-    _extracted: std::sync::Arc<ScratchDir>,
 }
 
 impl PatchBundle {
@@ -77,8 +74,8 @@ impl PatchBundle {
         &self.patches
     }
 
-    /// Takes the patches. Each retains its class loader and bundle files until
-    /// it is dropped, including resources and classes loaded during execution.
+    /// Takes the patches. Each retains its class loader until it is dropped,
+    /// including the classes loaded during execution.
     pub fn into_patches(self) -> Vec<Patch> {
         self.patches
     }

@@ -104,14 +104,22 @@ struct ManifestHeader {
 }
 
 impl BundleManifest {
-    /// Reads a packed manifest and checks it. Compatibility comes first, since
-    /// catalog schemas can differ between engine lines.
+    /// Reads a packed manifest and checks it. Compatibility comes first: a
+    /// manifest this engine cannot read is first checked for being one of
+    /// another engine line, whose catalog schema can differ.
     pub(super) fn parse(bytes: &[u8]) -> Result<Self> {
         let text = std::str::from_utf8(bytes).map_err(|_| BundleError::ManifestEncoding)?;
-        let header: ManifestHeader = toml::from_str(text)?;
-        header.bundle.check()?;
-        header.bundle.check_engine()?;
-        let manifest: Self = toml::from_str(text)?;
+        let manifest: Self = match toml::from_str(text) {
+            Ok(manifest) => manifest,
+            Err(error) => {
+                let header: ManifestHeader = toml::from_str(text)?;
+                header.bundle.check()?;
+                header.bundle.check_engine()?;
+                return Err(error.into());
+            }
+        };
+        manifest.bundle.check()?;
+        manifest.bundle.check_engine()?;
         manifest.check_patches()?;
         Ok(manifest)
     }

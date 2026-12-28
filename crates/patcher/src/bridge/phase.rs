@@ -6,11 +6,6 @@
 
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
-#[cfg(any(feature = "kotlin", feature = "browser"))]
-use std::sync::Arc;
-
-#[cfg(any(feature = "kotlin", feature = "browser"))]
-use reseam_storage::ScratchDir;
 
 use crate::bridge::apk::{file_streams, xml};
 use crate::bridge::run_state::{checked, clear_failure, record_failure, take_failure};
@@ -42,12 +37,12 @@ pub(crate) struct LoadedBundle {
     name: String,
     version: String,
     license: String,
-    directory: Arc<ScratchDir>,
+    directory: PathBuf,
 }
 
 #[cfg(any(feature = "kotlin", feature = "browser"))]
 impl LoadedBundle {
-    pub(crate) fn new(info: &BundleInfo, directory: Arc<ScratchDir>) -> Self {
+    pub(crate) fn new(info: &BundleInfo, directory: PathBuf) -> Self {
         Self {
             name: info.name.clone(),
             version: info.version.clone(),
@@ -61,7 +56,7 @@ impl LoadedBundle {
             name: self.name.clone(),
             version: self.version.clone(),
             license: self.license.clone(),
-            directory: self.directory.path().to_path_buf(),
+            directory: self.directory.clone(),
         }
     }
 }

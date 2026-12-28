@@ -43,6 +43,15 @@ cargo build --release -p reseam-cli
 
 The binary is `target/release/reseam`. Cross-compiling for Windows from Linux is covered in [`sdk/README.md`](https://git.reseam.app/reseam/reseam/src/branch/main/sdk/README.md#build).
 
+## Files it keeps
+
+The CLI keeps its patch runtime and the unpacked files of the bundles you use in a `reseam` folder inside your cache folder, so later runs start faster:
+
+- `~/.cache/reseam` on Linux, or under `XDG_CACHE_HOME` when that is set,
+- `%LOCALAPPDATA%\reseam` on Windows.
+
+You can delete the folder. The next run writes what it needs again. When a run unpacks a bundle, it also removes the files of bundles you haven't used for a week.
+
 ## Logs
 
 Logs go to stderr. By default you see progress, the result of each patch, warnings, and errors. Set `RUST_LOG` for more:

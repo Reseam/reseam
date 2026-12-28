@@ -5,7 +5,6 @@ use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
 use rayon::prelude::*;
 use reseam_storage::{ScratchDir, copy_hashed};
@@ -35,7 +34,7 @@ pub fn pack(dir: &Path, version: Option<&str>, key: Option<&BundleKey>, out: &Pa
         engine: ENGINE_VERSION.to_string(),
         ..manifest_info(&dir.join("manifest.toml"))?
     };
-    let snapshot = Arc::new(ScratchDir::new("bundle-pack")?);
+    let snapshot = ScratchDir::new("bundle-pack")?;
     let payload = stage(dir, &snapshot)?;
     let jars: Vec<PathBuf> = payload
         .iter()
@@ -45,7 +44,7 @@ pub fn pack(dir: &Path, version: Option<&str>, key: Option<&BundleKey>, out: &Pa
     let Catalog {
         patches,
         fingerprints,
-    } = catalog(dir, &payload, &jars, Arc::clone(&snapshot), &bundle)?;
+    } = catalog(dir, &payload, &jars, snapshot.path(), &bundle)?;
     let manifest = BundleManifest {
         patches,
         fingerprints,
@@ -75,13 +74,13 @@ fn catalog(
     dir: &Path,
     payload: &BTreeMap<String, Staged>,
     jars: &[PathBuf],
-    snapshot: Arc<ScratchDir>,
+    snapshot: &Path,
     bundle: &BundleInfo,
 ) -> Result<Catalog> {
     let modules = super::modules::Modules::read(dir, payload)?;
     let declarations = super::declarations::declarations(jars)?;
     let patches: Vec<PatchSpec> =
-        crate::bridge::load_patches(jars, &declarations, snapshot, bundle)?
+        crate::bridge::load_patches(jars, &declarations, snapshot.to_owned(), bundle)?
             .iter()
             .map(|patch| patch.spec().clone())
             .collect();
@@ -99,7 +98,7 @@ fn catalog(
     _dir: &Path,
     _payload: &BTreeMap<String, Staged>,
     jars: &[PathBuf],
-    _snapshot: Arc<ScratchDir>,
+    _snapshot: &Path,
     _bundle: &BundleInfo,
 ) -> Result<Catalog> {
     if jars.is_empty() {

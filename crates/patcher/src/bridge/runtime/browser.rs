@@ -7,7 +7,6 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use reseam_journal::Savepoint;
-use reseam_storage::ScratchDir;
 use serde::{Deserialize, Serialize};
 
 use crate::bridge::phase::{ContextGuard, LoadedBundle};
@@ -95,7 +94,7 @@ impl Drop for Loader {
 pub(crate) fn load_patches(
     jars: &[PathBuf],
     declarations: &BTreeMap<String, Vec<Declaration>>,
-    directory: Arc<ScratchDir>,
+    directory: PathBuf,
     bundle: &BundleInfo,
 ) -> Result<Vec<Patch>> {
     if declarations.is_empty() {

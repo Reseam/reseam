@@ -146,10 +146,6 @@ public static String getUnindexed() { throw new AssertionError("unindexed member
 }
 
 #[test]
-#[expect(
-    clippy::used_underscore_binding,
-    reason = "checks the lifetime of bundle payload after moving patches out"
-)]
 fn indexed_declarations_are_atomic_and_keep_aliases_alive() {
     let fixture = Fixture::new();
     let archive = fixture
@@ -160,11 +156,9 @@ fn indexed_declarations_are_atomic_and_keep_aliases_alive() {
     assert_eq!(bundle.patches().len(), 1);
     assert_eq!(catalog[0], *bundle.patches()[0].spec());
     assert_eq!(bundle.patches()[0].spec().reference().id, "sample.aAlias");
-    let path = bundle._extracted.path().to_path_buf();
-    let patches = bundle.into_patches();
-    assert!(path.join("patches.jar").is_file());
-    drop(patches);
-    assert!(!path.exists());
+    drop(bundle.into_patches());
+    let payload = store::directory(&manifest_hash(&fixture.dir.path().join("example.reseam")));
+    assert!(payload.join("patches.jar").is_file());
     let repeated = load_all(
         fixture
             .archive(&[(Method, "getFresh"), (Method, "getFresh")])
@@ -204,7 +198,7 @@ fn loading_rejects_a_signed_catalog_that_differs_from_code() {
     for index in 0..original.len() {
         let mut entry = original.by_index(index).unwrap();
         let mut bytes = Vec::new();
-        std::io::Read::read_to_end(&mut entry, &mut bytes).unwrap();
+        entry.read_to_end(&mut bytes).unwrap();
         entries.push((entry.name().to_owned(), bytes));
     }
     drop(original);

@@ -19,7 +19,7 @@ It takes the same flags as [`reseam patch`](2_0_patch.md) to choose patches, plu
 | `--warmup <n>` | runs before measuring, not counted (default 0) |
 | `--json` | print the report as JSON |
 
-Each run happens in a fresh process and writes to a temporary folder, so runs don't affect each other. The report shows, for each run and as min, median, max, and mean:
+Each run happens in a fresh process and writes to a temporary folder. The first run with a bundle also unpacks it into the [cache](1_0_install.md#files-it-keeps), so use `--warmup 1` to measure the runs that come after. The report shows, for each run and as min, median, max, and mean:
 
 - total time and peak memory,
 - each step: opening the APK, loading bundles, checking patches, applying them, writing the APK, and signing.

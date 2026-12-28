@@ -6,7 +6,7 @@ use std::path::Path;
 use super::BundleKey;
 use super::container::{self, MANIFEST_LIMIT, read_entry};
 use super::manifest::BundleManifest;
-use super::payload::copy_payload;
+use super::payload;
 use crate::error::{BundleError, Result};
 
 /// Signs the unsigned bundle at `unsigned`, made by [`super::pack`] without a
@@ -23,11 +23,12 @@ pub fn sign(unsigned: &Path, key: &BundleKey, out: &Path) -> Result<()> {
     }
     let manifest = read_entry(&mut archive, "manifest.toml", MANIFEST_LIMIT)?;
     let declared = BundleManifest::parse(&manifest)?.files;
-    let payload = copy_payload(&mut archive, &declared, |_, _| Ok(std::io::sink()))?;
+    let entries = payload::entries(&mut archive, &declared)?;
+    payload::copy(&archive, &entries, |_| Ok(std::io::sink()))?;
     container::write(out, &manifest, Some(key), |zip| {
-        for (name, _) in &payload {
+        for entry in &entries {
             let index = archive
-                .index_for_name(name)
+                .index_for_name(&entry.name)
                 .expect("the payload names come from this archive");
             zip.raw_copy_file(archive.by_index_raw(index)?)?;
         }

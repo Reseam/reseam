@@ -14,7 +14,7 @@ pub use mapping::{MappedFile, map_file, map_range};
 pub use scratch::ScratchDir;
 pub use spool::{spool, spool_mapped};
 
-pub use file::{temp_root, temporary_file};
+pub use file::{cache_root, temp_root, temporary_file};
 
 mod path;
 pub use path::canonicalize;

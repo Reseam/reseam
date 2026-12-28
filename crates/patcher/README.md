@@ -8,7 +8,7 @@ Runs patches. It opens signed patch bundles, works out which patches run and in 
 
 Apps that patch should call [`reseam-sdk`](../../sdk/) instead. It wraps this crate with trust checks, output handling, and signing.
 
-- **Bundles**: verifies a `.reseam` file's signature, payload hashes, and engine version, then loads its patches and extension DEX.
+- **Bundles**: verifies a `.reseam` file's signature, payload hashes, and engine version, then loads its patches and extension DEX. The unpacked payload stays in the cache directory for later runs.
 - **Planning**: checks the selection and options, adds dependencies, rejects cycles, and orders patches.
 - **Running**: applies patches in order. A failed patch doesn't stop unrelated ones; patches that depend on it are skipped.
 - **Patch context**: gives patches the app's DEX files, manifest, resources, and files, plus search across all DEX.
@@ -17,7 +17,7 @@ Apps that patch should call [`reseam-sdk`](../../sdk/) instead. It wraps this cr
 
 | Module | Contents |
 |---|---|
-| `bundle` | `BundleArchive`: open and verify, load, pack, and each patch's fingerprint |
+| `bundle` | `BundleArchive`: open and verify, stage and load, pack, the payload store, and each patch's fingerprint |
 | `catalog` | `PatchCatalog`: resolves a patch selector to one patch across the loaded bundles |
 | `engine` | `ResolvedPlan` for a `PatchSelection`, then `apply_patches` or `validate_patches` |
 | `context` | `PatchContext`: the open APK, DEX search, logs, and options |

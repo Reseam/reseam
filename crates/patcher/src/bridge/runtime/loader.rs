@@ -8,7 +8,6 @@ use std::sync::Arc;
 use jni::objects::{Global, JClass, JObject};
 use jni::refs::IntoAuto;
 use jni::{Env, jni_sig, jni_str};
-use reseam_storage::ScratchDir;
 
 use super::callback::load_class;
 use super::class_loader::create_class_loader;
@@ -77,7 +76,7 @@ impl Drop for PatchLoader {
 pub(crate) fn load_patches(
     jars: &[PathBuf],
     declarations: &BTreeMap<String, Vec<Declaration>>,
-    directory: Arc<ScratchDir>,
+    directory: PathBuf,
     bundle: &BundleInfo,
 ) -> Result<Vec<Patch>> {
     if declarations.is_empty() {
