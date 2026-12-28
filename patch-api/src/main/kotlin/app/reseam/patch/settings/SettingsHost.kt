@@ -9,6 +9,7 @@ import app.reseam.patch.PatchRuntime
 import app.reseam.patch.ReseamPatch
 import app.reseam.patch.appEntry
 import app.reseam.patch.native.runningProfile
+import app.reseam.patch.native.startsEverythingOn
 import app.reseam.patch.run.ActiveRuntime
 
 /**
@@ -27,7 +28,7 @@ internal constructor(
     private val strings: List<StringTable>,
     private val brand: Brand,
     private val about: About?,
-    /** The starting values users pick from while patching. */
+    /** The starting values of its own users pick from while patching. */
     val profiles: List<Profile>,
     private val install: PatchRuntime.() -> Unit,
 ) : ReseamPatch {
@@ -56,8 +57,10 @@ internal constructor(
     override fun afterDependents(ctx: PatchRuntime) {
         try {
             ctx.run.claimSettings(ctx.bundle.name, this)
-            val profile = runningProfile()?.let { key -> profiles.first { it.key == key } }
-            val sections = ctx.run.sections(this).let { profile?.start(it) ?: it }
+            val starting =
+                if (startsEverythingOn()) EVERYTHING_ON
+                else runningProfile()?.let { key -> profiles.first { it.key == key }.starting }
+            val sections = ctx.run.sections(this).let { starting?.let(it::starting) ?: it }
             requireActionCode(sections)
             SettingsFiles(
                     ctx.bundle,
@@ -87,7 +90,7 @@ class SettingsHostBuilder internal constructor() : PatchDeclaration() {
     private val strings = mutableListOf<StringTable>()
     private var brand = Brand.DEFAULT
     private var about: About? = null
-    private val profiles = mutableListOf(Profile.EVERYTHING_ON)
+    private val profiles = mutableListOf<Profile>()
 
     /** Sections the host owns, for settings that belong to no single feature patch. */
     fun settings(vararg sections: SettingsSection) {
@@ -133,7 +136,8 @@ class SettingsHostBuilder internal constructor() : PatchDeclaration() {
      * Offers starting values users can pick while patching, such as a set of toggles switched on
      * for a distraction-free app. The patched app starts with them, and its settings screen changes
      * them as before. [key] names the profile in saved selections, so keep it when the title
-     * changes. Every host also offers `everything_on`, which starts each toggle switched on.
+     * changes. Users can also pick `everything_on`, the engine's own profile, which starts each
+     * toggle switched on; no host declares it.
      *
      * ```kotlin
      * profile("distraction_free", AppStrings.distractionFree, AppStrings.distractionFreeSummary) {

@@ -7,3 +7,4 @@ export { JavaRuntime, type JavaOptions } from './java';
 export { runtime } from './runtime';
 export { patchText } from './patch-text';
 export type * from './models';
+export { EVERYTHING_ON_PROFILE } from './models';

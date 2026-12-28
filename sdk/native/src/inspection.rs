@@ -8,7 +8,7 @@ use std::sync::{Mutex, MutexGuard};
 use boltffi::export;
 use reseam_model::{
     ApkMetadata, ApplicationIcon, InspectRequest, InspectResponse, PatchOutcome, PatchRequest,
-    PatchSpec, PatchText, RunEvent, SdkError,
+    PatchSpec, PatchText, ProfileSpec, RunEvent, SdkError,
 };
 
 /// Inspects APK and bundle metadata without running patches.
@@ -22,6 +22,13 @@ pub fn inspect(request: InspectRequest) -> Result<InspectResponse, SdkError> {
 #[export]
 pub fn patch_text(spec: PatchSpec, locales: Vec<String>) -> PatchText {
     spec.text(&locales)
+}
+
+/// The key of the profile every bundle with settings takes, which starts each
+/// toggle switched on. Bundles do not list it, so hosts offer it themselves.
+#[export]
+pub fn everything_on_profile() -> String {
+    ProfileSpec::EVERYTHING_ON.to_owned()
 }
 
 /// Runs a patch request end to end. Progress is delivered on the calling

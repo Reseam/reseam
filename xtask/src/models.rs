@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Reseam contributors <https://reseam.app>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use std::fmt::Write as _;
 use std::fs;
 use std::path::PathBuf;
 
@@ -96,7 +97,7 @@ fn path() -> PathBuf {
 fn source() -> Result<String> {
     // Engine JSON numbers are JavaScript numbers; only patch option longs can exceed them.
     let config = Config::new().with_large_int("number");
-    let text = DECLARATIONS.iter().fold(
+    let mut text = DECLARATIONS.iter().fold(
         String::from(
             "// Generated from crates/model by `cargo xtask regen browser`. Do not edit.\n",
         ),
@@ -105,6 +106,11 @@ fn source() -> Result<String> {
             source
         },
     );
+    writeln!(
+        text,
+        "/** The key of the profile every bundle with settings takes, which starts each toggle switched on. */\nexport const EVERYTHING_ON_PROFILE = '{}';",
+        model::ProfileSpec::EVERYTHING_ON
+    )?;
     let style = ConfigurationBuilder::new()
         .deno()
         .line_width(120)

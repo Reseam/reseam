@@ -265,8 +265,8 @@ impl ResolvedPlan {
         self.precluded[idx].as_ref()
     }
 
-    /// The key of the profile the settings host at `idx` starts its bundle's
-    /// settings from.
+    /// The key of the profile the patch at `idx`, when it is a settings host,
+    /// starts its bundle's settings from.
     pub(crate) fn profile(&self, idx: usize) -> Option<&str> {
         self.profiles[idx].as_deref()
     }

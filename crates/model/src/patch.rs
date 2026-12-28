@@ -104,6 +104,13 @@ pub struct ProfileSpec {
     pub description: String,
 }
 
+impl ProfileSpec {
+    /// The key of the engine's own profile, which starts each toggle switched
+    /// on. Every bundle with settings takes it, and none lists it: what a
+    /// bundle lists is signed, and must not change with the engine.
+    pub const EVERYTHING_ON: &str = "everything_on";
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "typescript", derive(ts_rs::TS))]
 #[boltffi::data]
@@ -131,8 +138,8 @@ pub struct PatchSpec {
     /// `description` and the option titles hold the source text.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub translations: Vec<PatchTranslation>,
-    /// The profiles users pick from for the bundle's settings. Only a settings
-    /// host offers any.
+    /// The profiles of its own a settings host offers for the bundle's
+    /// settings, beside [`ProfileSpec::EVERYTHING_ON`].
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub profiles: Vec<ProfileSpec>,
 }

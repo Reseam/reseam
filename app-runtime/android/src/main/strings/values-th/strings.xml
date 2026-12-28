@@ -46,7 +46,5 @@
     <string name="settings_as_text">การตั้งค่าเป็นข้อความ</string>
     <string name="settings_as_text_summary">คัดลอกการตั้งค่าเป็นข้อความ หรือวางการตั้งค่าเพื่อนำเข้า</string>
     <string name="copy">คัดลอก</string>
-    <string name="profile_everything_on">เปิดทั้งหมด</string>
-    <string name="profile_everything_on_summary">ทุกแพตช์เริ่มต้นแบบเปิดอยู่</string>
     <string name="value_out_of_range">ป้อนค่าตั้งแต่ <xliff:g id="min">%1$s</xliff:g> ถึง <xliff:g id="max">%2$s</xliff:g></string>
 </resources>

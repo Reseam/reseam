@@ -46,7 +46,5 @@
     <string name="settings_as_text">文本形式的设置</string>
     <string name="settings_as_text_summary">将设置复制为文本，或粘贴设置以导入。</string>
     <string name="copy">复制</string>
-    <string name="profile_everything_on">全部开启</string>
-    <string name="profile_everything_on_summary">每个补丁启动时均为开启</string>
     <string name="value_out_of_range">请输入 <xliff:g id="min">%1$s</xliff:g> 到 <xliff:g id="max">%2$s</xliff:g> 之间的值</string>
 </resources>

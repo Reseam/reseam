@@ -109,8 +109,8 @@ export type PatchMetadata = {
    */
   translations?: Array<PatchTranslation>;
   /**
-   * The profiles users pick from for the bundle's settings. Only a settings
-   * host offers any.
+   * The profiles of its own a settings host offers for the bundle's
+   * settings, beside [`ProfileSpec::EVERYTHING_ON`].
    */
   profiles?: Array<ProfileSpec>;
 };
@@ -148,8 +148,8 @@ export type PatchSpec = {
    */
   translations?: Array<PatchTranslation>;
   /**
-   * The profiles users pick from for the bundle's settings. Only a settings
-   * host offers any.
+   * The profiles of its own a settings host offers for the bundle's
+   * settings, beside [`ProfileSpec::EVERYTHING_ON`].
    */
   profiles?: Array<ProfileSpec>;
 };
@@ -436,8 +436,9 @@ export type PatchSelection = {
    */
   ignore_versions: boolean;
   /**
-   * The profile each bundle's settings start from, by bundle name. The
-   * settings of a bundle without one start from their own defaults.
+   * The profile each bundle's settings start from, by bundle name: one its
+   * settings host offers, or [`ProfileSpec::EVERYTHING_ON`](crate::ProfileSpec::EVERYTHING_ON).
+   * The settings of a bundle without one start from their own defaults.
    */
   profiles?: { [key in string]: string } | null;
 };
@@ -620,3 +621,5 @@ export type Problem =
   | { type: 'unknown_abi'; value: string }
   | { type: 'other' };
 export type SdkError = { problem: Problem; message: string };
+/** The key of the profile every bundle with settings takes, which starts each toggle switched on. */
+export const EVERYTHING_ON_PROFILE = 'everything_on';

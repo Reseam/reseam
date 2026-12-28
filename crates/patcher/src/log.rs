@@ -11,7 +11,7 @@ use crate::patch::PatchRef;
 pub struct PatchScope {
     pub log: PatchLog,
     pub options: PatchOptions,
-    /// The key of the profile the selection picked, for a settings host.
+    /// The key of the profile the selection picked for the patch's bundle.
     pub profile: Option<String>,
 }
 

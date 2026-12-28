@@ -49,7 +49,7 @@ reseam patch app.apk --bundle patches.reseam --trust <key> \
   --profile patches/everything_on
 ```
 
-`--profile <bundle>/<profile>` starts the bundle's settings from one of its profiles, so the patched app is set up the first time it opens. `reseam bundle list` shows a bundle's profiles. Every bundle with settings has `everything_on`, which starts each toggle switched on. Give the flag once per bundle.
+`--profile <bundle>/<profile>` starts the bundle's settings from one of its profiles, so the patched app is set up the first time it opens. `reseam bundle list` shows the profiles a bundle declares. Every bundle with settings also takes `everything_on`, which starts each toggle switched on. Give the flag once per bundle.
 
 ## Split APKs, APKM, XAPK, and APKS
 

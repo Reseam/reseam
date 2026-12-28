@@ -3,11 +3,12 @@
 
 use super::PatchSelection;
 use crate::error::{PatcherError, Result};
-use crate::patch::PatchSpec;
+use crate::patch::{PatchSpec, ProfileSpec};
 
-/// The profile `selection` picks for each settings host of `specs`, by
-/// position: every host of a bundle that offers its profile an app of `package`
-/// takes it. A profile none offers fails.
+/// The profile `selection` picks for each patch of `specs`, by position. A
+/// settings host that offers a bundle's profile an app of `package` takes it.
+/// Every patch of a bundle takes the engine's own, since a signed catalog does
+/// not say which one is the host. A profile no patch takes fails.
 pub(super) fn chosen(
     specs: &[&PatchSpec],
     selection: &PatchSelection,
@@ -15,24 +16,25 @@ pub(super) fn chosen(
 ) -> Result<Vec<Option<String>>> {
     let mut chosen = vec![None; specs.len()];
     for (bundle, key) in selection.profiles.iter().flatten() {
-        let mut hosts = specs
+        let mut takers = specs
             .iter()
             .zip(&mut chosen)
             .filter(|(spec, _)| {
                 spec.bundle == *bundle
-                    && spec.profiles.iter().any(|profile| profile.key == *key)
-                    && spec
-                        .compatibility
-                        .package_incompatibility(package)
-                        .is_none()
+                    && (key == ProfileSpec::EVERYTHING_ON
+                        || spec.profiles.iter().any(|profile| profile.key == *key)
+                            && spec
+                                .compatibility
+                                .package_incompatibility(package)
+                                .is_none())
             })
             .peekable();
-        if hosts.peek().is_none() {
+        if takers.peek().is_none() {
             return Err(PatcherError::InvalidSelection(format!(
                 "bundle '{bundle}' offers no profile '{key}' for this app"
             )));
         }
-        for (_, profile) in hosts {
+        for (_, profile) in takers {
             *profile = Some(key.clone());
         }
     }

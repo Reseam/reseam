@@ -47,7 +47,5 @@
     <string name="settings_as_text">टेक्स्ट के रूप में सेटिंग्स</string>
     <string name="settings_as_text_summary">अपनी सेटिंग्स टेक्स्ट के रूप में कॉपी करें, या आयात करने के लिए सेटिंग्स पेस्ट करें।</string>
     <string name="copy">कॉपी करें</string>
-    <string name="profile_everything_on">सब कुछ चालू</string>
-    <string name="profile_everything_on_summary">हर पैच चालू रहकर शुरू होता है</string>
     <string name="value_out_of_range"><xliff:g id="min">%1$s</xliff:g> से <xliff:g id="max">%2$s</xliff:g> तक का मान दर्ज करें</string>
 </resources>

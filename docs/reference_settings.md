@@ -251,7 +251,7 @@ The receiver of `settingsHost { }`. It has `compatibleWith` and `dependsOn` from
 | `strings(vararg tables: StringTable)` | String tables your extensions read. The tables your settings use ship anyway. |
 | `brand(brand: Brand)` | How the settings screen and your branded components look. |
 | `about(about: About)` | Links and buttons on the screen's about card. |
-| `profile(key: String, title: StringRef, description: StringRef, block: ProfileBuilder.() -> Unit)` | Offers starting values users can pick while patching. `key` names the profile in saved selections. It fails for a blank key, or one another profile of the host has, `everything_on` included. |
+| `profile(key: String, title: StringRef, description: StringRef, block: ProfileBuilder.() -> Unit)` | Offers starting values users can pick while patching. `key` names the profile in saved selections. It fails for a blank key, or one another profile of the host has. The key `everything_on` is the engine's own, and a bundle that declares it fails to pack. |
 | `install(block: PatchRuntime.() -> Unit)` | Connects the screen to the app, typically a row in the app's own settings that calls `openSettings()`. It runs once every patch has registered its settings. |
 
 ### `SettingsHost`
@@ -261,7 +261,7 @@ What `settingsHost` returns: a [`ReseamPatch`](reference.md#reseampatch), with a
 | Member | Description |
 |---|---|
 | `appId: String` | The app's short name. |
-| `profiles: List<Profile>` | The profiles users pick from: the engine's `everything_on` first, then yours in the order you declared them. |
+| `profiles: List<Profile>` | The profiles you declared, in that order. |
 | `register(patch: ReseamPatch, sections: List<SettingsContribution>)` | Adds a patch's settings. `PatchBuilder.settings` calls it for you. |
 | `showIconsOf(keys: Set<String>)` | Shows only the icons of the pages and settings whose ids or keys are in `keys`, on this run's screen. Without a call every icon shows. Call it in `execute`. When several patches call it, the last one decides. |
 

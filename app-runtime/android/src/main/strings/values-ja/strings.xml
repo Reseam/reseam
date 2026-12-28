@@ -46,7 +46,5 @@
     <string name="settings_as_text">テキストとしての設定</string>
     <string name="settings_as_text_summary">設定をテキストとしてコピーするか、設定を貼り付けてインポートします。</string>
     <string name="copy">コピー</string>
-    <string name="profile_everything_on">すべてオン</string>
-    <string name="profile_everything_on_summary">すべてのパッチがオンの状態で始まります</string>
     <string name="value_out_of_range"><xliff:g id="min">%1$s</xliff:g> から <xliff:g id="max">%2$s</xliff:g> までの値を入力してください</string>
 </resources>

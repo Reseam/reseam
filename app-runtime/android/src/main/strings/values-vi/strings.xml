@@ -46,7 +46,5 @@
     <string name="settings_as_text">Cài đặt dạng văn bản</string>
     <string name="settings_as_text_summary">Sao chép cài đặt dưới dạng văn bản hoặc dán cài đặt để nhập.</string>
     <string name="copy">Sao chép</string>
-    <string name="profile_everything_on">Bật tất cả</string>
-    <string name="profile_everything_on_summary">Mọi bản vá đều bắt đầu ở trạng thái bật</string>
     <string name="value_out_of_range">Nhập giá trị từ <xliff:g id="min">%1$s</xliff:g> đến <xliff:g id="max">%2$s</xliff:g></string>
 </resources>

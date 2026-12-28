@@ -13,33 +13,28 @@ internal constructor(
     val key: String,
     val title: StringRef,
     val description: StringRef,
-    private val starting: (Setting<*>) -> Setting<*>,
-) {
-    /** [contributions] with each setting as the app starts it under this profile. */
-    internal fun start(contributions: List<SettingsContribution>): List<SettingsContribution> =
-        contributions.map {
-            when (it) {
-                is SettingsSection -> it.copy(settings = it.settings.map(::start))
-                is StoredSettings -> StoredSettings(it.settings.map(::start))
-            }
-        }
+    internal val starting: (Setting<*>) -> Setting<*>,
+)
 
-    private fun start(setting: Setting<*>): Setting<*> {
+/** The engine's own profile: every toggle starts on, so each patch of a run is active. */
+internal val EVERYTHING_ON: (Setting<*>) -> Setting<*> = {
+    (it as? ToggleSetting)?.startingAt(true) ?: it
+}
+
+/** These contributions with each setting as [starting] starts it, and the choice a color holds. */
+internal fun List<SettingsContribution>.starting(
+    starting: (Setting<*>) -> Setting<*>
+): List<SettingsContribution> {
+    fun start(setting: Setting<*>): Setting<*> {
         val started = starting(setting)
         val choice = (started as? ColorSetting)?.choice ?: return started
         return started.copy(choice = start(choice) as ChoiceSetting)
     }
-
-    internal companion object {
-        /** Every host offers it: each toggle starts on, so every patch of a run is active. */
-        val EVERYTHING_ON =
-            Profile(
-                "everything_on",
-                RuntimeStrings.everythingOn,
-                RuntimeStrings.everythingOnSummary,
-            ) {
-                (it as? ToggleSetting)?.startingAt(true) ?: it
-            }
+    return map {
+        when (it) {
+            is SettingsSection -> it.copy(settings = it.settings.map(::start))
+            is StoredSettings -> StoredSettings(it.settings.map(::start))
+        }
     }
 }
 

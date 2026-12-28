@@ -253,7 +253,7 @@ val appSettings = settingsHost("example") {
 
 The title and the description are what users pick the profile by, so say in the description what it changes.
 
-Every host also offers a profile under the key `everything_on`, which starts each toggle switched on. You don't declare it.
+Users can also pick `everything_on`, the engine's own profile, which starts each toggle switched on. You don't declare it, and a profile of yours can't take that key.
 
 Things to know:
 

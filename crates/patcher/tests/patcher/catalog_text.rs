@@ -59,34 +59,30 @@ fn presets_carry_typed_values_and_strict_ones_reject_other_values() {
 }
 
 #[test]
-fn the_signed_catalog_lists_the_profiles_of_a_settings_host() {
+fn the_signed_catalog_lists_only_the_profiles_a_settings_host_declares() {
     let bundle = write_bundle_reseam();
     let archive = BundleArchive::open(&bundle.path).unwrap();
-    let host = archive
-        .patches()
-        .iter()
-        .find(|spec| spec.id == "app.reseam.test.layoutSettings")
-        .unwrap();
-    let profile = |key: &str, title: &str, description: &str| ProfileSpec {
-        key: key.to_owned(),
-        title: title.to_owned(),
-        description: description.to_owned(),
+    let host = |id: &str| {
+        archive
+            .patches()
+            .iter()
+            .find(|spec| spec.id == format!("app.reseam.test.{id}"))
+            .unwrap()
     };
+    let quiet = |title: &str| ProfileSpec {
+        key: "quiet".to_owned(),
+        title: title.to_owned(),
+        description: "Starts with the first row on".to_owned(),
+    };
+    assert_eq!(host("layoutSettings").profiles, [quiet("Quiet")]);
     assert_eq!(
-        host.profiles,
-        [
-            profile(
-                "everything_on",
-                "Everything on",
-                "Every patch starts switched on"
-            ),
-            profile("quiet", "Quiet", "Starts with the first row on"),
-        ],
-        "every host offers the engine's profile before its own"
+        host("layoutSettings").text(&["de".to_owned()]).profiles,
+        [quiet("Ruhig")],
+        "a field the locale leaves out keeps the source text"
     );
     assert_eq!(
-        host.text(&["de".to_owned()]).profiles[1],
-        profile("quiet", "Ruhig", "Starts with the first row on"),
-        "a field the locale leaves out keeps the source text"
+        host("navigationSettings").profiles,
+        [],
+        "the engine adds nothing to what a bundle signs, or bundles signed by another engine would not load"
     );
 }

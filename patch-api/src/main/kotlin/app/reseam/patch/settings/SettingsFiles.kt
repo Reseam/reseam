@@ -89,6 +89,9 @@ internal class SettingsFiles(
         const val SCHEMA = "settings.json"
         const val FONT = "font.ttf"
     }
+
+    /** The engine build packs the app runtime's strings into the patch SDK. */
+    private object RuntimeStrings : StringTable("runtime", emptySet())
 }
 
 private fun pagesOf(sections: List<SettingsSection>): List<SettingsPage> {
