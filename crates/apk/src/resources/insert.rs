@@ -155,7 +155,12 @@ impl ResourceTable {
         };
         let existing = existing.map(|entry| entry.entry_index);
         let entry_index = match id {
-            None => existing.unwrap_or_else(|| package.entry_count(type_id)),
+            None => match existing {
+                Some(index) => index,
+                None => package
+                    .entry_count(type_id)
+                    .max(self.elsewhere.count(package, type_id)?),
+            },
             Some(id) => {
                 let index = ResourceAddress::decode(id).entry_index;
                 let misplaced = |reason| misplaced(type_name, entry_name, id, reason);

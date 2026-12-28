@@ -14,7 +14,7 @@ use reseam_storage::{Bytes, MappedFile};
 use crate::axml::AxmlDocument;
 use crate::entry::{EntryName, MANIFEST_ENTRY, RESOURCES_ENTRY};
 use crate::error::{Result, invalid};
-use crate::resources::ResourceTable;
+use crate::resources::{EntryCounts, ResourceTable};
 use crate::zip::Compression;
 use crate::zip::reader::{self, Archive};
 
@@ -170,7 +170,12 @@ impl ApkComponent {
         }
     }
 
-    pub fn resources_mut(&mut self) -> Result<Option<&mut ResourceTable>> {
+    /// The table for editing. `elsewhere` counts the entries of the app's
+    /// other tables, whose ids a new entry stays clear of.
+    pub(in crate::apk_file) fn resources_mut(
+        &mut self,
+        elsewhere: EntryCounts,
+    ) -> Result<Option<&mut ResourceTable>> {
         self.load_resources()?;
         if !matches!(self.resources, Resources::Loaded(_)) {
             return Ok(None);
@@ -180,6 +185,7 @@ impl ApkComponent {
         let Resources::Loaded(table) = &mut self.resources else {
             unreachable!("the table was loaded above");
         };
+        table.set_entries_elsewhere(elsewhere);
         Ok(Some(table))
     }
 

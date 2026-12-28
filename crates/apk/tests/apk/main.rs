@@ -15,6 +15,7 @@ mod namespaces;
 mod packages;
 mod presentation;
 mod savepoints;
+mod split_resources;
 mod string_pool;
 mod values;
 mod write;

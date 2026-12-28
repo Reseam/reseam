@@ -169,17 +169,20 @@ impl ResPackage {
         self.types.first().map_or(4, ResType::config_len).max(4)
     }
 
-    pub(crate) fn entry_count(&self, type_id: u8) -> usize {
-        self.types
+    /// The local type id and length of every configuration chunk and type specification.
+    pub(super) fn type_lens(&self) -> impl Iterator<Item = (u8, usize)> {
+        let chunks = self
+            .types
             .iter()
-            .filter(|res_type| res_type.id == type_id)
-            .map(ResType::len)
-            .chain(
-                self.type_specs
-                    .iter()
-                    .filter(|spec| spec.id == type_id)
-                    .map(TypeSpec::len),
-            )
+            .map(|res_type| (res_type.id, res_type.len()));
+        let specs = self.type_specs.iter().map(|spec| (spec.id, spec.len()));
+        chunks.chain(specs)
+    }
+
+    pub(crate) fn entry_count(&self, type_id: u8) -> usize {
+        self.type_lens()
+            .filter(|&(id, _)| id == type_id)
+            .map(|(_, len)| len)
             .max()
             .unwrap_or(0)
     }

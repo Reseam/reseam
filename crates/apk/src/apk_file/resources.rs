@@ -7,8 +7,8 @@
 use std::borrow::Cow;
 
 use super::{ApkComponent, ApkFile};
-use crate::error::{Result, invalid};
-use crate::resources::{ResourceScope, ResourceTable, first_found};
+use crate::error::{ApkError, Result, invalid};
+use crate::resources::{EntryCounts, ResourceScope, ResourceTable, first_found};
 
 impl ApkFile {
     pub fn find_resource(
@@ -19,31 +19,56 @@ impl ApkFile {
         self.find_in_resources(|table| table.find_resource_id(type_name, entry_name))
     }
 
+    /// Component `index`'s table for editing, or `None` when it has none. A
+    /// new entry gets an id no other component's table uses.
+    pub fn resources_mut(&mut self, index: usize) -> Result<Option<&mut ResourceTable>> {
+        let elsewhere = self.entries_outside(index)?;
+        self.components
+            .get_mut(index)
+            .ok_or_else(|| no_component(index))?
+            .resources_mut(elsewhere)
+    }
+
     /// Runs `f` on component `index`'s table as a [`ResourceScope`] over the
-    /// other components, whose tables load only for a name it lacks. `f` gets
-    /// `None` when the component has no table.
+    /// other components, as [`Self::resources_mut`] gives it. `f` gets `None`
+    /// when the component has no table.
     pub fn with_resource_scope<R>(
         &mut self,
         index: usize,
         f: impl FnOnce(Option<&mut ResourceScope<'_>>) -> R,
     ) -> Result<R> {
         if index >= self.components.len() {
-            return Err(invalid("apk", format!("no component at index {index}")));
+            return Err(no_component(index));
         }
+        let elsewhere = self.entries_outside(index)?;
         let (before, rest) = self.components.split_at_mut(index);
-        let (own, after) = rest
-            .split_first_mut()
-            .ok_or_else(|| invalid("apk", format!("no component at index {index}")))?;
+        let (own, after) = rest.split_first_mut().ok_or_else(|| no_component(index))?;
         let mut splits = |type_name: &str, entry_name: &str| {
             find_in(before.iter_mut().chain(after.iter_mut()), |table| {
                 table.find_resource_id(type_name, entry_name)
             })
             .map(|found| found.map(|(_, res_id)| res_id))
         };
-        Ok(match own.resources_mut()? {
+        Ok(match own.resources_mut(elsewhere)? {
             Some(table) => f(Some(&mut ResourceScope::new(table, &mut splits))),
             None => f(None),
         })
+    }
+
+    /// How many entries the tables of every component but `index` hold.
+    fn entries_outside(&mut self, index: usize) -> Result<EntryCounts> {
+        let mut counts = EntryCounts::default();
+        let others = self
+            .components
+            .iter_mut()
+            .enumerate()
+            .filter(|&(position, _)| position != index);
+        for (_, component) in others {
+            if let Some(table) = component.resources()? {
+                counts.cover(table)?;
+            }
+        }
+        Ok(counts)
     }
 
     pub fn find_resource_by_id(&mut self, res_id: u32) -> Result<Option<usize>> {
@@ -86,8 +111,7 @@ impl ApkFile {
         let index = self
             .find_resource("string", name)?
             .map_or(0, |(index, _)| index);
-        self.components[index]
-            .resources_mut()?
+        self.resources_mut(index)?
             .map(|resources| resources.set_string_value(name, value))
             .transpose()
             .map(|changed| changed.unwrap_or(false))
@@ -97,12 +121,15 @@ impl ApkFile {
         let Some(index) = self.find_resource_by_id(res_id)? else {
             return Ok(false);
         };
-        self.components[index]
-            .resources_mut()?
+        self.resources_mut(index)?
             .map(|resources| resources.set_string_value_by_id(res_id, value))
             .transpose()
             .map(|changed| changed.unwrap_or(false))
     }
+}
+
+fn no_component(index: usize) -> ApkError {
+    invalid("apk", format!("no component at index {index}"))
 }
 
 fn find_in<'c, T>(

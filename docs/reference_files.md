@@ -60,6 +60,8 @@ The `resources` of a running patch: the app's compiled resource table. Lookups o
 
 An APK merged from splits also holds the resources of the app's feature modules. A name that both the app and a module define is the app's. Replacing a resource changes it where it is defined, and a new one goes with the app's own.
 
+The APKs of an app that ships as split APKs share one set of ids. A new resource gets an id none of them uses, whichever APK you add it to.
+
 **Finding resources**
 
 | Member | Description |

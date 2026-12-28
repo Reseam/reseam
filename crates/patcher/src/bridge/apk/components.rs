@@ -57,8 +57,8 @@ pub(in crate::bridge) fn table_mut<'c>(
     ctx: &'c mut PatchContext<'_>,
     index: usize,
 ) -> Result<&'c mut ResourceTable, String> {
-    ctx.component_mut(index)
-        .and_then(|component| Ok(component.resources_mut()?))
+    ctx.apk_mut()
+        .resources_mut(index)
         .map_err(|error| format!("resources: {error}"))?
         .ok_or_else(no_table)
 }

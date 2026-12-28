@@ -15,6 +15,7 @@ mod package;
 mod reader;
 mod res_type;
 mod scope;
+mod shared_ids;
 mod staged_aliases;
 mod string_entries;
 mod strings;
@@ -38,6 +39,7 @@ pub(crate) use lookup::{first_found, reference_text};
 pub use package::ResPackage;
 pub use res_type::ResType;
 pub use scope::{ResourceScope, SplitLookup, StyleItem};
+pub(crate) use shared_ids::EntryCounts;
 pub use string_entries::{StringEntries, StringUse};
 pub use strings::{ResourceFile, ResourceRef};
 pub use type_spec::TypeSpec;
@@ -56,6 +58,7 @@ pub struct ResourceTable {
     header: Range<usize>,
     suffix: Range<usize>,
     chunks: Vec<TableChunk>,
+    elsewhere: EntryCounts,
 }
 
 /// A top-level chunk in file order: a parsed part of the model, or bytes
@@ -81,6 +84,7 @@ impl ResourceTable {
             header: 0..0,
             suffix: 0..0,
             chunks,
+            elsewhere: EntryCounts::default(),
         }
     }
 

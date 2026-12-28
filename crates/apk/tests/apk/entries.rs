@@ -69,7 +69,7 @@ fn replacing_format_entries_replaces_their_parsed_state_before_further_edits() -
         ]);
         apk.dex_mut(0).expect("DEX").intern_string("discarded");
         apk.base_mut().manifest_mut().set_version_name("discarded");
-        let resources = apk.base_mut().resources_mut()?.expect("table");
+        let resources = apk.resources_mut(0)?.expect("table");
         let discarded = ResValue::string(resources.add_global_string("discarded"));
         resources.add_resource("string", "greeting", discarded)?;
         let mut dex = empty_dex();

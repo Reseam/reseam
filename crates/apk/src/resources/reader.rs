@@ -5,7 +5,8 @@ use reseam_bytes::{read_u16, require_len};
 use reseam_storage::Bytes;
 
 use super::{
-    RES_TABLE_PACKAGE_TYPE, RES_TABLE_TYPE, ResPackage, ResourceTable, TABLE_HEADER_LEN, TableChunk,
+    EntryCounts, RES_TABLE_PACKAGE_TYPE, RES_TABLE_TYPE, ResPackage, ResourceTable,
+    TABLE_HEADER_LEN, TableChunk,
 };
 use crate::chunk;
 use crate::error::{Result, invalid};
@@ -57,6 +58,7 @@ impl ResourceTable {
             suffix: end..buf.len(),
             chunks,
             data,
+            elsewhere: EntryCounts::default(),
         })
     }
 }
