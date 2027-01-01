@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Reseam contributors <https://reseam.app>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use std::io::Read;
+
 use anyhow::{Context, Result, bail};
 use serde::de::DeserializeOwned;
 use ureq::http::{Response, StatusCode};
@@ -42,5 +44,11 @@ pub(crate) fn text_if_found(
     if response.status() == StatusCode::NOT_FOUND {
         return Ok(None);
     }
-    Ok(Some(checked(Ok(response))?.into_body().read_to_string()?))
+    // Body::read_to_string stops at 10 MB, which a release index outgrows.
+    let mut text = String::new();
+    checked(Ok(response))?
+        .into_body()
+        .into_reader()
+        .read_to_string(&mut text)?;
+    Ok(Some(text))
 }
